@@ -1,0 +1,15 @@
+module verilog_bridge(
+    inclk clk;
+    inclk other_clk;
+    input [7:0] source_data @(posedge clk);
+    input [7:0] other_data @(posedge other_clk);
+    output observed.q;
+);
+    byte_transform u_ip (
+        .ip_clk(clk),
+        .operand(source_data),
+        .result(wire [7:0] ip_result)
+    );
+    reg [7:0] observed @(posedge clk);
+    observed.d = ip_result;
+endmodule

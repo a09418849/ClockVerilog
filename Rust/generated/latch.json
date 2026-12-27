@@ -1,0 +1,10 @@
+{
+"ports":{"deliberate_latch":[{"name":"clk","kind":"InClock","width":1,"domain":null,"clock_ref":null,"opaque":false},{"name":"sel","kind":"Input","width":1,"domain":"@(posedge clk)","clock_ref":null,"opaque":false},{"name":"data","kind":"Input","width":8,"domain":"@(posedge clk)","clock_ref":null,"opaque":false},{"name":"a","kind":"Output","width":8,"domain":"@(posedge clk)","clock_ref":null,"opaque":false}]},
+"syncs":[],
+"if_cdc":[],
+"instances":[],
+"symbols":[{"module":"deliberate_latch","name":"a","width":8,"domain":"@(posedge clk)","role":"Reg"},{"module":"deliberate_latch","name":"clk","width":1,"domain":null,"role":"Clock"},{"module":"deliberate_latch","name":"data","width":8,"domain":"@(posedge clk)","role":"Wire"},{"module":"deliberate_latch","name":"sel","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"deliberate_latch","name":"y","width":8,"domain":"@(posedge clk)","role":"Latch"}],
+"events":[],
+"clock_gates":[],
+"externals":[]
+}

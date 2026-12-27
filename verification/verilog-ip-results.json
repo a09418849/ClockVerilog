@@ -1,0 +1,574 @@
+{
+  "passed": true,
+  "tools": {
+    "iverilog": "Icarus Verilog version 12.0 (stable) ()",
+    "python": "Python 3.12.14",
+    "yosys": "Yosys 0.52 (git sha1 fee39a3284c90249e1d9684cf6944ffbbcbb8f90)"
+  },
+  "implementations": {
+    "rust": {
+      "version": "ClockVerilog 0.1.0",
+      "passed_checks": 21,
+      "checks": {
+        "formal-clock-compile": {
+          "argv": [
+            "build/verilog-ip/rust-target/release/clockverilog",
+            "verification/verilog-ip/verilog_bridge.cv",
+            "verification/verilog-ip/byte_transform.cv",
+            "-o",
+            "build/verilog-ip/rust/formal-clock.v"
+          ],
+          "exit": 0,
+          "expected": "accept",
+          "matched_output": null
+        },
+        "formal-clock-elaborate": {
+          "argv": [
+            "iverilog",
+            "-g2005",
+            "-s",
+            "tb_verilog_bridge",
+            "-o",
+            "build/verilog-ip/rust/formal-clock.vvp",
+            "build/verilog-ip/rust/formal-clock.v",
+            "verification/verilog-ip/byte_transform.v",
+            "verification/verilog-ip/tb_verilog_bridge.v"
+          ],
+          "exit": 0,
+          "expected": "accept",
+          "matched_output": null
+        },
+        "formal-clock-simulate": {
+          "argv": [
+            "vvp",
+            "build/verilog-ip/rust/formal-clock.vvp"
+          ],
+          "exit": 0,
+          "expected": "accept",
+          "matched_output": "PASS 256 Verilog IP samples"
+        },
+        "binding-clock-compile": {
+          "argv": [
+            "build/verilog-ip/rust-target/release/clockverilog",
+            "build/verilog-ip/rust/binding-clock.cv",
+            "build/verilog-ip/rust/opaque.cv",
+            "-o",
+            "build/verilog-ip/rust/binding-clock.v"
+          ],
+          "exit": 0,
+          "expected": "accept",
+          "matched_output": null
+        },
+        "binding-clock-elaborate": {
+          "argv": [
+            "iverilog",
+            "-g2005",
+            "-s",
+            "tb_verilog_bridge",
+            "-o",
+            "build/verilog-ip/rust/binding-clock.vvp",
+            "build/verilog-ip/rust/binding-clock.v",
+            "verification/verilog-ip/byte_transform.v",
+            "verification/verilog-ip/tb_verilog_bridge.v"
+          ],
+          "exit": 0,
+          "expected": "accept",
+          "matched_output": null
+        },
+        "binding-clock-simulate": {
+          "argv": [
+            "vvp",
+            "build/verilog-ip/rust/binding-clock.vvp"
+          ],
+          "exit": 0,
+          "expected": "accept",
+          "matched_output": "PASS 256 Verilog IP samples"
+        },
+        "absent-interface": {
+          "argv": [
+            "build/verilog-ip/rust-target/release/clockverilog",
+            "verification/verilog-ip/verilog_bridge.cv",
+            "-o",
+            "build/verilog-ip/rust/absent-interface.v"
+          ],
+          "exit": 1,
+          "expected": "reject",
+          "matched_output": "error[INSTANCE_MODULE]"
+        },
+        "verilog-supplied-as-clockverilog": {
+          "argv": [
+            "build/verilog-ip/rust-target/release/clockverilog",
+            "verification/verilog-ip/verilog_bridge.cv",
+            "verification/verilog-ip/byte_transform.cv",
+            "verification/verilog-ip/byte_transform.v",
+            "-o",
+            "build/verilog-ip/rust/verilog-supplied-as-clockverilog.v"
+          ],
+          "exit": 1,
+          "expected": "reject",
+          "matched_output": "error[IDENTIFIER]"
+        },
+        "unknown-output-domain": {
+          "argv": [
+            "build/verilog-ip/rust-target/release/clockverilog",
+            "verification/verilog-ip/verilog_bridge.cv",
+            "build/verilog-ip/rust/opaque.cv",
+            "-o",
+            "build/verilog-ip/rust/unknown-output-domain.v"
+          ],
+          "exit": 1,
+          "expected": "reject",
+          "matched_output": "error[UNKNOWN_DOMAIN]"
+        },
+        "missing-pin": {
+          "argv": [
+            "build/verilog-ip/rust-target/release/clockverilog",
+            "build/verilog-ip/rust/missing-pin.cv",
+            "verification/verilog-ip/byte_transform.cv",
+            "-o",
+            "build/verilog-ip/rust/missing-pin.v"
+          ],
+          "exit": 1,
+          "expected": "reject",
+          "matched_output": "error[PIN_MISSING]"
+        },
+        "unknown-pin": {
+          "argv": [
+            "build/verilog-ip/rust-target/release/clockverilog",
+            "build/verilog-ip/rust/unknown-pin.cv",
+            "verification/verilog-ip/byte_transform.cv",
+            "-o",
+            "build/verilog-ip/rust/unknown-pin.v"
+          ],
+          "exit": 1,
+          "expected": "reject",
+          "matched_output": "error[PIN_UNKNOWN]"
+        },
+        "wrong-direction": {
+          "argv": [
+            "build/verilog-ip/rust-target/release/clockverilog",
+            "build/verilog-ip/rust/wrong-direction.cv",
+            "verification/verilog-ip/byte_transform.cv",
+            "-o",
+            "build/verilog-ip/rust/wrong-direction.v"
+          ],
+          "exit": 1,
+          "expected": "reject",
+          "matched_output": "error[PIN_DIRECTION]"
+        },
+        "wrong-width": {
+          "argv": [
+            "build/verilog-ip/rust-target/release/clockverilog",
+            "build/verilog-ip/rust/wrong-width.cv",
+            "verification/verilog-ip/byte_transform.cv",
+            "-o",
+            "build/verilog-ip/rust/wrong-width.v"
+          ],
+          "exit": 1,
+          "expected": "reject",
+          "matched_output": "error[PIN_WIDTH]"
+        },
+        "wrong-domain": {
+          "argv": [
+            "build/verilog-ip/rust-target/release/clockverilog",
+            "build/verilog-ip/rust/wrong-domain.cv",
+            "verification/verilog-ip/byte_transform.cv",
+            "-o",
+            "build/verilog-ip/rust/wrong-domain.v"
+          ],
+          "exit": 1,
+          "expected": "reject",
+          "matched_output": "error[PIN_DOMAIN]"
+        },
+        "absent-implementation-elaborate": {
+          "argv": [
+            "iverilog",
+            "-g2005",
+            "-s",
+            "tb_verilog_bridge",
+            "-o",
+            "build/verilog-ip/rust/absent-implementation.vvp",
+            "build/verilog-ip/rust/formal-clock.v",
+            "verification/verilog-ip/tb_verilog_bridge.v"
+          ],
+          "exit": 2,
+          "expected": "reject",
+          "matched_output": "Unknown module type: byte_transform"
+        },
+        "renamed-verilog-pin-elaborate": {
+          "argv": [
+            "iverilog",
+            "-g2005",
+            "-s",
+            "tb_verilog_bridge",
+            "-o",
+            "build/verilog-ip/rust/renamed-verilog-pin.vvp",
+            "build/verilog-ip/rust/formal-clock.v",
+            "build/verilog-ip/rust/renamed-verilog-pin.v",
+            "verification/verilog-ip/tb_verilog_bridge.v"
+          ],
+          "exit": 1,
+          "expected": "reject",
+          "matched_output": "not a port of"
+        },
+        "narrow-verilog-output-elaborate": {
+          "argv": [
+            "iverilog",
+            "-g2005",
+            "-s",
+            "tb_verilog_bridge",
+            "-o",
+            "build/verilog-ip/rust/narrow-verilog-output.vvp",
+            "build/verilog-ip/rust/formal-clock.v",
+            "build/verilog-ip/rust/narrow-verilog-output.v",
+            "verification/verilog-ip/tb_verilog_bridge.v"
+          ],
+          "exit": 0,
+          "expected": "accept",
+          "matched_output": "expects 4 bits, got 8"
+        },
+        "narrow-verilog-output-simulate": {
+          "argv": [
+            "vvp",
+            "build/verilog-ip/rust/narrow-verilog-output.vvp"
+          ],
+          "exit": 1,
+          "expected": "reject",
+          "matched_output": "FAIL sample 0 expected 3c got 0c"
+        },
+        "wrong-verilog-edge-elaborate": {
+          "argv": [
+            "iverilog",
+            "-g2005",
+            "-s",
+            "tb_verilog_bridge",
+            "-o",
+            "build/verilog-ip/rust/wrong-verilog-edge.vvp",
+            "build/verilog-ip/rust/formal-clock.v",
+            "build/verilog-ip/rust/wrong-verilog-edge.v",
+            "verification/verilog-ip/tb_verilog_bridge.v"
+          ],
+          "exit": 0,
+          "expected": "accept",
+          "matched_output": null
+        },
+        "wrong-verilog-edge-simulate": {
+          "argv": [
+            "vvp",
+            "build/verilog-ip/rust/wrong-verilog-edge.vvp"
+          ],
+          "exit": 1,
+          "expected": "reject",
+          "matched_output": "FAIL sample 0 expected 3c got 3d"
+        },
+        "linked-yosys": {
+          "argv": [
+            "yosys",
+            "-Q",
+            "-T",
+            "-p",
+            "read_verilog \"build/verilog-ip/rust/formal-clock.v\" \"verification/verilog-ip/byte_transform.v\"; hierarchy -check -top verilog_bridge; proc; opt; check -assert"
+          ],
+          "exit": 0,
+          "expected": "accept",
+          "matched_output": null
+        }
+      }
+    },
+    "python": {
+      "version": "ClockVerilog Python 0.1.0",
+      "passed_checks": 21,
+      "checks": {
+        "formal-clock-compile": {
+          "argv": [
+            "python3",
+            "-B",
+            "Python/src/clockverilog.py",
+            "verification/verilog-ip/verilog_bridge.cv",
+            "verification/verilog-ip/byte_transform.cv",
+            "-o",
+            "build/verilog-ip/python/formal-clock.v"
+          ],
+          "exit": 0,
+          "expected": "accept",
+          "matched_output": null
+        },
+        "formal-clock-elaborate": {
+          "argv": [
+            "iverilog",
+            "-g2005",
+            "-s",
+            "tb_verilog_bridge",
+            "-o",
+            "build/verilog-ip/python/formal-clock.vvp",
+            "build/verilog-ip/python/formal-clock.v",
+            "verification/verilog-ip/byte_transform.v",
+            "verification/verilog-ip/tb_verilog_bridge.v"
+          ],
+          "exit": 0,
+          "expected": "accept",
+          "matched_output": null
+        },
+        "formal-clock-simulate": {
+          "argv": [
+            "vvp",
+            "build/verilog-ip/python/formal-clock.vvp"
+          ],
+          "exit": 0,
+          "expected": "accept",
+          "matched_output": "PASS 256 Verilog IP samples"
+        },
+        "binding-clock-compile": {
+          "argv": [
+            "python3",
+            "-B",
+            "Python/src/clockverilog.py",
+            "build/verilog-ip/python/binding-clock.cv",
+            "build/verilog-ip/python/opaque.cv",
+            "-o",
+            "build/verilog-ip/python/binding-clock.v"
+          ],
+          "exit": 0,
+          "expected": "accept",
+          "matched_output": null
+        },
+        "binding-clock-elaborate": {
+          "argv": [
+            "iverilog",
+            "-g2005",
+            "-s",
+            "tb_verilog_bridge",
+            "-o",
+            "build/verilog-ip/python/binding-clock.vvp",
+            "build/verilog-ip/python/binding-clock.v",
+            "verification/verilog-ip/byte_transform.v",
+            "verification/verilog-ip/tb_verilog_bridge.v"
+          ],
+          "exit": 0,
+          "expected": "accept",
+          "matched_output": null
+        },
+        "binding-clock-simulate": {
+          "argv": [
+            "vvp",
+            "build/verilog-ip/python/binding-clock.vvp"
+          ],
+          "exit": 0,
+          "expected": "accept",
+          "matched_output": "PASS 256 Verilog IP samples"
+        },
+        "absent-interface": {
+          "argv": [
+            "python3",
+            "-B",
+            "Python/src/clockverilog.py",
+            "verification/verilog-ip/verilog_bridge.cv",
+            "-o",
+            "build/verilog-ip/python/absent-interface.v"
+          ],
+          "exit": 1,
+          "expected": "reject",
+          "matched_output": "error[INSTANCE_MODULE]"
+        },
+        "verilog-supplied-as-clockverilog": {
+          "argv": [
+            "python3",
+            "-B",
+            "Python/src/clockverilog.py",
+            "verification/verilog-ip/verilog_bridge.cv",
+            "verification/verilog-ip/byte_transform.cv",
+            "verification/verilog-ip/byte_transform.v",
+            "-o",
+            "build/verilog-ip/python/verilog-supplied-as-clockverilog.v"
+          ],
+          "exit": 1,
+          "expected": "reject",
+          "matched_output": "error[INPUT_DOMAIN]"
+        },
+        "unknown-output-domain": {
+          "argv": [
+            "python3",
+            "-B",
+            "Python/src/clockverilog.py",
+            "verification/verilog-ip/verilog_bridge.cv",
+            "build/verilog-ip/python/opaque.cv",
+            "-o",
+            "build/verilog-ip/python/unknown-output-domain.v"
+          ],
+          "exit": 1,
+          "expected": "reject",
+          "matched_output": "error[UNKNOWN_DOMAIN]"
+        },
+        "missing-pin": {
+          "argv": [
+            "python3",
+            "-B",
+            "Python/src/clockverilog.py",
+            "build/verilog-ip/python/missing-pin.cv",
+            "verification/verilog-ip/byte_transform.cv",
+            "-o",
+            "build/verilog-ip/python/missing-pin.v"
+          ],
+          "exit": 1,
+          "expected": "reject",
+          "matched_output": "error[PIN_MISSING]"
+        },
+        "unknown-pin": {
+          "argv": [
+            "python3",
+            "-B",
+            "Python/src/clockverilog.py",
+            "build/verilog-ip/python/unknown-pin.cv",
+            "verification/verilog-ip/byte_transform.cv",
+            "-o",
+            "build/verilog-ip/python/unknown-pin.v"
+          ],
+          "exit": 1,
+          "expected": "reject",
+          "matched_output": "error[PIN_UNKNOWN]"
+        },
+        "wrong-direction": {
+          "argv": [
+            "python3",
+            "-B",
+            "Python/src/clockverilog.py",
+            "build/verilog-ip/python/wrong-direction.cv",
+            "verification/verilog-ip/byte_transform.cv",
+            "-o",
+            "build/verilog-ip/python/wrong-direction.v"
+          ],
+          "exit": 1,
+          "expected": "reject",
+          "matched_output": "error[PIN_DIRECTION]"
+        },
+        "wrong-width": {
+          "argv": [
+            "python3",
+            "-B",
+            "Python/src/clockverilog.py",
+            "build/verilog-ip/python/wrong-width.cv",
+            "verification/verilog-ip/byte_transform.cv",
+            "-o",
+            "build/verilog-ip/python/wrong-width.v"
+          ],
+          "exit": 1,
+          "expected": "reject",
+          "matched_output": "error[PIN_WIDTH]"
+        },
+        "wrong-domain": {
+          "argv": [
+            "python3",
+            "-B",
+            "Python/src/clockverilog.py",
+            "build/verilog-ip/python/wrong-domain.cv",
+            "verification/verilog-ip/byte_transform.cv",
+            "-o",
+            "build/verilog-ip/python/wrong-domain.v"
+          ],
+          "exit": 1,
+          "expected": "reject",
+          "matched_output": "error[PIN_DOMAIN]"
+        },
+        "absent-implementation-elaborate": {
+          "argv": [
+            "iverilog",
+            "-g2005",
+            "-s",
+            "tb_verilog_bridge",
+            "-o",
+            "build/verilog-ip/python/absent-implementation.vvp",
+            "build/verilog-ip/python/formal-clock.v",
+            "verification/verilog-ip/tb_verilog_bridge.v"
+          ],
+          "exit": 2,
+          "expected": "reject",
+          "matched_output": "Unknown module type: byte_transform"
+        },
+        "renamed-verilog-pin-elaborate": {
+          "argv": [
+            "iverilog",
+            "-g2005",
+            "-s",
+            "tb_verilog_bridge",
+            "-o",
+            "build/verilog-ip/python/renamed-verilog-pin.vvp",
+            "build/verilog-ip/python/formal-clock.v",
+            "build/verilog-ip/python/renamed-verilog-pin.v",
+            "verification/verilog-ip/tb_verilog_bridge.v"
+          ],
+          "exit": 1,
+          "expected": "reject",
+          "matched_output": "not a port of"
+        },
+        "narrow-verilog-output-elaborate": {
+          "argv": [
+            "iverilog",
+            "-g2005",
+            "-s",
+            "tb_verilog_bridge",
+            "-o",
+            "build/verilog-ip/python/narrow-verilog-output.vvp",
+            "build/verilog-ip/python/formal-clock.v",
+            "build/verilog-ip/python/narrow-verilog-output.v",
+            "verification/verilog-ip/tb_verilog_bridge.v"
+          ],
+          "exit": 0,
+          "expected": "accept",
+          "matched_output": "expects 4 bits, got 8"
+        },
+        "narrow-verilog-output-simulate": {
+          "argv": [
+            "vvp",
+            "build/verilog-ip/python/narrow-verilog-output.vvp"
+          ],
+          "exit": 1,
+          "expected": "reject",
+          "matched_output": "FAIL sample 0 expected 3c got 0c"
+        },
+        "wrong-verilog-edge-elaborate": {
+          "argv": [
+            "iverilog",
+            "-g2005",
+            "-s",
+            "tb_verilog_bridge",
+            "-o",
+            "build/verilog-ip/python/wrong-verilog-edge.vvp",
+            "build/verilog-ip/python/formal-clock.v",
+            "build/verilog-ip/python/wrong-verilog-edge.v",
+            "verification/verilog-ip/tb_verilog_bridge.v"
+          ],
+          "exit": 0,
+          "expected": "accept",
+          "matched_output": null
+        },
+        "wrong-verilog-edge-simulate": {
+          "argv": [
+            "vvp",
+            "build/verilog-ip/python/wrong-verilog-edge.vvp"
+          ],
+          "exit": 1,
+          "expected": "reject",
+          "matched_output": "FAIL sample 0 expected 3c got 3d"
+        },
+        "linked-yosys": {
+          "argv": [
+            "yosys",
+            "-Q",
+            "-T",
+            "-p",
+            "read_verilog \"build/verilog-ip/python/formal-clock.v\" \"verification/verilog-ip/byte_transform.v\"; hierarchy -check -top verilog_bridge; proc; opt; check -assert"
+          ],
+          "exit": 0,
+          "expected": "accept",
+          "matched_output": null
+        }
+      }
+    }
+  },
+  "fixture_sha256": {
+    "verilog_bridge.cv": "96a82984ef97142a2afa924fc7d7403e0629b58f8b04c4efabe881c522b69d49",
+    "byte_transform.cv": "b608ba30434553848e9ebcd742e2ae3d89a140aecc3b4c8143027b5d89f2599b",
+    "byte_transform.v": "43afdde7de24e305c7daa5c8d36551d69c1f0108a568d0508580d64e8d88f888",
+    "tb_verilog_bridge.v": "8ffd0817a85f3f66840bfe99d6902ae3b5e4eb11831ff9f4f39168c70244088b"
+  }
+}

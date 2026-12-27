@@ -1,0 +1,180 @@
+{
+  "clock_source": [
+    {
+      "kind": "module_interface",
+      "ports": {
+        "source": {
+          "kind": "inclk",
+          "width": 1,
+          "domain": null,
+          "unknown": false
+        },
+        "rst": {
+          "kind": "inrst",
+          "width": 1,
+          "domain": null,
+          "unknown": false
+        },
+        "generated_clk": {
+          "kind": "outclk",
+          "width": 1,
+          "domain": null,
+          "unknown": false
+        },
+        "reset_out": {
+          "kind": "outrst",
+          "width": 1,
+          "domain": null,
+          "unknown": false
+        },
+        "status": {
+          "kind": "output",
+          "width": 1,
+          "domain": null,
+          "unknown": true
+        }
+      },
+      "symbols": {},
+      "external": true
+    }
+  ],
+  "external_ip": [
+    {
+      "kind": "instance",
+      "module": "clock_source",
+      "instance": "u_source",
+      "clock_map": {
+        "source": "clk",
+        "generated_clk": "slow"
+      },
+      "connections": {
+        "source": "clk",
+        "generated_clk": "slow",
+        "rst": "rst",
+        "reset_out": "child_rst",
+        "status": "status"
+      },
+      "pin_domains": {
+        "source": {
+          "kind": "inclk",
+          "domain": null,
+          "clock": "clk",
+          "width": 1
+        },
+        "generated_clk": {
+          "kind": "outclk",
+          "domain": null,
+          "clock": "slow",
+          "width": 1
+        },
+        "rst": {
+          "kind": "inrst",
+          "domain": [
+            "dummy",
+            "rst"
+          ],
+          "width": 1
+        },
+        "reset_out": {
+          "kind": "outrst",
+          "domain": [
+            "dummy",
+            "child_rst"
+          ],
+          "width": 1
+        },
+        "status": {
+          "kind": "output",
+          "domain": [
+            "posedge",
+            "slow"
+          ],
+          "width": 1
+        }
+      }
+    },
+    {
+      "kind": "sync",
+      "source": "child_rst",
+      "source_domain": [
+        "dummy",
+        "child_rst"
+      ],
+      "domain": [
+        "posedge",
+        "slow"
+      ],
+      "width": 1,
+      "prefix": "child_rst_sync",
+      "cross": true,
+      "stages": 3
+    },
+    {
+      "kind": "module_interface",
+      "ports": {
+        "clk": {
+          "kind": "inclk",
+          "width": 1,
+          "domain": null
+        },
+        "rst": {
+          "kind": "inrst",
+          "width": 1,
+          "domain": null
+        },
+        "ready": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "slow"
+          ]
+        }
+      },
+      "symbols": {
+        "clk": {
+          "width": 1,
+          "domain": null,
+          "kind": "clock"
+        },
+        "rst": {
+          "width": 1,
+          "domain": [
+            "dummy",
+            "rst"
+          ],
+          "kind": "reset"
+        },
+        "slow": {
+          "width": 1,
+          "domain": null,
+          "kind": "clock"
+        },
+        "child_rst": {
+          "width": 1,
+          "domain": [
+            "dummy",
+            "child_rst"
+          ],
+          "kind": "reset"
+        },
+        "status": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "slow"
+          ],
+          "kind": "data"
+        },
+        "ready": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "slow"
+          ],
+          "kind": "reg"
+        }
+      }
+    }
+  ]
+}

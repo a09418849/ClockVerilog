@@ -1,0 +1,77 @@
+{
+  "deliberate_latch": [
+    {
+      "kind": "module_interface",
+      "ports": {
+        "clk": {
+          "kind": "inclk",
+          "width": 1,
+          "domain": null
+        },
+        "sel": {
+          "kind": "input",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "data": {
+          "kind": "input",
+          "width": 8,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "a": {
+          "kind": "output",
+          "width": 8,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        }
+      },
+      "symbols": {
+        "clk": {
+          "width": 1,
+          "domain": null,
+          "kind": "clock"
+        },
+        "sel": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "data"
+        },
+        "data": {
+          "width": 8,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "data"
+        },
+        "y": {
+          "width": 8,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "latch"
+        },
+        "a": {
+          "width": 8,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "reg"
+        }
+      }
+    }
+  ]
+}

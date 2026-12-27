@@ -1,0 +1,91 @@
+PASS correct hierarchy+cdc warning[W_CDC_DECLARED]: buffer ('posedge', 'wr_clk') -> rd_data ('posedge', 'rd_clk'); guard=!(rd_rst_busy) && rd_take; protocol unproven; constraint required
+PASS legacy postfix cdc rejected error[CDC_SYNTAX]: postfix cdc no longer supported
+PASS no cdc on storage read error[CDC]: clock domain mismatch: found @(posedge wr_clk), expected @(posedge rd_clk)
+PASS missing array bit range on D error[ARRAY_COMPLETE]: array.d[word][hi:lo] required
+PASS missing array bit range on Q error[ARRAY_COMPLETE]: buffer.q[word][hi:lo] required
+PASS wrong array write addr domain error[CDC]: clock domain mismatch: found @(posedge rd_clk), expected @(posedge wr_clk)
+PASS wrong array read addr domain even marked error[CDC]: clock domain mismatch: found @(posedge wr_clk), expected @(posedge rd_clk)
+PASS invalid array slice error[ARRAY_RANGE]: buffer[8:0] out of range
+PASS wrong word index constant error[ARRAY_INDEX]: buffer word 8 out of range
+PASS wrong guard domain error[CDC]: clock domain mismatch: found @(posedge wr_clk), expected @(posedge rd_clk)
+PASS width mismatch in cdc error[CDC_WIDTH]: rd_data: explicit width match required in if_cdc branch
+PASS wrong instance address domain error[PIN_DOMAIN]: u_storage.raddr: error[CDC]: clock domain mismatch: found @(posedge wr_clk), expected @(posedge rd_clk)
+PASS wrong instance enable domain error[PIN_DOMAIN]: u_storage.rd_take: error[CDC]: clock domain mismatch: found @(posedge wr_clk), expected @(posedge rd_clk)
+PASS wrong instance output explicit width error[PIN_WIDTH]: u_control.raddr: expected 3 bits, found 4 bits
+PASS untyped instance output error[PIN_DIRECTION]: raddr output requires wire declaration
+PASS unknown pin error[PIN_UNKNOWN]: fifo_storage.raddrX
+PASS missing pin error[PIN_MISSING]: ['raddr']
+PASS wrong clock pin error[CLOCK_BIND]: wr_clk requires inclk
+PASS wrong reset pin error[RESET_BIND]: rst requires inrst/wirerst
+PASS cdc scope local to branch error[CDC]: clock domain mismatch: found @(posedge wr_clk), expected @(posedge rd_clk)
+PASS if_cdc permits single statement warning[W_CDC_DECLARED]: buffer ('posedge', 'wr_clk') -> rd_data ('posedge', 'rd_clk'); guard=!(rd_rst_busy) && rd_take; protocol unproven; constraint required
+PASS unnecessary cdc merely warning warning[W_CDC_DECLARED]: buffer ('posedge', 'wr_clk') -> rd_data ('posedge', 'rd_clk'); guard=!(rd_rst_busy) && rd_take; protocol unproven; constraint required; warning[W_CDC_UNUSED]: wr_take marked if_cdc but no unsynchronized data crossing found
+PASS wrong protocol same domain intentionally unproven warning[W_CDC_DECLARED]: buffer ('posedge', 'wr_clk') -> rd_data ('posedge', 'rd_clk'); guard=!(rd_rst_busy) && rd_take; protocol unproven; constraint required
+PASS partial write legal warning[W_CDC_DECLARED]: buffer ('posedge', 'wr_clk') -> rd_data ('posedge', 'rd_clk'); guard=!(rd_rst_busy) && rd_take; protocol unproven; constraint required
+PASS renamed formal clock mapping and inline instance sync 
+PASS renamed domain actually checked error[PIN_DOMAIN]: u_c.a: error[CDC]: clock domain mismatch: found @(posedge fast), expected @(posedge slow)
+PASS same actual clock accepts direct connection 
+PASS unknown Verilog black box not guessed error[INSTANCE_MODULE]: opaque
+28/28 compiler cases passed
+PASS direct event output and intermediate names
+PASS generated names cannot silently collide
+PASS sync signal names follow expression
+PASS deterministic domain qualifiers distinguish two receiving domains
+error[CDC]: clock domain mismatch: found @(posedge ca), expected @(posedge cb)
+  --> demo.hdl:5:7
+   |
+ 5 | y.d = a.q & en;
+   |       ^^^
+   = help: use .sync(3) for supported single-bit CDC, or explicitly declare a data crossing using if_cdc; guards and addresses must remain local
+PASS source-span domain diagnostic
+PASS too few sync stages
+PASS hidden pure synchronizer alias
+PASS DFF .d cannot appear on RHS
+PASS chained sync rejected
+PASS if_cdc one-statement source and guard check
+PASS crossed-data permission never escapes else branch
+11/11 naming and diagnostic cases passed
+PASS pipeline
+PASS clock_gate
+PASS latch
+PASS external_ip
+PASS params
+PASS reset_logic
+PASS private_state
+PASS fsm_low
+PASS regular_slice
+PASS domain_inference
+PASS sdc
+11/11 extended feature groups passed
+PASS shared across states warning[W_SHARED_EVENT]: a.rise.pulse(3) used in s states ['IDLE'] and ACTIVE
+PASS pulse 0 error[PULSE_ARG]: pulse width 1..65536
+PASS non-event pulse error[PULSE_SOURCE]: pulse must directly follow rise/fall/cnt/cnt_rst
+PASS different pulse widths distinct 
+PASS bare/default width identical warning[W_SHARED_EVENT]: a.rise.pulse(1) used in s states ['IDLE'] and ACTIVE
+PASS duplicate conditional error[UNREACHABLE_CONDITION]: identical condition in if-else chain
+PASS duplicate explicit width constant error[UNREACHABLE_CONDITION]: identical condition in if-else chain
+PASS cnt pulse canonical warning[W_SHARED_EVENT]: a.cnt(3).pulse(1) used in s states ['IDLE'] and ACTIVE
+PASS legacy grayptr rejected error[REMOVED_PRIMITIVE]: grayptr; use ordinary registers and explicit CDC
+PASS legacy memory rejected error[REMOVED_PRIMITIVE]: memory; use ordinary registers and explicit CDC
+PASS legacy arst rejected error[REMOVED_PRIMITIVE]: arst; use reset.sync(n) or sampled pulse
+PASS arbitrary bus still rejected error[CDC_BUS]: ordinary multi-bit CDC rejected; protocol proof required (no new primitive)
+12/12 passed
+PASS apb_master.cv generated Verilog, SDC and manifest
+PASS apb_onehot.cv generated Verilog, SDC and manifest
+PASS array_concat.cv generated Verilog, SDC and manifest
+PASS async_fifo.cv generated Verilog, SDC and manifest
+PASS clock_gate.cv generated Verilog, SDC and manifest
+PASS comb.cv generated Verilog, SDC and manifest
+PASS events.cv generated Verilog, SDC and manifest
+PASS external_ip.cv generated Verilog, SDC and manifest
+PASS fsm_async.cv generated Verilog, SDC and manifest
+PASS i2c_master.cv generated Verilog, SDC and manifest
+PASS instance.cv generated Verilog, SDC and manifest
+PASS latch.cv generated Verilog, SDC and manifest
+PASS onehot.cv generated Verilog, SDC and manifest
+PASS pipeline.cv generated Verilog, SDC and manifest
+PASS quickstart.cv generated Verilog, SDC and manifest
+PASS reset_logic.cv generated Verilog, SDC and manifest
+PASS reset_modes.cv generated Verilog, SDC and manifest
+PASS sync.cv generated Verilog, SDC and manifest
+PASS: 18 examples and all compiler regressions

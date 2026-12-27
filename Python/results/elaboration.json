@@ -1,0 +1,74 @@
+{
+  "quickstart": {
+    "exit": 0,
+    "pass": true
+  },
+  "async_fifo": {
+    "exit": 0,
+    "pass": true
+  },
+  "apb_master": {
+    "exit": 0,
+    "pass": true
+  },
+  "apb_onehot": {
+    "exit": 0,
+    "pass": true
+  },
+  "onehot": {
+    "exit": 0,
+    "pass": true
+  },
+  "i2c_master": {
+    "exit": 0,
+    "pass": true
+  },
+  "events": {
+    "exit": 0,
+    "pass": true
+  },
+  "comb": {
+    "exit": 0,
+    "pass": true
+  },
+  "reset_modes": {
+    "exit": 0,
+    "pass": true
+  },
+  "pipeline": {
+    "exit": 0,
+    "pass": true
+  },
+  "latch": {
+    "exit": 0,
+    "pass": true
+  },
+  "clock_gate": {
+    "exit": 0,
+    "pass": true
+  },
+  "sync": {
+    "exit": 0,
+    "pass": true
+  },
+  "array_concat": {
+    "exit": 0,
+    "pass": true
+  },
+  "instance": {
+    "exit": 0,
+    "pass": true
+  },
+  "external_ip": {
+    "exit": 0,
+    "pass": true
+  },
+  "reset_logic": {
+    "exit": 0,
+    "pass": true
+  },
+  "fsm_async": {
+    "exit": 0,
+    "pass": true
+  }
+}

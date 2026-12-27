@@ -1,0 +1,364 @@
+{
+  "apb_master": [
+    {
+      "kind": "sync",
+      "source": "rst",
+      "source_domain": [
+        "dummy",
+        "rst"
+      ],
+      "domain": [
+        "posedge",
+        "pclk"
+      ],
+      "width": 1,
+      "prefix": "rst_sync",
+      "cross": true,
+      "stages": 3
+    },
+    {
+      "kind": "module_interface",
+      "ports": {
+        "pclk": {
+          "kind": "inclk",
+          "width": 1,
+          "domain": null
+        },
+        "rst": {
+          "kind": "inrst",
+          "width": 1,
+          "domain": null
+        },
+        "req_valid": {
+          "kind": "input",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "pclk"
+          ]
+        },
+        "req_addr": {
+          "kind": "input",
+          "width": 32,
+          "domain": [
+            "posedge",
+            "pclk"
+          ]
+        },
+        "req_write": {
+          "kind": "input",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "pclk"
+          ]
+        },
+        "req_wdata": {
+          "kind": "input",
+          "width": 32,
+          "domain": [
+            "posedge",
+            "pclk"
+          ]
+        },
+        "req_strb": {
+          "kind": "input",
+          "width": 4,
+          "domain": [
+            "posedge",
+            "pclk"
+          ]
+        },
+        "PREADY": {
+          "kind": "input",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "pclk"
+          ]
+        },
+        "PRDATA": {
+          "kind": "input",
+          "width": 32,
+          "domain": [
+            "posedge",
+            "pclk"
+          ]
+        },
+        "PSLVERR": {
+          "kind": "input",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "pclk"
+          ]
+        },
+        "req_ready": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "pclk"
+          ]
+        },
+        "PSEL": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "pclk"
+          ]
+        },
+        "PENABLE": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "pclk"
+          ]
+        },
+        "PSTRB": {
+          "kind": "output",
+          "width": 4,
+          "domain": [
+            "posedge",
+            "pclk"
+          ]
+        },
+        "PPROT": {
+          "kind": "output",
+          "width": 3,
+          "domain": null
+        },
+        "PADDR": {
+          "kind": "output",
+          "width": 32,
+          "domain": [
+            "posedge",
+            "pclk"
+          ]
+        },
+        "PWRITE": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "pclk"
+          ]
+        },
+        "PWDATA": {
+          "kind": "output",
+          "width": 32,
+          "domain": [
+            "posedge",
+            "pclk"
+          ]
+        },
+        "rdata": {
+          "kind": "output",
+          "width": 32,
+          "domain": [
+            "posedge",
+            "pclk"
+          ]
+        },
+        "error": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "pclk"
+          ]
+        },
+        "done": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "pclk"
+          ]
+        }
+      },
+      "symbols": {
+        "pclk": {
+          "width": 1,
+          "domain": null,
+          "kind": "clock"
+        },
+        "rst": {
+          "width": 1,
+          "domain": [
+            "dummy",
+            "rst"
+          ],
+          "kind": "reset"
+        },
+        "req_valid": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "pclk"
+          ],
+          "kind": "data"
+        },
+        "req_addr": {
+          "width": 32,
+          "domain": [
+            "posedge",
+            "pclk"
+          ],
+          "kind": "data"
+        },
+        "req_write": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "pclk"
+          ],
+          "kind": "data"
+        },
+        "req_wdata": {
+          "width": 32,
+          "domain": [
+            "posedge",
+            "pclk"
+          ],
+          "kind": "data"
+        },
+        "req_strb": {
+          "width": 4,
+          "domain": [
+            "posedge",
+            "pclk"
+          ],
+          "kind": "data"
+        },
+        "PREADY": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "pclk"
+          ],
+          "kind": "data"
+        },
+        "PRDATA": {
+          "width": 32,
+          "domain": [
+            "posedge",
+            "pclk"
+          ],
+          "kind": "data"
+        },
+        "PSLVERR": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "pclk"
+          ],
+          "kind": "data"
+        },
+        "PADDR": {
+          "width": 32,
+          "domain": [
+            "posedge",
+            "pclk"
+          ],
+          "kind": "reg"
+        },
+        "PWRITE": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "pclk"
+          ],
+          "kind": "reg"
+        },
+        "PWDATA": {
+          "width": 32,
+          "domain": [
+            "posedge",
+            "pclk"
+          ],
+          "kind": "reg"
+        },
+        "strb": {
+          "width": 4,
+          "domain": [
+            "posedge",
+            "pclk"
+          ],
+          "kind": "reg"
+        },
+        "rdata": {
+          "width": 32,
+          "domain": [
+            "posedge",
+            "pclk"
+          ],
+          "kind": "reg"
+        },
+        "error": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "pclk"
+          ],
+          "kind": "reg"
+        },
+        "done": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "pclk"
+          ],
+          "kind": "reg"
+        },
+        "PSTRB": {
+          "width": 4,
+          "domain": [
+            "posedge",
+            "pclk"
+          ],
+          "kind": "data"
+        },
+        "PPROT": {
+          "width": 3,
+          "domain": null,
+          "kind": "data"
+        },
+        "req_ready": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "pclk"
+          ],
+          "kind": "data"
+        },
+        "accept": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "pclk"
+          ],
+          "kind": "data"
+        },
+        "PSEL": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "pclk"
+          ],
+          "kind": "data"
+        },
+        "PENABLE": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "pclk"
+          ],
+          "kind": "data"
+        }
+      }
+    }
+  ]
+}

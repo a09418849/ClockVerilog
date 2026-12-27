@@ -1,0 +1,4 @@
+* text=auto eol=lf
+**/generated/** linguist-generated=true
+**/results/** linguist-generated=true
+verification/verilog-ip-results.json linguist-generated=true

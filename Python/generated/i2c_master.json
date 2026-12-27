@@ -1,0 +1,394 @@
+{
+  "i2c_master": [
+    {
+      "kind": "sync",
+      "source": "rst",
+      "source_domain": [
+        "dummy",
+        "rst"
+      ],
+      "domain": [
+        "posedge",
+        "clk"
+      ],
+      "width": 1,
+      "prefix": "rst_sync",
+      "cross": true,
+      "stages": 3
+    },
+    {
+      "kind": "sync",
+      "source": "scl",
+      "source_domain": [
+        "dummy",
+        "scl_i"
+      ],
+      "domain": [
+        "posedge",
+        "clk"
+      ],
+      "width": 1,
+      "prefix": "scl_i_sync",
+      "cross": true,
+      "stages": 3
+    },
+    {
+      "kind": "sync",
+      "source": "sda",
+      "source_domain": [
+        "dummy",
+        "sda_i"
+      ],
+      "domain": [
+        "posedge",
+        "clk"
+      ],
+      "width": 1,
+      "prefix": "sda_i_sync",
+      "cross": true,
+      "stages": 3
+    },
+    {
+      "kind": "module_interface",
+      "ports": {
+        "clk": {
+          "kind": "inclk",
+          "width": 1,
+          "domain": null
+        },
+        "rst": {
+          "kind": "inrst",
+          "width": 1,
+          "domain": null
+        },
+        "scl": {
+          "kind": "inout",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "sda": {
+          "kind": "inout",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "req_valid": {
+          "kind": "input",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "req_addr": {
+          "kind": "input",
+          "width": 7,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "req_read": {
+          "kind": "input",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "req_wdata": {
+          "kind": "input",
+          "width": 8,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "req_ready": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "busy": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "rx": {
+          "kind": "output",
+          "width": 8,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "error": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "done": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        }
+      },
+      "symbols": {
+        "clk": {
+          "width": 1,
+          "domain": null,
+          "kind": "clock"
+        },
+        "rst": {
+          "width": 1,
+          "domain": [
+            "dummy",
+            "rst"
+          ],
+          "kind": "reset"
+        },
+        "scl": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "pad"
+        },
+        "sda": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "pad"
+        },
+        "req_valid": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "data"
+        },
+        "req_addr": {
+          "width": 7,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "data"
+        },
+        "req_read": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "data"
+        },
+        "req_wdata": {
+          "width": 8,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "data"
+        },
+        "PHASE_CYCLES": {
+          "width": 32,
+          "domain": null,
+          "kind": "constant"
+        },
+        "DIV_WIDTH": {
+          "width": 32,
+          "domain": null,
+          "kind": "constant"
+        },
+        "DIV_LAST": {
+          "width": 9,
+          "domain": null,
+          "kind": "constant"
+        },
+        "DIV_ZERO": {
+          "width": 9,
+          "domain": null,
+          "kind": "constant"
+        },
+        "DIV_ONE": {
+          "width": 9,
+          "domain": null,
+          "kind": "constant"
+        },
+        "PH_ADDR": {
+          "width": 2,
+          "domain": null,
+          "kind": "constant"
+        },
+        "PH_TX": {
+          "width": 2,
+          "domain": null,
+          "kind": "constant"
+        },
+        "PH_RX": {
+          "width": 2,
+          "domain": null,
+          "kind": "constant"
+        },
+        "div": {
+          "width": 9,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "reg"
+        },
+        "done": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "reg"
+        },
+        "scl_low": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "reg"
+        },
+        "sda_low": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "reg"
+        },
+        "read_req": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "reg"
+        },
+        "phase": {
+          "width": 2,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "reg"
+        },
+        "slot": {
+          "width": 4,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "reg"
+        },
+        "tx": {
+          "width": 8,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "reg"
+        },
+        "saved_wdata": {
+          "width": 8,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "reg"
+        },
+        "rx": {
+          "width": 8,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "reg"
+        },
+        "error": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "reg"
+        },
+        "tick": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "data"
+        },
+        "req_ready": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "data"
+        },
+        "accept": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "data"
+        },
+        "busy": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "data"
+        },
+        "bus_free": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "data"
+        },
+        "sending": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "data"
+        }
+      }
+    }
+  ]
+}

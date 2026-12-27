@@ -1,0 +1,117 @@
+{
+  "pipeline": [
+    {
+      "kind": "module_interface",
+      "ports": {
+        "clk": {
+          "kind": "inclk",
+          "width": 1,
+          "domain": null
+        },
+        "a": {
+          "kind": "input",
+          "width": 32,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "c": {
+          "kind": "input",
+          "width": 32,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "d": {
+          "kind": "input",
+          "width": 32,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "offset": {
+          "kind": "input",
+          "width": 32,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "y1": {
+          "kind": "output",
+          "width": 32,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "y2": {
+          "kind": "output",
+          "width": 32,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        }
+      },
+      "symbols": {
+        "clk": {
+          "width": 1,
+          "domain": null,
+          "kind": "clock"
+        },
+        "a": {
+          "width": 32,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "data"
+        },
+        "c": {
+          "width": 32,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "data"
+        },
+        "d": {
+          "width": 32,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "data"
+        },
+        "offset": {
+          "width": 32,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "data"
+        },
+        "y1": {
+          "width": 32,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "reg"
+        },
+        "y2": {
+          "width": 32,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "reg"
+        }
+      }
+    }
+  ]
+}

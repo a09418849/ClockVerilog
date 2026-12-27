@@ -1,0 +1,82 @@
+{
+  "counter": [
+    {
+      "kind": "sync",
+      "source": "rst",
+      "source_domain": [
+        "dummy",
+        "rst"
+      ],
+      "domain": [
+        "posedge",
+        "clk"
+      ],
+      "width": 1,
+      "prefix": "rst_sync",
+      "cross": true,
+      "stages": 3
+    },
+    {
+      "kind": "module_interface",
+      "ports": {
+        "clk": {
+          "kind": "inclk",
+          "width": 1,
+          "domain": null
+        },
+        "rst": {
+          "kind": "inrst",
+          "width": 1,
+          "domain": null
+        },
+        "enable": {
+          "kind": "input",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "count": {
+          "kind": "output",
+          "width": 8,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        }
+      },
+      "symbols": {
+        "clk": {
+          "width": 1,
+          "domain": null,
+          "kind": "clock"
+        },
+        "rst": {
+          "width": 1,
+          "domain": [
+            "dummy",
+            "rst"
+          ],
+          "kind": "reset"
+        },
+        "enable": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "data"
+        },
+        "count": {
+          "width": 8,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "reg"
+        }
+      }
+    }
+  ]
+}

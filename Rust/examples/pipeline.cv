@@ -1,0 +1,14 @@
+module pipeline(
+    inclk clk;
+    input [31:0] a @(posedge clk);
+    input [31:0] c @(posedge clk);
+    input [31:0] d @(posedge clk);
+    input [31:0] offset @(posedge clk);
+    output y1.q;
+    output y2.q;
+);
+    reg [31:0] y1 @(posedge clk);
+    reg [31:0] y2 @(posedge clk);
+    y1.d = pip((a*d) + (c*d) + offset, 1);
+    y2.d = pip(((a*d) + (c*d)) + offset, 2);
+endmodule

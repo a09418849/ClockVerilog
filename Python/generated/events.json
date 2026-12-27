@@ -1,0 +1,320 @@
+{
+  "pulse_test": [
+    {
+      "kind": "sync",
+      "source": "rst",
+      "source_domain": [
+        "dummy",
+        "rst"
+      ],
+      "domain": [
+        "posedge",
+        "clk"
+      ],
+      "width": 1,
+      "prefix": "rst_sync",
+      "cross": true,
+      "stages": 3
+    },
+    {
+      "kind": "event",
+      "source": "src_rise",
+      "domain": [
+        "posedge",
+        "clk"
+      ],
+      "fsm": "state_rise",
+      "mode": "rise",
+      "count": 1,
+      "pulse": 3,
+      "output": "src_rise_rise_pulse_3"
+    },
+    {
+      "kind": "event",
+      "source": "src_fall",
+      "domain": [
+        "posedge",
+        "clk"
+      ],
+      "fsm": "state_fall",
+      "mode": "fall",
+      "count": 1,
+      "pulse": 3,
+      "output": "src_fall_fall_pulse_3"
+    },
+    {
+      "kind": "event",
+      "source": "src_repeat",
+      "domain": [
+        "posedge",
+        "clk"
+      ],
+      "fsm": "state_repeat",
+      "mode": "cnt",
+      "count": 3,
+      "pulse": 3,
+      "output": "src_repeat_cnt_3_pulse_3"
+    },
+    {
+      "kind": "event",
+      "source": "src_once",
+      "domain": [
+        "posedge",
+        "clk"
+      ],
+      "fsm": "state_once",
+      "mode": "cnt_rst",
+      "count": 3,
+      "pulse": 3,
+      "output": "src_once_cnt_rst_3_pulse_3"
+    },
+    {
+      "kind": "event",
+      "source": "src_fast",
+      "domain": [
+        "posedge",
+        "clk"
+      ],
+      "fsm": "state_fast",
+      "mode": "cnt",
+      "count": 1,
+      "pulse": 3,
+      "output": "src_fast_cnt_1_pulse_3"
+    },
+    {
+      "kind": "event",
+      "source": "src_bare",
+      "domain": [
+        "posedge",
+        "clk"
+      ],
+      "fsm": "state_bare",
+      "mode": "cnt",
+      "count": 5,
+      "pulse": 1,
+      "output": "src_bare_cnt_5_pulse_1"
+    },
+    {
+      "kind": "module_interface",
+      "ports": {
+        "clk": {
+          "kind": "inclk",
+          "width": 1,
+          "domain": null
+        },
+        "rst": {
+          "kind": "inrst",
+          "width": 1,
+          "domain": null
+        },
+        "src_rise": {
+          "kind": "input",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "out_rise": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "src_fall": {
+          "kind": "input",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "out_fall": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "src_repeat": {
+          "kind": "input",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "out_repeat": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "src_once": {
+          "kind": "input",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "out_once": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "src_fast": {
+          "kind": "input",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "out_fast": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "src_bare": {
+          "kind": "input",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "out_bare": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        }
+      },
+      "symbols": {
+        "clk": {
+          "width": 1,
+          "domain": null,
+          "kind": "clock"
+        },
+        "rst": {
+          "width": 1,
+          "domain": [
+            "dummy",
+            "rst"
+          ],
+          "kind": "reset"
+        },
+        "src_rise": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "data"
+        },
+        "src_fall": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "data"
+        },
+        "src_repeat": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "data"
+        },
+        "src_once": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "data"
+        },
+        "src_fast": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "data"
+        },
+        "src_bare": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "data"
+        },
+        "out_rise": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "reg"
+        },
+        "out_fall": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "reg"
+        },
+        "out_repeat": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "reg"
+        },
+        "out_once": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "reg"
+        },
+        "out_fast": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "reg"
+        },
+        "out_bare": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "reg"
+        }
+      }
+    }
+  ]
+}

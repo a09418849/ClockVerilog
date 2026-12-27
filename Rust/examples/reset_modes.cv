@@ -1,0 +1,25 @@
+module reset_modes(
+    inclk clk;
+    inrst rst;
+    inrst rst_n;
+    input en @(posedge clk);
+    input din @(negedge clk);
+    output synchronous.q;
+    output asynchronous.q;
+    output falling.q;
+);
+    reg synchronous @(posedge clk);
+    reg asynchronous @(posedge clk or posedge rst);
+    reg falling @(negedge clk or negedge rst_n);
+    if (rst.sync(3)) begin
+        synchronous.d = 1'b0;
+        asynchronous.d = 1'b0;
+    end else if (en) begin
+        synchronous.d = 1'b1;
+        asynchronous.d = 1'b1;
+    end
+    if (!rst_n.sync(3))
+        falling.d = 1'b0;
+    else
+        falling.d = din;
+endmodule

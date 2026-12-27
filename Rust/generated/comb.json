@@ -1,0 +1,10 @@
+{
+"ports":{"comb":[{"name":"clk","kind":"InClock","width":1,"domain":null,"clock_ref":null,"opaque":false},{"name":"a","kind":"Input","width":8,"domain":"@(posedge clk)","clock_ref":null,"opaque":false},{"name":"b","kind":"Input","width":16,"domain":"@(posedge clk)","clock_ref":null,"opaque":false},{"name":"sel","kind":"Input","width":1,"domain":"@(posedge clk)","clock_ref":null,"opaque":false},{"name":"sum","kind":"Output","width":17,"domain":"@(posedge clk)","clock_ref":null,"opaque":false},{"name":"packed_data","kind":"Output","width":24,"domain":"@(posedge clk)","clock_ref":null,"opaque":false},{"name":"nibble","kind":"Output","width":4,"domain":"@(posedge clk)","clock_ref":null,"opaque":false},{"name":"eq","kind":"Output","width":1,"domain":"@(posedge clk)","clock_ref":null,"opaque":false}]},
+"syncs":[],
+"if_cdc":[],
+"instances":[],
+"symbols":[{"module":"comb","name":"a","width":8,"domain":"@(posedge clk)","role":"Wire"},{"module":"comb","name":"b","width":16,"domain":"@(posedge clk)","role":"Wire"},{"module":"comb","name":"clk","width":1,"domain":null,"role":"Clock"},{"module":"comb","name":"eq","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"comb","name":"nibble","width":4,"domain":"@(posedge clk)","role":"Wire"},{"module":"comb","name":"packed_data","width":24,"domain":"@(posedge clk)","role":"Wire"},{"module":"comb","name":"sel","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"comb","name":"sum","width":17,"domain":"@(posedge clk)","role":"Wire"}],
+"events":[],
+"clock_gates":[],
+"externals":[]
+}

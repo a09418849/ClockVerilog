@@ -1,0 +1,97 @@
+{
+  "passed": true,
+  "seed": 817,
+  "periods_ns": [
+    20,
+    30
+  ],
+  "max_occupancy": 8,
+  "counts": {
+    "flushed_words": 13,
+    "resets": 3,
+    "reset_edges_skipped": 84,
+    "sync_reset_probes": 3,
+    "R_edges": 300,
+    "W_edges": 454,
+    "busy_requests_blocked": 64,
+    "writes": 121,
+    "overflow_blocked": 103,
+    "reads": 108,
+    "underflow_blocked": 68,
+    "final_drain_reads": 5
+  },
+  "phases": {
+    "initial": {
+      "R_edges": 7,
+      "W_edges": 9
+    },
+    "fill": {
+      "W_edges": 23,
+      "R_edges": 15,
+      "writes": 8,
+      "overflow_blocked": 10
+    },
+    "drain": {
+      "W_edges": 28,
+      "R_edges": 19,
+      "reads": 8,
+      "underflow_blocked": 11
+    },
+    "random1": {
+      "W_edges": 51,
+      "writes": 20,
+      "R_edges": 31,
+      "underflow_blocked": 3,
+      "overflow_blocked": 16,
+      "reads": 12
+    },
+    "reset_pause": {
+      "W_edges": 20,
+      "R_edges": 13,
+      "underflow_blocked": 5,
+      "writes": 6
+    },
+    "fill2": {
+      "R_edges": 17,
+      "W_edges": 25,
+      "writes": 2,
+      "overflow_blocked": 23
+    },
+    "drain2": {
+      "W_edges": 30,
+      "R_edges": 20,
+      "reads": 8,
+      "underflow_blocked": 12
+    },
+    "random2": {
+      "W_edges": 83,
+      "writes": 37,
+      "R_edges": 55,
+      "underflow_blocked": 6,
+      "reads": 32,
+      "overflow_blocked": 18
+    },
+    "both_pause": {
+      "W_edges": 22,
+      "R_edges": 15,
+      "underflow_blocked": 6,
+      "writes": 8,
+      "reads": 1
+    },
+    "random3": {
+      "W_edges": 118,
+      "R_edges": 78,
+      "overflow_blocked": 36,
+      "reads": 42,
+      "writes": 40
+    },
+    "final_drain": {
+      "R_edges": 30,
+      "reads": 5,
+      "W_edges": 45,
+      "underflow_blocked": 25
+    }
+  },
+  "errors": [],
+  "error_count": 0
+}

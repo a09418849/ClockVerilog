@@ -1,0 +1,1267 @@
+{
+  "fifo_control": [
+    {
+      "kind": "sync",
+      "source": "rst",
+      "source_domain": [
+        "dummy",
+        "rst"
+      ],
+      "domain": [
+        "posedge",
+        "wr_clk"
+      ],
+      "width": 1,
+      "prefix": "rst_sync_posedge_wr_clk",
+      "cross": true,
+      "stages": 3
+    },
+    {
+      "kind": "sync",
+      "source": "rst",
+      "source_domain": [
+        "dummy",
+        "rst"
+      ],
+      "domain": [
+        "posedge",
+        "rd_clk"
+      ],
+      "width": 1,
+      "prefix": "rst_sync_posedge_rd_clk",
+      "cross": true,
+      "stages": 3
+    },
+    {
+      "kind": "sync",
+      "source": "r_up",
+      "source_domain": [
+        "posedge",
+        "rd_clk"
+      ],
+      "domain": [
+        "posedge",
+        "wr_clk"
+      ],
+      "width": 1,
+      "prefix": "r_up_q_sync",
+      "cross": true,
+      "stages": 3
+    },
+    {
+      "kind": "sync",
+      "source": "w_up",
+      "source_domain": [
+        "posedge",
+        "wr_clk"
+      ],
+      "domain": [
+        "posedge",
+        "rd_clk"
+      ],
+      "width": 1,
+      "prefix": "w_up_q_sync",
+      "cross": true,
+      "stages": 3
+    },
+    {
+      "kind": "sync",
+      "source": "rgray[3]",
+      "source_domain": [
+        "posedge",
+        "rd_clk"
+      ],
+      "domain": [
+        "posedge",
+        "wr_clk"
+      ],
+      "width": 1,
+      "prefix": "rgray_q_3_sync",
+      "cross": true,
+      "stages": 3
+    },
+    {
+      "kind": "sync",
+      "source": "rgray[2]",
+      "source_domain": [
+        "posedge",
+        "rd_clk"
+      ],
+      "domain": [
+        "posedge",
+        "wr_clk"
+      ],
+      "width": 1,
+      "prefix": "rgray_q_2_sync",
+      "cross": true,
+      "stages": 3
+    },
+    {
+      "kind": "sync",
+      "source": "rgray[1]",
+      "source_domain": [
+        "posedge",
+        "rd_clk"
+      ],
+      "domain": [
+        "posedge",
+        "wr_clk"
+      ],
+      "width": 1,
+      "prefix": "rgray_q_1_sync",
+      "cross": true,
+      "stages": 3
+    },
+    {
+      "kind": "sync",
+      "source": "rgray[0]",
+      "source_domain": [
+        "posedge",
+        "rd_clk"
+      ],
+      "domain": [
+        "posedge",
+        "wr_clk"
+      ],
+      "width": 1,
+      "prefix": "rgray_q_0_sync",
+      "cross": true,
+      "stages": 3
+    },
+    {
+      "kind": "sync",
+      "source": "wgray[3]",
+      "source_domain": [
+        "posedge",
+        "wr_clk"
+      ],
+      "domain": [
+        "posedge",
+        "rd_clk"
+      ],
+      "width": 1,
+      "prefix": "wgray_q_3_sync",
+      "cross": true,
+      "stages": 3
+    },
+    {
+      "kind": "sync",
+      "source": "wgray[2]",
+      "source_domain": [
+        "posedge",
+        "wr_clk"
+      ],
+      "domain": [
+        "posedge",
+        "rd_clk"
+      ],
+      "width": 1,
+      "prefix": "wgray_q_2_sync",
+      "cross": true,
+      "stages": 3
+    },
+    {
+      "kind": "sync",
+      "source": "wgray[1]",
+      "source_domain": [
+        "posedge",
+        "wr_clk"
+      ],
+      "domain": [
+        "posedge",
+        "rd_clk"
+      ],
+      "width": 1,
+      "prefix": "wgray_q_1_sync",
+      "cross": true,
+      "stages": 3
+    },
+    {
+      "kind": "sync",
+      "source": "wgray[0]",
+      "source_domain": [
+        "posedge",
+        "wr_clk"
+      ],
+      "domain": [
+        "posedge",
+        "rd_clk"
+      ],
+      "width": 1,
+      "prefix": "wgray_q_0_sync",
+      "cross": true,
+      "stages": 3
+    },
+    {
+      "kind": "module_interface",
+      "ports": {
+        "wr_clk": {
+          "kind": "inclk",
+          "width": 1,
+          "domain": null
+        },
+        "rd_clk": {
+          "kind": "inclk",
+          "width": 1,
+          "domain": null
+        },
+        "rst": {
+          "kind": "inrst",
+          "width": 1,
+          "domain": null
+        },
+        "wr_en": {
+          "kind": "input",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ]
+        },
+        "rd_en": {
+          "kind": "input",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ]
+        },
+        "full": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ]
+        },
+        "empty": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ]
+        },
+        "wr_rst_busy": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ]
+        },
+        "rd_rst_busy": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ]
+        },
+        "wr_ack": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ]
+        },
+        "rd_valid": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ]
+        },
+        "wr_take": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ]
+        },
+        "rd_take": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ]
+        },
+        "waddr": {
+          "kind": "output",
+          "width": 3,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ]
+        },
+        "raddr": {
+          "kind": "output",
+          "width": 3,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ]
+        }
+      },
+      "symbols": {
+        "wr_clk": {
+          "width": 1,
+          "domain": null,
+          "kind": "clock"
+        },
+        "rd_clk": {
+          "width": 1,
+          "domain": null,
+          "kind": "clock"
+        },
+        "rst": {
+          "width": 1,
+          "domain": [
+            "dummy",
+            "rst"
+          ],
+          "kind": "reset"
+        },
+        "wr_en": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "kind": "data"
+        },
+        "rd_en": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "kind": "data"
+        },
+        "wptr": {
+          "width": 4,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "kind": "reg"
+        },
+        "rptr": {
+          "width": 4,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "kind": "reg"
+        },
+        "wgray": {
+          "width": 4,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "kind": "reg"
+        },
+        "rgray": {
+          "width": 4,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "kind": "reg"
+        },
+        "wfull": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "kind": "reg"
+        },
+        "rempty": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "kind": "reg"
+        },
+        "w_up": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "kind": "reg"
+        },
+        "r_up": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "kind": "reg"
+        },
+        "w_start": {
+          "width": 3,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "kind": "reg"
+        },
+        "r_start": {
+          "width": 3,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "kind": "reg"
+        },
+        "wr_ack": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "kind": "reg"
+        },
+        "rd_valid": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "kind": "reg"
+        },
+        "wr_rst_busy": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "kind": "data"
+        },
+        "rd_rst_busy": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "kind": "data"
+        },
+        "full": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "kind": "data"
+        },
+        "empty": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "kind": "data"
+        },
+        "wr_take": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "kind": "data"
+        },
+        "rd_take": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "kind": "data"
+        },
+        "wnext": {
+          "width": 4,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "kind": "data"
+        },
+        "rnext": {
+          "width": 4,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "kind": "data"
+        },
+        "wgray_next": {
+          "width": 4,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "kind": "data"
+        },
+        "rgray_next": {
+          "width": 4,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "kind": "data"
+        },
+        "full_next": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "kind": "data"
+        },
+        "empty_next": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "kind": "data"
+        },
+        "waddr": {
+          "width": 3,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "kind": "data"
+        },
+        "raddr": {
+          "width": 3,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "kind": "data"
+        }
+      }
+    }
+  ],
+  "fifo_storage": [
+    {
+      "kind": "cdc_data",
+      "source": "buffer",
+      "source_domain": [
+        "posedge",
+        "wr_clk"
+      ],
+      "domain": [
+        "posedge",
+        "rd_clk"
+      ],
+      "source_nets": [
+        "buffer_q_word_0[0]",
+        "buffer_q_word_0[1]",
+        "buffer_q_word_0[2]",
+        "buffer_q_word_0[3]",
+        "buffer_q_word_0[4]",
+        "buffer_q_word_0[5]",
+        "buffer_q_word_0[6]",
+        "buffer_q_word_0[7]",
+        "buffer_q_word_1[0]",
+        "buffer_q_word_1[1]",
+        "buffer_q_word_1[2]",
+        "buffer_q_word_1[3]",
+        "buffer_q_word_1[4]",
+        "buffer_q_word_1[5]",
+        "buffer_q_word_1[6]",
+        "buffer_q_word_1[7]",
+        "buffer_q_word_2[0]",
+        "buffer_q_word_2[1]",
+        "buffer_q_word_2[2]",
+        "buffer_q_word_2[3]",
+        "buffer_q_word_2[4]",
+        "buffer_q_word_2[5]",
+        "buffer_q_word_2[6]",
+        "buffer_q_word_2[7]",
+        "buffer_q_word_3[0]",
+        "buffer_q_word_3[1]",
+        "buffer_q_word_3[2]",
+        "buffer_q_word_3[3]",
+        "buffer_q_word_3[4]",
+        "buffer_q_word_3[5]",
+        "buffer_q_word_3[6]",
+        "buffer_q_word_3[7]",
+        "buffer_q_word_4[0]",
+        "buffer_q_word_4[1]",
+        "buffer_q_word_4[2]",
+        "buffer_q_word_4[3]",
+        "buffer_q_word_4[4]",
+        "buffer_q_word_4[5]",
+        "buffer_q_word_4[6]",
+        "buffer_q_word_4[7]",
+        "buffer_q_word_5[0]",
+        "buffer_q_word_5[1]",
+        "buffer_q_word_5[2]",
+        "buffer_q_word_5[3]",
+        "buffer_q_word_5[4]",
+        "buffer_q_word_5[5]",
+        "buffer_q_word_5[6]",
+        "buffer_q_word_5[7]",
+        "buffer_q_word_6[0]",
+        "buffer_q_word_6[1]",
+        "buffer_q_word_6[2]",
+        "buffer_q_word_6[3]",
+        "buffer_q_word_6[4]",
+        "buffer_q_word_6[5]",
+        "buffer_q_word_6[6]",
+        "buffer_q_word_6[7]",
+        "buffer_q_word_7[0]",
+        "buffer_q_word_7[1]",
+        "buffer_q_word_7[2]",
+        "buffer_q_word_7[3]",
+        "buffer_q_word_7[4]",
+        "buffer_q_word_7[5]",
+        "buffer_q_word_7[6]",
+        "buffer_q_word_7[7]"
+      ],
+      "destination": "rd_data",
+      "destination_nets": [
+        "rd_data[0]",
+        "rd_data[1]",
+        "rd_data[2]",
+        "rd_data[3]",
+        "rd_data[4]",
+        "rd_data[5]",
+        "rd_data[6]",
+        "rd_data[7]"
+      ],
+      "guards": [
+        "!(rd_rst_busy)",
+        "rd_take"
+      ],
+      "status": "DECLARED_UNPROVEN"
+    },
+    {
+      "kind": "module_interface",
+      "ports": {
+        "wr_clk": {
+          "kind": "inclk",
+          "width": 1,
+          "domain": null
+        },
+        "rd_clk": {
+          "kind": "inclk",
+          "width": 1,
+          "domain": null
+        },
+        "wr_take": {
+          "kind": "input",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ]
+        },
+        "rd_take": {
+          "kind": "input",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ]
+        },
+        "rd_rst_busy": {
+          "kind": "input",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ]
+        },
+        "waddr": {
+          "kind": "input",
+          "width": 3,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ]
+        },
+        "raddr": {
+          "kind": "input",
+          "width": 3,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ]
+        },
+        "din": {
+          "kind": "input",
+          "width": 8,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ]
+        },
+        "rd_data": {
+          "kind": "output",
+          "width": 8,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ]
+        }
+      },
+      "symbols": {
+        "wr_clk": {
+          "width": 1,
+          "domain": null,
+          "kind": "clock"
+        },
+        "rd_clk": {
+          "width": 1,
+          "domain": null,
+          "kind": "clock"
+        },
+        "wr_take": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "kind": "data"
+        },
+        "rd_take": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "kind": "data"
+        },
+        "rd_rst_busy": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "kind": "data"
+        },
+        "waddr": {
+          "width": 3,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "kind": "data"
+        },
+        "raddr": {
+          "width": 3,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "kind": "data"
+        },
+        "din": {
+          "width": 8,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "kind": "data"
+        },
+        "buffer": {
+          "width": 8,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "kind": "reg"
+        },
+        "rd_data": {
+          "width": 8,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "kind": "reg"
+        }
+      }
+    }
+  ],
+  "async_fifo": [
+    {
+      "kind": "instance",
+      "module": "fifo_control",
+      "instance": "u_control",
+      "clock_map": {
+        "wr_clk": "wr_clk",
+        "rd_clk": "rd_clk"
+      },
+      "connections": {
+        "wr_clk": "wr_clk",
+        "rd_clk": "rd_clk",
+        "rst": "rst",
+        "wr_en": "wr_en",
+        "rd_en": "rd_en",
+        "full": "full",
+        "empty": "empty",
+        "wr_rst_busy": "wr_rst_busy",
+        "rd_rst_busy": "rd_rst_busy",
+        "wr_ack": "wr_ack",
+        "rd_valid": "rd_valid",
+        "wr_take": "wr_take",
+        "rd_take": "rd_take",
+        "waddr": "waddr",
+        "raddr": "raddr"
+      },
+      "pin_domains": {
+        "wr_clk": {
+          "kind": "inclk",
+          "domain": null,
+          "clock": "wr_clk",
+          "width": 1
+        },
+        "rd_clk": {
+          "kind": "inclk",
+          "domain": null,
+          "clock": "rd_clk",
+          "width": 1
+        },
+        "rst": {
+          "kind": "inrst",
+          "domain": [
+            "dummy",
+            "rst"
+          ],
+          "width": 1
+        },
+        "wr_en": {
+          "kind": "input",
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "width": 1
+        },
+        "rd_en": {
+          "kind": "input",
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "width": 1
+        },
+        "full": {
+          "kind": "output",
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "width": 1
+        },
+        "empty": {
+          "kind": "output",
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "width": 1
+        },
+        "wr_rst_busy": {
+          "kind": "output",
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "width": 1
+        },
+        "rd_rst_busy": {
+          "kind": "output",
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "width": 1
+        },
+        "wr_ack": {
+          "kind": "output",
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "width": 1
+        },
+        "rd_valid": {
+          "kind": "output",
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "width": 1
+        },
+        "wr_take": {
+          "kind": "output",
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "width": 1
+        },
+        "rd_take": {
+          "kind": "output",
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "width": 1
+        },
+        "waddr": {
+          "kind": "output",
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "width": 3
+        },
+        "raddr": {
+          "kind": "output",
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "width": 3
+        }
+      }
+    },
+    {
+      "kind": "instance",
+      "module": "fifo_storage",
+      "instance": "u_storage",
+      "clock_map": {
+        "wr_clk": "wr_clk",
+        "rd_clk": "rd_clk"
+      },
+      "connections": {
+        "wr_clk": "wr_clk",
+        "rd_clk": "rd_clk",
+        "wr_take": "wr_take",
+        "rd_take": "rd_take",
+        "rd_rst_busy": "rd_rst_busy",
+        "waddr": "waddr",
+        "raddr": "raddr",
+        "din": "din",
+        "rd_data": "rd_data"
+      },
+      "pin_domains": {
+        "wr_clk": {
+          "kind": "inclk",
+          "domain": null,
+          "clock": "wr_clk",
+          "width": 1
+        },
+        "rd_clk": {
+          "kind": "inclk",
+          "domain": null,
+          "clock": "rd_clk",
+          "width": 1
+        },
+        "wr_take": {
+          "kind": "input",
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "width": 1
+        },
+        "rd_take": {
+          "kind": "input",
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "width": 1
+        },
+        "rd_rst_busy": {
+          "kind": "input",
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "width": 1
+        },
+        "waddr": {
+          "kind": "input",
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "width": 3
+        },
+        "raddr": {
+          "kind": "input",
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "width": 3
+        },
+        "din": {
+          "kind": "input",
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "width": 8
+        },
+        "rd_data": {
+          "kind": "output",
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "width": 8
+        }
+      }
+    },
+    {
+      "kind": "module_interface",
+      "ports": {
+        "wr_clk": {
+          "kind": "inclk",
+          "width": 1,
+          "domain": null
+        },
+        "rd_clk": {
+          "kind": "inclk",
+          "width": 1,
+          "domain": null
+        },
+        "rst": {
+          "kind": "inrst",
+          "width": 1,
+          "domain": null
+        },
+        "wr_en": {
+          "kind": "input",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ]
+        },
+        "rd_en": {
+          "kind": "input",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ]
+        },
+        "din": {
+          "kind": "input",
+          "width": 8,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ]
+        },
+        "full": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ]
+        },
+        "empty": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ]
+        },
+        "wr_rst_busy": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ]
+        },
+        "rd_rst_busy": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ]
+        },
+        "wr_ack": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ]
+        },
+        "rd_valid": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ]
+        },
+        "rd_data": {
+          "kind": "output",
+          "width": 8,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ]
+        }
+      },
+      "symbols": {
+        "wr_clk": {
+          "width": 1,
+          "domain": null,
+          "kind": "clock"
+        },
+        "rd_clk": {
+          "width": 1,
+          "domain": null,
+          "kind": "clock"
+        },
+        "rst": {
+          "width": 1,
+          "domain": [
+            "dummy",
+            "rst"
+          ],
+          "kind": "reset"
+        },
+        "wr_en": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "kind": "data"
+        },
+        "rd_en": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "kind": "data"
+        },
+        "din": {
+          "width": 8,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "kind": "data"
+        },
+        "full": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "kind": "data"
+        },
+        "empty": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "kind": "data"
+        },
+        "wr_rst_busy": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "kind": "data"
+        },
+        "rd_rst_busy": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "kind": "data"
+        },
+        "wr_ack": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "kind": "data"
+        },
+        "rd_valid": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "kind": "data"
+        },
+        "wr_take": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "kind": "data"
+        },
+        "rd_take": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "kind": "data"
+        },
+        "waddr": {
+          "width": 3,
+          "domain": [
+            "posedge",
+            "wr_clk"
+          ],
+          "kind": "data"
+        },
+        "raddr": {
+          "width": 3,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "kind": "data"
+        },
+        "rd_data": {
+          "width": 8,
+          "domain": [
+            "posedge",
+            "rd_clk"
+          ],
+          "kind": "data"
+        }
+      }
+    }
+  ]
+}

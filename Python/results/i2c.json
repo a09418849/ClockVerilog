@@ -1,0 +1,6 @@
+{
+  "passed": true,
+  "output": [
+    "PASS I2C write/read/stretch/address-NACK/data-NACK"
+  ]
+}

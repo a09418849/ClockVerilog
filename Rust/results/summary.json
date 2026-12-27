@@ -1,0 +1,195 @@
+{
+  "command_notes": "Paths use the current repository layout. LIBRARY_DIR points to the local FreePDK45 standard-cell files.",
+  "commands": [
+    {
+      "command": "cargo check --locked --offline",
+      "cwd": "Rust",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --locked --offline",
+      "cwd": "Rust",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --release --locked --offline",
+      "cwd": "Rust",
+      "exit": 0
+    },
+    {
+      "command": "cargo +1.75.0 test --locked --offline --target-dir build/msrv-target",
+      "cwd": "Rust",
+      "exit": 0
+    },
+    {
+      "command": "python3 scripts/verify.py",
+      "cwd": "Rust",
+      "exit": 0
+    },
+    {
+      "command": "python3 verification/verify_against_python.py",
+      "cwd": "repository root",
+      "exit": 0
+    },
+    {
+      "command": "python3 verification/verify_behavior.py",
+      "cwd": "repository root",
+      "exit": 0
+    },
+    {
+      "command": "python3 scripts/verify_contracts.py",
+      "cwd": "Rust",
+      "exit": 0
+    },
+    {
+      "command": "python3 scripts/verify_mapped.py --model $LIBRARY_DIR/stdcells.v --liberty-typ $LIBRARY_DIR/stdcells.lib --liberty-min $LIBRARY_DIR/stdcells-bc.lib --liberty-max $LIBRARY_DIR/stdcells-wc.lib",
+      "cwd": "Rust",
+      "exit": 0
+    }
+  ],
+  "compiler": "ClockVerilog 0.1.0",
+  "examples_source_sha256": {
+    "apb_master.cv": "6e70cbc8f697a909bf683200ae75785afc5e60535e0672c20c345cdaa92a94f9",
+    "apb_onehot.cv": "8f34e16007853d62f854f57800e5a88aff3778eb273a5c612e2aed39bdbf27bf",
+    "array_concat.cv": "e6e87897790c53b615bf11c7109881285789b9e9827a99cbdabdac2bc2bc8073",
+    "async_fifo.cv": "2a60122ae1143b7ad6399e84b07f950982146aa2bd68842bcae77c834a647b05",
+    "clock_gate.cv": "53b5e1bf1b89b1a2fc38b0f536bcf3cf58e60fcc583a516d95b0afb584625fd6",
+    "comb.cv": "d6dfa42b4a90a28d2ffa287126caca864fa3c88063b8a54042d6903c6bf596b1",
+    "events.cv": "6bb61f53f5d7b6fd9fce8de28d2727bee35b4d4ff20b6be6258d99e5253398e9",
+    "external_ip.cv": "50e6af7a72a6f34ed4874b59209dd94404a468a5876963493ab1e2497936c909",
+    "fsm_async.cv": "833e74ea3d7912544c91ad2ccb845fa14df91e6d5300ee67939f24a89c1a7bbd",
+    "i2c_master.cv": "471b2a145b8c92b57affe14274b49de025726b67dd505e909ae90c1ea75905cb",
+    "instance.cv": "82323ed3a3c91e8eaa48733eaf640d616fa92026d5b05d8186ef3dc69320e222",
+    "latch.cv": "bc234867a96ceb7f4912a89e367ea64a33797cf348161c9223cef38f1994223b",
+    "onehot.cv": "6b746d316b151e487b49f97cc6359d82328958864985da381fed68abbf0048d6",
+    "pipeline.cv": "79826bd9d6b862af4967468325d184105cd50e03c1fac825a03149fcd8308358",
+    "quickstart.cv": "64c39ee73dcb1b9243f7c011601bfaf9dec26c4655af18f496039fa982394ae8",
+    "reset_logic.cv": "e6383f6c6a976366db902345f1fa447370fff52ce83daca6e45dbce9d072cfde",
+    "reset_modes.cv": "7a32ac717adea66dd234d1de8840d6c7c66af90efe48f641cbb4f882414e1771",
+    "sync.cv": "a50b047a03877aa49c49c19c1b7fda4ca833cb9fbb9d7a17834e38ecc7d36858"
+  },
+  "generated_sha256": {
+    "apb_master.json": "d691b6bdea4d3aabd974ccebee05f6d32d47f706bb3ed2782fc8326fcc625241",
+    "apb_master.sdc": "96dca51907c60e921773e56b155e8d9a2997037b70d0662323a78bed0afc125b",
+    "apb_master.v": "feb7b07b6884e5c1db6afc6c50969e55945e467edc318b042cdfe51286593b83",
+    "apb_onehot.json": "fe019828e852c089df2897594bd20c8dfbd153eecb3be2572d72dd92e57b3ce1",
+    "apb_onehot.sdc": "96dca51907c60e921773e56b155e8d9a2997037b70d0662323a78bed0afc125b",
+    "apb_onehot.v": "6cb53f1005e5a8852a0693c3843df5fa5f0ae129c9861777db371ba68eb09f58",
+    "array_concat.json": "442b5896b0eee0f6e0b63c9550d079af9bee5128924b6853de7d7a55a457b918",
+    "array_concat.sdc": "d51419b021bc5036cc45f60a7581d88f16b7ca1026d9c38f1c5226bbf760ab27",
+    "array_concat.v": "333a455ec489b4c2a7e07173064c28ff5dd6ed1785ac4cb50f7ff5cc91f4c2d7",
+    "async_fifo.json": "3de9c9caf6802c5dd633f5cbec69bc83e45bc99f9c7be77342110012cbd07fd5",
+    "async_fifo.sdc": "fc23bb0a7933e9df7081a0649757ad90cdaacb0552e7c91698dd67f1cc6946c7",
+    "async_fifo.v": "997dc475af3c00d92b8525ec4956a31e063dc838635a4dbd55c7c1b72ff7e6f3",
+    "clock_gate.json": "c38724fdb6e9d4220c5582ea0b83c88098ed65e0e29b585731b8f308b60b0a71",
+    "clock_gate.sdc": "d4a83382f78470d679e5f81ca197737412d68f635ab139668233fa78dc41ddd8",
+    "clock_gate.v": "9d32b9fbfc87e7e0c684523c480b60092bb697d11aaaba4d9bd99c3f370a795d",
+    "comb.json": "4470bda2b873cf086608f905fb981e094fc0a6bd98759226570778053dc8feab",
+    "comb.sdc": "d51419b021bc5036cc45f60a7581d88f16b7ca1026d9c38f1c5226bbf760ab27",
+    "comb.v": "65a8036c02ca3919fe4bb37a3e449593ea247f37212cf5f689afe759db795a01",
+    "events.json": "89b63471cb44ee75be9b9fb2eb139eee121d50d4d69f4833708f2888fbed8421",
+    "events.sdc": "7af3988195278fc0af74314f2387e3bba2ad94972ef99aeb7d1f219e6cfdb346",
+    "events.v": "bbe184036d5568fd7e86098aa0efb59b2b4c4f9941d35128b99928a39876be5e",
+    "external_ip.json": "89ea4dc24aec4045deafb0d58cdd341ea30c6a3b5f77798440d97aa5b4118f39",
+    "external_ip.sdc": "65c5523fee6abe39bc6f97e6c4020958ab1086d196978517633916da056dc526",
+    "external_ip.v": "e23013c8d9f2b172819a13130a89021ad2f93efa4e448b1d86f0659f849b6c53",
+    "fsm_async.json": "ba9f837f6c219fbf16815b2dad3f81c23f5c8c49503f7e171c9ea90e4d35962d",
+    "fsm_async.sdc": "7af3988195278fc0af74314f2387e3bba2ad94972ef99aeb7d1f219e6cfdb346",
+    "fsm_async.v": "ca3830092043f19ca79384c5589e280ef1fbdcc3a489a3cc8843c019acf4f866",
+    "i2c_master.json": "5f3cc6d02fe55c3fca577e45248233e8f13c7ba4fd8732ce20b150c982ddf1a4",
+    "i2c_master.sdc": "346bf92a88e2f0ecafd55d0b26502722d06152a6fb066c7656fb4e21cb2c3331",
+    "i2c_master.v": "cb78de4bc314585b7277edd069a11ade2d7f8acea7e5d19de4ff987b5709c6ed",
+    "instance.json": "770f0a96f73688710cb553ec8a262323dbb80d4fa46a6fb894457eb244e6b233",
+    "instance.sdc": "496a4729cdc3a1791bb47dd3c7a02e79aef79db977c7386a6bd5a4766c62e19b",
+    "instance.v": "c1895b894201b3acf9efab112a2493a18a37f4124cea3f57e21e7aaf1b98123f",
+    "latch.json": "d5cd404ac46c76d9d883e997f9274db376bd42626af4514e6c28afbb04796de0",
+    "latch.sdc": "d51419b021bc5036cc45f60a7581d88f16b7ca1026d9c38f1c5226bbf760ab27",
+    "latch.v": "32d100e68fd384d6dcb6037acad4d994a3758e9adca2c9884be37c81e2fa933c",
+    "onehot.json": "bd60ef207ae150c84851f7e0527d5a6fcda41d0383c2cbaa3410190b5642dc17",
+    "onehot.sdc": "7af3988195278fc0af74314f2387e3bba2ad94972ef99aeb7d1f219e6cfdb346",
+    "onehot.v": "36e3e36b7a57ceb8f6f4b0b50b9fe5f7ac6507157b2d90eb4c48731488acb61e",
+    "pipeline.json": "18ba726d009af1bce0d9a24d03b0f4ca0219ace49b443b69c3d8dd67366ab03c",
+    "pipeline.sdc": "d51419b021bc5036cc45f60a7581d88f16b7ca1026d9c38f1c5226bbf760ab27",
+    "pipeline.v": "d1d72e438326f3a49b23b18a2bbc6e102a70831bfd9626da9f250b3044c9a44c",
+    "quickstart.json": "8cfacd6eabf5368e1b316f2ad960d41a98441f71af6d0a587576887b786d037b",
+    "quickstart.sdc": "7af3988195278fc0af74314f2387e3bba2ad94972ef99aeb7d1f219e6cfdb346",
+    "quickstart.v": "aac23e9b4d26674d3bd4795c99321718e66a4ef62b8136c64963df95041aa8d7",
+    "reset_logic.json": "0a5d05c858d312adff4f9cecc4c9d3dd825f5246c07d30a590c9193afbb24221",
+    "reset_logic.sdc": "7af3988195278fc0af74314f2387e3bba2ad94972ef99aeb7d1f219e6cfdb346",
+    "reset_logic.v": "c40042d09f8d17b140f09965966675dbf627e5d914b13bd8fba598b40532f4ba",
+    "reset_modes.json": "218187ba0958d196bbec7f9f34605b78e033e93855003d10bbc557c23003c9f4",
+    "reset_modes.sdc": "0d5b1a6e22fd100b50a1eb33c495c14fc1b63523ddac47ac3701343dec3f0ccb",
+    "reset_modes.v": "e2da2a81f9f187aa721c9694c59ccc615144cb61c1f256b96f9ad796687d1876",
+    "sync.json": "205d7ad8ee5181b88b1f32c9b7cb7cfb214d04eb832065b9ce8abf529845869d",
+    "sync.sdc": "f625218604b990035e527220e16e14fd71f56186441f464a530b1377590edec7",
+    "sync.v": "44fdbc2dffcde5f22ec168471ae475e5635289d41e6c0d8612a4497c0b8c2d9d"
+  },
+  "library_source_revision": "https://github.com/mflowgen/freepdk-45nm/tree/d3be42a72ca6eabff54a4f3be50c16613f69f1b6",
+  "rust_binary_sha256": "91495e8c75dbf55ba5dc2b7056dfad38714e0b9dc8c1b811fd6ace8789080ba3",
+  "rust_source_sha256": {
+    "Cargo.lock": "eed05bc7b6c4ab7b6b7ac67ae8a95786c0d83edf96d27c9fc022794c858016c4",
+    "Cargo.toml": "7ed0dac242b1e36eddb900dc203e595bc4250e78579fb5dc9e5908b6f1f260ea",
+    "src/ast.rs": "202ee0fc49dacf705f08da60deac8352a6c251848de3d06e032a19087a428f0c",
+    "src/compiler.rs": "af36d1db3c41ec70e58287deadd6e91e25620e9ff9156562aa05b1023c68363f",
+    "src/consteval.rs": "8eee94ba67eb452e71038ca180d43371e381f501b969d5c667c56d21354f60c8",
+    "src/lexer.rs": "9e5db9a6df547fee70bf88cb7b692eb21a8cb4f3f862954fa28e6e6154db57df",
+    "src/lib.rs": "860b3d616ded5c028a3830fb602b88e465f2781c53ec5ee229a7ea42d11db6d6",
+    "src/main.rs": "23446531bca1de0a8fef3c966a011e9424ac3df740222f48d9a6fc0555da06e5",
+    "src/metadata.rs": "ec5ec9cd3efb072a48f70394bbb8fc8ddcbc49d10eb6eec785e791bfad356b1d",
+    "src/parser.rs": "ec7df00962a44cf3c4f0b0b460f35bd59752861c722d97d9f45b0c786654ba6b"
+  },
+  "scope": "Functional and pre-layout verification. SDF checks only cell propagation. Nominal SDC values validate mapped connectivity and syntax.",
+  "seeds": {
+    "fifo_drift": 4019,
+    "fifo_normal": 817,
+    "fifo_reverse": 2701,
+    "functional_fixture": 202712,
+    "malformed_cli": 60491
+  },
+  "source_archives_sha256": {
+    "ClockVerilog-0.1.0-dev.zip": "17ed00d4a9d952d8504156899120576188de3ee724bd8eb1b5120cadc300eb4f",
+    "ClockVerilog-Python-0.1.0.zip": "d46abf91ea360219cc673264c6c67a75f03d8e817cc1e0eeed63b6272864c019",
+    "ClockVerilog_AI_Handoff.md": "5c0bf0c1206f61b9a498ef60716446515d2b7e99f88b78f5174c3defb742dde3"
+  },
+  "tools": {
+    "cargo": "cargo 1.101.0 (6b5fa4792 2026-12-16)",
+    "cargo_msrv": "cargo 1.75.0 (1d8b05cdd 2023-11-20)",
+    "iverilog": "Icarus Verilog version 12.0 (stable) ()",
+    "opensta": "2.0.17",
+    "python": "Python 3.12.14",
+    "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+    "rustc_msrv": "rustc 1.75.0 (82e1608df 2023-12-21)",
+    "tcl": "8.6.16",
+    "yosys": "Yosys 0.52 (git sha1 fee39a3284c90249e1d9684cf6944ffbbcbb8f90)"
+  },
+  "verification": {
+    "compiler_parity_cases": 90,
+    "fail_closed_sdc_templates": 18,
+    "fifo_sdc_data_endpoint_paths": 72,
+    "individually_checked_sdc_missing_fields": 57,
+    "mapped_designs": 7,
+    "mapped_sync_stage_bits": 57,
+    "opensta_sdc_designs": 7,
+    "propagation_only_sdf_suites": 24,
+    "python_baseline_groups": 62,
+    "rejected_cli_cases": 105,
+    "resolved_first_stage_d_pins": 19,
+    "rtl_elaborated_and_structure_checked": 18,
+    "rtl_suites_per_implementation": 22,
+    "rust_native_tests_per_toolchain": 13,
+    "zero_delay_suites": 9
+  },
+  "verification_scripts_sha256": {
+    "make_fsm_vectors.py": "9874424260a2ee3b99192daf17e6314ff2342259ac22fa414266a8264c9de8c5",
+    "make_pulse.py": "c1cd19d704e0adbb312ff6625d3152019f2b316d689936c028e87fc35d21a280",
+    "make_tb.py": "9e2a0fc7ebdd2aaef741f98c655222bf50d714f0addeb7e119d0e1d437886031",
+    "score.py": "554e2ac9ed069fee1355d5a2ea8b5f0448be7094b5007299cdd68be45a63468a",
+    "score_fsm.py": "22e5c69ecabfad09c9847817a5e1ea5e3bb535778984291c35b712626b57493e",
+    "score_interfaces.py": "50234fc6610b5a95106ae7f55296302a5a354565c69c465995f0e871a3358836",
+    "score_pulse.py": "2a0783ccefcaeee3e9b8a20b3fb24271a3b2d97b00b68669fb58c54da0d48ae5",
+    "verification_io.py": "a60e08553c183e003cd17e4cddd53fe1b5cccb9555ca53da3965dea6056c8222",
+    "verify.py": "e9390a5b152b9200d985f20de2ae2794f2d3644ee46d5df3479ac2f621865800",
+    "verify_contracts.py": "77bf67cb852d6a9c161f49657896f4caa6ec6903151eda05bfb8931942bb5fe4",
+    "verify_mapped.py": "bcbbafd1fa9fc7355721f4b425f544f0754c483a0972802e62c89448e8d6890c"
+  }
+}

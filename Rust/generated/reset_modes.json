@@ -1,0 +1,10 @@
+{
+"ports":{"reset_modes":[{"name":"clk","kind":"InClock","width":1,"domain":null,"clock_ref":null,"opaque":false},{"name":"rst","kind":"InReset","width":1,"domain":"asynchronous(rst)","clock_ref":null,"opaque":false},{"name":"rst_n","kind":"InReset","width":1,"domain":"asynchronous(rst_n)","clock_ref":null,"opaque":false},{"name":"en","kind":"Input","width":1,"domain":"@(posedge clk)","clock_ref":null,"opaque":false},{"name":"din","kind":"Input","width":1,"domain":"@(negedge clk)","clock_ref":null,"opaque":false},{"name":"synchronous","kind":"Output","width":1,"domain":"@(posedge clk)","clock_ref":null,"opaque":false},{"name":"asynchronous","kind":"Output","width":1,"domain":"@(posedge clk)","clock_ref":null,"opaque":false},{"name":"falling","kind":"Output","width":1,"domain":"@(negedge clk)","clock_ref":null,"opaque":false}]},
+"syncs":[{"module":"reset_modes","source":"rst_n","source_net":"rst_n","source_domain":"asynchronous(rst_n)","domain":"@(negedge clk)","prefix":"rst_n_sync","stages":3,"width":1,"cross":true},{"module":"reset_modes","source":"rst","source_net":"rst","source_domain":"asynchronous(rst)","domain":"@(posedge clk)","prefix":"rst_sync","stages":3,"width":1,"cross":true}],
+"if_cdc":[],
+"instances":[],
+"symbols":[{"module":"reset_modes","name":"asynchronous","width":1,"domain":"@(posedge clk)","role":"Reg"},{"module":"reset_modes","name":"clk","width":1,"domain":null,"role":"Clock"},{"module":"reset_modes","name":"din","width":1,"domain":"@(negedge clk)","role":"Wire"},{"module":"reset_modes","name":"en","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"reset_modes","name":"falling","width":1,"domain":"@(negedge clk)","role":"Reg"},{"module":"reset_modes","name":"rst","width":1,"domain":"asynchronous(rst)","role":"Reset"},{"module":"reset_modes","name":"rst_n","width":1,"domain":"asynchronous(rst_n)","role":"Reset"},{"module":"reset_modes","name":"synchronous","width":1,"domain":"@(posedge clk)","role":"Reg"}],
+"events":[],
+"clock_gates":[],
+"externals":[]
+}

@@ -1,0 +1,13 @@
+module clock_gate(
+    inclk clk;
+    inclk remote_clk;
+    input enable @(posedge clk);
+    input remote_enable @(posedge remote_clk);
+    output a.q;
+    output b.q;
+);
+    reg a @(posedge clk.gt(enable));
+    reg b @(posedge clk.gt(remote_enable.sync));
+    a.d = !a.q;
+    b.d = !b.q;
+endmodule

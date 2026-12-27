@@ -1,0 +1,98 @@
+{
+  "fsm_async": [
+    {
+      "kind": "sync",
+      "source": "rst",
+      "source_domain": [
+        "dummy",
+        "rst"
+      ],
+      "domain": [
+        "posedge",
+        "clk"
+      ],
+      "width": 1,
+      "prefix": "rst_sync",
+      "cross": true,
+      "stages": 3
+    },
+    {
+      "kind": "module_interface",
+      "ports": {
+        "clk": {
+          "kind": "inclk",
+          "width": 1,
+          "domain": null
+        },
+        "rst": {
+          "kind": "inrst",
+          "width": 1,
+          "domain": null
+        },
+        "go": {
+          "kind": "input",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "done": {
+          "kind": "input",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        },
+        "busy": {
+          "kind": "output",
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ]
+        }
+      },
+      "symbols": {
+        "clk": {
+          "width": 1,
+          "domain": null,
+          "kind": "clock"
+        },
+        "rst": {
+          "width": 1,
+          "domain": [
+            "dummy",
+            "rst"
+          ],
+          "kind": "reset"
+        },
+        "go": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "data"
+        },
+        "done": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "data"
+        },
+        "busy": {
+          "width": 1,
+          "domain": [
+            "posedge",
+            "clk"
+          ],
+          "kind": "data"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+extern module byte_transform(
+    inclk ip_clk;
+    input [7:0] operand @(posedge ip_clk);
+    output [7:0] result @(posedge ip_clk);
+);

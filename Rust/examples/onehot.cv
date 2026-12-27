@@ -1,0 +1,43 @@
+module onehot_controller(
+    inclk clk;
+    inrst rst;
+    input start @(posedge clk);
+    input finish @(posedge clk);
+    input cancel @(posedge clk);
+    input consume @(posedge clk);
+    input [7:0] data @(posedge clk);
+    output ready;
+    output busy;
+    output valid;
+    output result.q;
+);
+    reg [7:0] result @(posedge clk);
+    fsm ctrl @(posedge clk);
+    ctrl begin
+        wire ready = (ctrl.cur == IDLE) && !rst.sync(3);
+        wire busy = (ctrl.cur == WAITING) && !rst.sync(3);
+        wire valid = (ctrl.cur == REPORT) && !rst.sync(3);
+
+        statrst rst.sync(3) -> IDLE begin
+            result.d = 8'd0;
+        end
+        case IDLE ('b0001) begin
+            if (start) -> WAITING begin
+                result.d = data;
+            end
+        end
+        case WAITING ('b0010) begin
+            if (cancel) -> DRAIN;
+            else if (finish) -> REPORT begin
+                result.d = result.q + data;
+            end
+        end
+        case REPORT ('b0100) begin
+            if (consume) -> DRAIN;
+        end
+        case DRAIN ('b1000) begin
+            -> IDLE;
+        end
+        default : IDLE;
+    end
+endmodule

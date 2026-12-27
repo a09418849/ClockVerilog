@@ -1,0 +1,10 @@
+{
+"ports":{"pipeline":[{"name":"clk","kind":"InClock","width":1,"domain":null,"clock_ref":null,"opaque":false},{"name":"a","kind":"Input","width":32,"domain":"@(posedge clk)","clock_ref":null,"opaque":false},{"name":"c","kind":"Input","width":32,"domain":"@(posedge clk)","clock_ref":null,"opaque":false},{"name":"d","kind":"Input","width":32,"domain":"@(posedge clk)","clock_ref":null,"opaque":false},{"name":"offset","kind":"Input","width":32,"domain":"@(posedge clk)","clock_ref":null,"opaque":false},{"name":"y1","kind":"Output","width":32,"domain":"@(posedge clk)","clock_ref":null,"opaque":false},{"name":"y2","kind":"Output","width":32,"domain":"@(posedge clk)","clock_ref":null,"opaque":false}]},
+"syncs":[],
+"if_cdc":[],
+"instances":[],
+"symbols":[{"module":"pipeline","name":"a","width":32,"domain":"@(posedge clk)","role":"Wire"},{"module":"pipeline","name":"c","width":32,"domain":"@(posedge clk)","role":"Wire"},{"module":"pipeline","name":"clk","width":1,"domain":null,"role":"Clock"},{"module":"pipeline","name":"d","width":32,"domain":"@(posedge clk)","role":"Wire"},{"module":"pipeline","name":"offset","width":32,"domain":"@(posedge clk)","role":"Wire"},{"module":"pipeline","name":"y1","width":32,"domain":"@(posedge clk)","role":"Reg"},{"module":"pipeline","name":"y2","width":32,"domain":"@(posedge clk)","role":"Reg"}],
+"events":[],
+"clock_gates":[],
+"externals":[]
+}

@@ -1,0 +1,10 @@
+/target/
+/build/
+*.vcd
+*.fst
+*.vvp
+.DS_Store
+
+__pycache__/
+*.pyc
+/work/

@@ -1,0 +1,2021 @@
+{
+  "baseline_invocations": 72,
+  "cases": [
+    {
+      "errors": [],
+      "fixture_sha256": "2a60122ae1143b7ad6399e84b07f950982146aa2bd68842bcae77c834a647b05",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "cc43842d59ea7be0c51f669544b0380fabb847e122b153f9af7ac2b32f5eafa8",
+          "v_sha256": "8cc3d59f793750bfe736ccea16d31098c9228e5b9f65479e7032a4be6c5d61d7",
+          "warnings": [
+            "W_CDC_DECLARED",
+            "W_MULTIBIT_LANES",
+            "W_MULTIBIT_LANES"
+          ]
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "3de9c9caf6802c5dd633f5cbec69bc83e45bc99f9c7be77342110012cbd07fd5",
+          "v_sha256": "997dc475af3c00d92b8525ec4956a31e063dc838635a4dbd55c7c1b72ff7e6f3",
+          "warnings": [
+            "W_CDC_DECLARED",
+            "W_MULTIBIT_LANES",
+            "W_MULTIBIT_LANES"
+          ]
+        }
+      },
+      "name": "00-test_arrays_instances-correct-hierarchy-cdc",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "1ca3d8dafa45c9224c9b7a926e8398f6c7e0f937940686c372b04936c42edc87",
+      "implementations": {
+        "python": {
+          "error": "CDC_SYNTAX",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "CDC_SYNTAX",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "01-test_arrays_instances-legacy-postfix-cdc-rejected",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "ce8dadda14dda141bb18f0b8cb7e1ab3882fce7faa58d252d5207bb78aa3b940",
+      "implementations": {
+        "python": {
+          "error": "CDC",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "CDC",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "02-test_arrays_instances-no-cdc-on-storage-read",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "2c902ebee686eb08001a1a8992c48cf67806aae934e024ed65c62d0f86a7e599",
+      "implementations": {
+        "python": {
+          "error": "ARRAY_COMPLETE",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "ARRAY_COMPLETE",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "03-test_arrays_instances-missing-array-bit-range-on-d",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "341917c765290f8a00bca2b6406e49d34e876e946483ec40383f208278429838",
+      "implementations": {
+        "python": {
+          "error": "ARRAY_COMPLETE",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "ARRAY_COMPLETE",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "04-test_arrays_instances-missing-array-bit-range-on-q",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "283094999660943d2342d6576d2d8e1cf8f7d92bac55c3ef51610d664c77f3b2",
+      "implementations": {
+        "python": {
+          "error": "CDC",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "CDC",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "05-test_arrays_instances-wrong-array-write-addr-domain",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "4d8ae07dcdf4bc1e07672032555b5f4ad86da5aad15319ebbeb5a9f3fb4740f0",
+      "implementations": {
+        "python": {
+          "error": "CDC",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "CDC",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "06-test_arrays_instances-wrong-array-read-addr-domain-even-marked",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "92055401e240cad0d192f462d554ffa04fb94bfad31d7c7047ad9b8e4f6d92af",
+      "implementations": {
+        "python": {
+          "error": "ARRAY_RANGE",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "ARRAY_RANGE",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "07-test_arrays_instances-invalid-array-slice",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "965cc22e88902b788baaeb3d188aa7ff84ef599605457bb2089ad3dea521e79c",
+      "implementations": {
+        "python": {
+          "error": "ARRAY_INDEX",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "ARRAY_INDEX",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "08-test_arrays_instances-wrong-word-index-constant",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "acb19174d1fbf0fffecdbfed1da711fbfa599785afa1f7e4f5875037c1d22210",
+      "implementations": {
+        "python": {
+          "error": "CDC",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "CDC",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "09-test_arrays_instances-wrong-guard-domain",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "a26ad7cef4f860b622338a5b5997a26d342e5297219bfa90e81a888478550b06",
+      "implementations": {
+        "python": {
+          "error": "CDC_WIDTH",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "CDC_WIDTH",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "10-test_arrays_instances-width-mismatch-in-cdc",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "5d3e0678be53081b3eba1aaa3bd78390f591b3f032e324f16be50c518f0e4984",
+      "implementations": {
+        "python": {
+          "error": "PIN_DOMAIN",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "PIN_DOMAIN",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "11-test_arrays_instances-wrong-instance-address-domain",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "7b4c740ed03c8225305775fb753a3134c8c5a87702123fcc76251799b1cf1f22",
+      "implementations": {
+        "python": {
+          "error": "PIN_DOMAIN",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "PIN_DOMAIN",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "12-test_arrays_instances-wrong-instance-enable-domain",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "3462331d8e54353abbff0fc6129aa1c0b201075cb5246c644c0d0d9c50d3d6da",
+      "implementations": {
+        "python": {
+          "error": "PIN_WIDTH",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "PIN_WIDTH",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "13-test_arrays_instances-wrong-instance-output-explicit-width",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "a4963a11836ecdfbb4906441676fa11755ddd68168e95b34a3c8594305dcb55c",
+      "implementations": {
+        "python": {
+          "error": "PIN_DIRECTION",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "PIN_DIRECTION",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "14-test_arrays_instances-untyped-instance-output",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "1c5502035ef4e65e38b3c32dbb30fe8405938ef85519eeec0820eb5862943857",
+      "implementations": {
+        "python": {
+          "error": "PIN_UNKNOWN",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "PIN_UNKNOWN",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "15-test_arrays_instances-unknown-pin",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "ca2958a84a0973ac269dde0b5850edee709156064e5f14b17e98d349e053d1f1",
+      "implementations": {
+        "python": {
+          "error": "PIN_MISSING",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "PIN_MISSING",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "16-test_arrays_instances-missing-pin",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "bb54a05651d856cc42b1452dae41b84eadaef988ec20ed19e2dc3c15e3b0ec7a",
+      "implementations": {
+        "python": {
+          "error": "CLOCK_BIND",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "CLOCK_BIND",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "17-test_arrays_instances-wrong-clock-pin",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "54e068f77cefa96743014b05b6270d34178a57d6e3663957b3cbb0b62278159d",
+      "implementations": {
+        "python": {
+          "error": "RESET_BIND",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "RESET_BIND",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "18-test_arrays_instances-wrong-reset-pin",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "082a52392b8d062ffdd70e61f7a5e68238f7621314c99f7f3014af080fef65c4",
+      "implementations": {
+        "python": {
+          "error": "CDC",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "CDC",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "19-test_arrays_instances-cdc-scope-local-to-branch",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "9353a53264f7514a6584ed38d96251c713a6184f0e9830f55fb35fc19acf9ada",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "cc43842d59ea7be0c51f669544b0380fabb847e122b153f9af7ac2b32f5eafa8",
+          "v_sha256": "8cc3d59f793750bfe736ccea16d31098c9228e5b9f65479e7032a4be6c5d61d7",
+          "warnings": [
+            "W_CDC_DECLARED",
+            "W_MULTIBIT_LANES",
+            "W_MULTIBIT_LANES"
+          ]
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "3de9c9caf6802c5dd633f5cbec69bc83e45bc99f9c7be77342110012cbd07fd5",
+          "v_sha256": "997dc475af3c00d92b8525ec4956a31e063dc838635a4dbd55c7c1b72ff7e6f3",
+          "warnings": [
+            "W_CDC_DECLARED",
+            "W_MULTIBIT_LANES",
+            "W_MULTIBIT_LANES"
+          ]
+        }
+      },
+      "name": "20-test_arrays_instances-if-cdc-permits-single-statement",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "ad69203ce132e2ad49474f1c130b1aac1dc4c4adc3b399a4690e2de1c0d5bdfa",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "cc43842d59ea7be0c51f669544b0380fabb847e122b153f9af7ac2b32f5eafa8",
+          "v_sha256": "8cc3d59f793750bfe736ccea16d31098c9228e5b9f65479e7032a4be6c5d61d7",
+          "warnings": [
+            "W_CDC_DECLARED",
+            "W_CDC_UNUSED",
+            "W_MULTIBIT_LANES",
+            "W_MULTIBIT_LANES"
+          ]
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "3de9c9caf6802c5dd633f5cbec69bc83e45bc99f9c7be77342110012cbd07fd5",
+          "v_sha256": "997dc475af3c00d92b8525ec4956a31e063dc838635a4dbd55c7c1b72ff7e6f3",
+          "warnings": [
+            "W_CDC_DECLARED",
+            "W_CDC_UNUSED",
+            "W_MULTIBIT_LANES",
+            "W_MULTIBIT_LANES"
+          ]
+        }
+      },
+      "name": "21-test_arrays_instances-unnecessary-cdc-merely-warning",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "539d8d0682f7893a8a3d5812803f7385a50cfa76fc74498407504c3d72b691ac",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "cc43842d59ea7be0c51f669544b0380fabb847e122b153f9af7ac2b32f5eafa8",
+          "v_sha256": "7827efa2976813f1d4df0cc6297eb44eb1612bda4837a19a873475b89ebdbca8",
+          "warnings": [
+            "W_CDC_DECLARED",
+            "W_MULTIBIT_LANES",
+            "W_MULTIBIT_LANES"
+          ]
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "3de9c9caf6802c5dd633f5cbec69bc83e45bc99f9c7be77342110012cbd07fd5",
+          "v_sha256": "41e816d9d989737c29a619571d8efb77cb7e1a5bb98651b97ef5d82809279506",
+          "warnings": [
+            "W_CDC_DECLARED",
+            "W_MULTIBIT_LANES",
+            "W_MULTIBIT_LANES"
+          ]
+        }
+      },
+      "name": "22-test_arrays_instances-wrong-protocol-same-domain-intentionally-unproven",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "65a9ae04c8914b2b85d1ea89171b8083e118b42c4aab92ac0703a0d3a4bf2013",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "cc43842d59ea7be0c51f669544b0380fabb847e122b153f9af7ac2b32f5eafa8",
+          "v_sha256": "7d64f7997757eed818d36ef8d6dd62c5cb352ecffcefe29488befe034ed7ef4a",
+          "warnings": [
+            "W_CDC_DECLARED",
+            "W_MULTIBIT_LANES",
+            "W_MULTIBIT_LANES"
+          ]
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "3de9c9caf6802c5dd633f5cbec69bc83e45bc99f9c7be77342110012cbd07fd5",
+          "v_sha256": "26ee694d34f0fb51427706358e7644fc4ba515ce0ec484a2ecfb0623d771e1cd",
+          "warnings": [
+            "W_CDC_DECLARED",
+            "W_MULTIBIT_LANES",
+            "W_MULTIBIT_LANES"
+          ]
+        }
+      },
+      "name": "23-test_arrays_instances-partial-write-legal",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "c7743a561d73928d6bb8ddbb12c8e604d07b15d580dcf114fdb476d1e1bce531",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "bb7725068bf9ec55a40898134e41315ed11207b970d4a0b6f2f9fea04ac22ece",
+          "v_sha256": "e4920b9f3cdadd8f50920be62cb7beca1941758368c9cc4c4c960cd3e78c78c5",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "2c36c6e4b8d2d274a79e61063f151becb0f8f0fc431e7305c594d3a55e1ec267",
+          "v_sha256": "24dd47bea1f4ed2f1967571fb060a0aeb14ad31b83057b2a198e1862e2d94ef9",
+          "warnings": []
+        }
+      },
+      "name": "24-test_arrays_instances-renamed-formal-clock-mapping-and-inline-instance-sync",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "37d93d17175c1e15d97bac7dc896bd4ef6a89f7d404b7424ef08ee845eb17fcc",
+      "implementations": {
+        "python": {
+          "error": "PIN_DOMAIN",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "PIN_DOMAIN",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "25-test_arrays_instances-renamed-domain-actually-checked",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "ed2f305b293ed0840123a4eaf8ac04410a795dd03dbbaad2c4cf8e24ac32f80c",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "1ab71e3d1f92c9c79369236f927ec1965c3d6b1fe8bd4879b3ac904460813ece",
+          "v_sha256": "480aff57a17dca01aa91b6f6879e5b6a9f50f70da5edce2321782f8bd89ec338",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "f107173ed7804a42529791c98bb3385749afe049b7c391cdbe3a3d6f9bdb14b0",
+          "v_sha256": "6bed23a8446dce6a3c39493ceba21c1054448cbfcc3254a6ae7751a36baf620e",
+          "warnings": []
+        }
+      },
+      "name": "26-test_arrays_instances-same-actual-clock-accepts-direct-connection",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "7e9ba9fcdd614b7477f27acb6e38229834bc383391a9f54ceb2e45ceb18d2903",
+      "implementations": {
+        "python": {
+          "error": "INSTANCE_MODULE",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "INSTANCE_MODULE",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "27-test_arrays_instances-unknown-verilog-black-box-not-guessed",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "29ef33f0b000ba475bdb0fe0c251cf8271068d64e444e9c97e14a2c7086fd57b",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "2a48c2c6c4ea2526e6d94b3ce914b7b0838d85a834a9af331eded2f0af30746b",
+          "v_sha256": "92384c3642f4f1ed1888b5c3bd1894e85808f2113217e97244b6eae4712c6810",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "9413a161bc6df1dd10c09a299eb6ce72f20b4c67470890eba48cbc1c49885ecc",
+          "v_sha256": "9cc297e45d157a4b837b60d288139c5e2af2b03ead94a77df843f6b175a71ec2",
+          "warnings": []
+        }
+      },
+      "name": "28-test_names_diagnostics-run",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "0baafcf0b7cf70de8d71be9b08d1612e75a4ab7c7c8440bdae639f246a9187c8",
+      "implementations": {
+        "python": {
+          "error": "GENERATED_NAME_COLLISION",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "GENERATED_NAME_COLLISION",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "29-test_names_diagnostics-run",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "14b8ea16bcfac2a31d5bcefc4e6c65e054c4301ef5c97e5155f528d0dc9d5aa2",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "f0526ce38ba22de45d30e978c537694c6dfef266cf37c2c1ab797dc0238a9692",
+          "v_sha256": "5e82054c8a9e2107a19fceecd2f67769a9533ba2b164d3091ed9b69e9b52b3ad",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "3259492efb3f65369f7fb3255728f5e0031e98527e80f4a52024ac67231ee88f",
+          "v_sha256": "fcc678254e1450de38b9e66de610ab8287708435ddce94594e31ad70a1c518a4",
+          "warnings": []
+        }
+      },
+      "name": "30-test_names_diagnostics-run",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "2afa1fb2af5b28d16c3a084d56e2beb427816c15744741a7c619283a2c1f11d9",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "d8519769aea2c20942e3c03c1acc1c28d845d11ddc73b0df47b7e031f887b946",
+          "v_sha256": "89decdd3d0986d2473729a5972d5bdec7fda4a5654fc8a46a6582d84abfcee87",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "61f0b65c6a7177680d3d293af663688ed7dd2cfc05e445dfdf1cc0151ae1dd63",
+          "v_sha256": "bf1a6c6d560a348fe2d21abca9a87ad0826e577e6d862e68ea05467fc250cc0e",
+          "warnings": []
+        }
+      },
+      "name": "31-test_names_diagnostics-run",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "8808277a062f10766d92b4bf604fc76cbd307fe3ae65a186313967dc38b7bbcb",
+      "implementations": {
+        "python": {
+          "error": "CDC",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "CDC",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "32-test_names_diagnostics-run",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "e507ace25ae2bc8fdac49a74117717fb461bdfbe8c01f5c51e2a73242d58fb2e",
+      "implementations": {
+        "python": {
+          "error": "SYNC_MIN",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "SYNC_MIN",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "33-test_names_diagnostics-run",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "58db944acb5170a2efdb726b5847cd13d19118975fdf665f75806992ec7416d8",
+      "implementations": {
+        "python": {
+          "error": "SYNC_ALIAS",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "SYNC_ALIAS",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "34-test_names_diagnostics-run",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "4468c167b7ab8fff01f7c2f32ffdfc938bcb66e6098534a4a8b44c5a1d74f3d5",
+      "implementations": {
+        "python": {
+          "error": "PIN_DIRECTION",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "PIN_DIRECTION",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "35-test_names_diagnostics-run",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "09ab1e65d301db5f93c5c1deb6b1905b70d0f788c5e802c604818aa7637b3644",
+      "implementations": {
+        "python": {
+          "error": "SYNC_SOURCE",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "SYNC_SOURCE",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "36-test_names_diagnostics-run",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "51255fa5499b3b4c3c54f1e79c639ea51d0f51f098413d912349d698dc3148d1",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "546a9c86cae7649262c0cfdec6f73290220c9bf5fd7e85e959d883d7413c9ff1",
+          "v_sha256": "6461ad250336fe34828fa51170a84549983b073d9bfb7f60c6655e2b44b44c03",
+          "warnings": [
+            "W_CDC_DECLARED"
+          ]
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "cad00b80662933e3380287e0e8ebd7b19aa54b80c3bf6ea6d595269063df830b",
+          "v_sha256": "1d4ad22bdcbf6305ec66ddb48c449f823311ad06bce00e7cac0748f94d0e6f2d",
+          "warnings": [
+            "W_CDC_DECLARED"
+          ]
+        }
+      },
+      "name": "37-test_names_diagnostics-run",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "9076a62353bf85904ab975ee62cc5348ab5d4cdac201f1e98144e714c807dc0a",
+      "implementations": {
+        "python": {
+          "error": "CDC",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "CDC",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "38-test_names_diagnostics-run",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "f37106b3de83095cfaef4d8618f457fca7de856beceb6f385719d72f1c9c7a2e",
+      "implementations": {
+        "python": {
+          "error": "CDC",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "CDC",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "39-test_names_diagnostics-run",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "79826bd9d6b862af4967468325d184105cd50e03c1fac825a03149fcd8308358",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "4b08e3265989df08a07742b2f10a4ef3854869774af1eb112611d3496f4febbc",
+          "v_sha256": "58a575ce6cdc6ee559617cf262e16b330c272885a5eb31db285ef1a5da55f67e",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "18ba726d009af1bce0d9a24d03b0f4ca0219ace49b443b69c3d8dd67366ab03c",
+          "v_sha256": "d1d72e438326f3a49b23b18a2bbc6e102a70831bfd9626da9f250b3044c9a44c",
+          "warnings": []
+        }
+      },
+      "name": "40-test_new_features-pipeline",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "2160aa3ff4b6740eb76854361f3713deaa4604f0be28d4c071437fe89067b118",
+      "implementations": {
+        "python": {
+          "error": "PIP_DEPTH",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "PIP_DEPTH",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "41-test_new_features-pipeline",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "53b5e1bf1b89b1a2fc38b0f536bcf3cf58e60fcc583a516d95b0afb584625fd6",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "607c0ece2aaab49d6060910aa9cfc6a1c81b23e2c981e8830df8a499e3d86595",
+          "v_sha256": "f26f5248d105aa748eb6f6e28d7a53d61b8e6e7563740b270528064d151f57d7",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "c38724fdb6e9d4220c5582ea0b83c88098ed65e0e29b585731b8f308b60b0a71",
+          "v_sha256": "9d32b9fbfc87e7e0c684523c480b60092bb697d11aaaba4d9bd99c3f370a795d",
+          "warnings": []
+        }
+      },
+      "name": "42-test_new_features-clock-gate",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "2a62b66fd852aa537a2178d2af6fccb6a29a3fd9cab9139a2d6d9fbd7ed458fb",
+      "implementations": {
+        "python": {
+          "error": "GATE_ENABLE",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "GATE_ENABLE",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "43-test_new_features-clock-gate",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "bc234867a96ceb7f4912a89e367ea64a33797cf348161c9223cef38f1994223b",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "0bdf88694c47456c79cc74c9e5ee5b319c5f79f649e44269d76ae8eebdbc6ce8",
+          "v_sha256": "268a1e4170b97754a98e979335fa339a323e34f98b5ba1586a8f6fb7fa8a2b93",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "d5cd404ac46c76d9d883e997f9274db376bd42626af4514e6c28afbb04796de0",
+          "v_sha256": "32d100e68fd384d6dcb6037acad4d994a3758e9adca2c9884be37c81e2fa933c",
+          "warnings": []
+        }
+      },
+      "name": "44-test_new_features-latch",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "5b876c246e34402052fe317e13485b081645fd0be0d90db3c462166098bc1fab",
+      "implementations": {
+        "python": {
+          "error": "LATCH",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "LATCH",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "45-test_new_features-latch",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "50e6af7a72a6f34ed4874b59209dd94404a468a5876963493ab1e2497936c909",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "2937a6118e1cce9124f877daa7153d053c07f5a6da85161d2ab19daaa7b9a9d0",
+          "v_sha256": "057703a2249e83eb42ea3e2e4fe1d7b1e100d87216188603ccfd693253e2609d",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "89ea4dc24aec4045deafb0d58cdd341ea30c6a3b5f77798440d97aa5b4118f39",
+          "v_sha256": "e23013c8d9f2b172819a13130a89021ad2f93efa4e448b1d86f0659f849b6c53",
+          "warnings": []
+        }
+      },
+      "name": "46-test_new_features-external-ip",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "34906506f0ced263a61cc7374072ff8477224da142975f626f852458abf64cb7",
+      "implementations": {
+        "python": {
+          "error": "UNKNOWN_DOMAIN",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "UNKNOWN_DOMAIN",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "47-test_new_features-external-ip",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "471b2a145b8c92b57affe14274b49de025726b67dd505e909ae90c1ea75905cb",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "3fcc9611449196144d17bf1328c8e2ce5908491d98ac26596cc858fe7cbaad6a",
+          "v_sha256": "2aa5b4d20a9028324fd138789792fc9f43f589f350519464f4c25594d5f97b9b",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "5f3cc6d02fe55c3fca577e45248233e8f13c7ba4fd8732ce20b150c982ddf1a4",
+          "v_sha256": "cb78de4bc314585b7277edd069a11ade2d7f8acea7e5d19de4ff987b5709c6ed",
+          "warnings": []
+        }
+      },
+      "name": "48-test_new_features-params",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "e6383f6c6a976366db902345f1fa447370fff52ce83daca6e45dbce9d072cfde",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "772aa5d05e772039b57573ddf13d66d50f6e019fe8e43a1853ea623eb9135401",
+          "v_sha256": "600eaaecdf862f191025d2d970b8069ab2c9311e04f610bfbb48f28634711b9d",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "0a5d05c858d312adff4f9cecc4c9d3dd825f5246c07d30a590c9193afbb24221",
+          "v_sha256": "c40042d09f8d17b140f09965966675dbf627e5d914b13bd8fba598b40532f4ba",
+          "warnings": []
+        }
+      },
+      "name": "49-test_new_features-reset-logic",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "a9f45d42c74410e7638e08dbfaee15e99126f129565bb289ffd092e759ba708a",
+      "implementations": {
+        "python": {
+          "error": "RAW_RESET",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "RAW_RESET",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "50-test_new_features-reset-logic",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "89fbed75ccd73bc3c8cb01e9cb70a9ea903727eaa6330c79fc52a99054538ac3",
+      "implementations": {
+        "python": {
+          "error": "FSM_SCOPE",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "FSM_SCOPE",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "51-test_new_features-private-state",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "5fab1e4169a7e997a3f9e207d46c325760caa9bab5f8f50712a230ad00891f1a",
+      "implementations": {
+        "python": {
+          "error": "FSM_DEFAULT",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "FSM_DEFAULT",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "52-test_new_features-private-state",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "38aded7a4666ab33936fd2914b991f223b0066f70ba9c0eb7df2d34a0d7df99d",
+      "implementations": {
+        "python": {
+          "error": "FSM_ENCODING_WIDTH",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "FSM_ENCODING_WIDTH",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "53-test_new_features-private-state",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "07afa5b2a9321a6f5bba05f09e08d871317e283de7a2615122259a9feb4697ba",
+      "implementations": {
+        "python": {
+          "error": "STATE_DUP",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "STATE_DUP",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "54-test_new_features-private-state",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "5bde0e65ef52898623e078294fc6fe6702ea3dbd2737d05cf99e608c5800855a",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "a87fa8877bbcd3c7f6bef42647a5d83cea0b9f7630d5d8857923e066225d18e7",
+          "v_sha256": "5be106b4c6c90078e817827c9ed02a2beed64e5160b9ac8e41393f27a39d8b45",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "ba9f837f6c219fbf16815b2dad3f81c23f5c8c49503f7e171c9ea90e4d35962d",
+          "v_sha256": "3e60939f4eb089845fe08c2098ae17721ae809d4b555ca1daaaf13454ded59a0",
+          "warnings": []
+        }
+      },
+      "name": "55-test_new_features-fsm-low",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "b7f494aa3a757ae9ae893a74ea838fb1aaad4bbccf3941f552b08cb36f9b978b",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "e048f7b0b9dbf030c03beb696ff451e800ee1379685144bf852289fd47afdcc3",
+          "v_sha256": "f91cd71ec9df8dae2a57773e760e8ac24b0dadb7b60b397cfa17cf36a78b86d9",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "c60a5fb401263083f8d5c427f5a4414186d259fd568b6796b15667994597cacc",
+          "v_sha256": "5687a3812688faca7fa138d78ef7932ae5462358620d877e68a22d03e192fc08",
+          "warnings": []
+        }
+      },
+      "name": "56-test_new_features-regular-slice",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "f20903064ffd6efe54cc7b9a7fdde73e2f9e3172128b5658b9dbf61d191d020d",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "59d806ed924270aa222b3dd274645d10dbf0678016dd8ec473de7e225683c5a5",
+          "v_sha256": "6fdbbd5c58983503be0ce2d60b9a4a3bf1d196ae5cd20f8d9ad61d9cf738b765",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "cb1085b0461a815d10e8af05dc4c252be1a457b021ae1865502e070844c9fd29",
+          "v_sha256": "b27de133383fc70acb4aed8f9cf11d51f01283386963b2acd99ef6c881bdfafe",
+          "warnings": []
+        }
+      },
+      "name": "57-test_new_features-domain-inference",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "34b7a2b82e9c06cdfebcef2e93229f89b9e926afcd823f816c9cf5237c6c187b",
+      "implementations": {
+        "python": {
+          "error": "SYNC_CONTEXT",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "SYNC_CONTEXT",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "58-test_new_features-domain-inference",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "2a60122ae1143b7ad6399e84b07f950982146aa2bd68842bcae77c834a647b05",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "cc43842d59ea7be0c51f669544b0380fabb847e122b153f9af7ac2b32f5eafa8",
+          "v_sha256": "8cc3d59f793750bfe736ccea16d31098c9228e5b9f65479e7032a4be6c5d61d7",
+          "warnings": [
+            "W_CDC_DECLARED",
+            "W_MULTIBIT_LANES",
+            "W_MULTIBIT_LANES"
+          ]
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "3de9c9caf6802c5dd633f5cbec69bc83e45bc99f9c7be77342110012cbd07fd5",
+          "v_sha256": "997dc475af3c00d92b8525ec4956a31e063dc838635a4dbd55c7c1b72ff7e6f3",
+          "warnings": [
+            "W_CDC_DECLARED",
+            "W_MULTIBIT_LANES",
+            "W_MULTIBIT_LANES"
+          ]
+        }
+      },
+      "name": "59-test_new_features-sdc",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "7e0685c6a6bbf372c9dae2c45a1f0888ab23c89a897c5229387eacc44da37304",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "02a849fef6e92583e165d96b2c9b87e082212e77c1f098a0dd5b19c36b690024",
+          "v_sha256": "a3ed3c68b642f024fa63680ee1f22609097747782aa769a7180d38c56c64492a",
+          "warnings": [
+            "W_SHARED_EVENT"
+          ]
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "312b05a4f41a710585e9246fb20e93b23b1d36fd92d35629a5824c511e39ee99",
+          "v_sha256": "c496259c40dbfba8ac4905c708c905c0f803f2e7a5ab0b513bae58d77ef8fc6f",
+          "warnings": [
+            "W_SHARED_EVENT"
+          ]
+        }
+      },
+      "name": "60-test_pulse-shared-across-states",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "732e3006f7fe9ac5a00fe896b6be19b0ef7bd4c88f322bf3a96509d625515ee8",
+      "implementations": {
+        "python": {
+          "error": "PULSE_ARG",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "PULSE_ARG",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "61-test_pulse-pulse-0",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "0b80fba41cf49627114c4e785d86948a71bf561bfc235c3ab93fc80ee70b6dcb",
+      "implementations": {
+        "python": {
+          "error": "PULSE_SOURCE",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "PULSE_SOURCE",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "62-test_pulse-non-event-pulse",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "c29bbfc2aad29ddcf513074b4531bdaa9f96e7eb1636f6c493e42c55e0ce9d40",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "d16d5d56257ccc112167000093c4007eaaedfc064588b65ec6c3ed58e70d0d1c",
+          "v_sha256": "1824dac98c914310bc4959e7ba19b4a4509d04ef6ce6115a1370b019bef4e59b",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "971846a4a16a30161ce69bb5901e742c7ba269f4d0a71b2b985f5dad802ecccb",
+          "v_sha256": "170a7f331777b9632f1f88d81c4baaddb83b271bf1c65723e0904acea35d34b1",
+          "warnings": []
+        }
+      },
+      "name": "63-test_pulse-different-pulse-widths-distinct",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "ebc6a941e8aab68c899dc9815ace797d7fadae06972a7062caa4bee093dc3157",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "18602471327e5a0ef558b5157bcb0c3c8dcb6562284808a215955f7d4e5c299e",
+          "v_sha256": "70218dc77137125a54cc997a1aebe2a172f976df260e05abfc395c0d08ae8fcd",
+          "warnings": [
+            "W_SHARED_EVENT"
+          ]
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "ed04e5d5675bd929ff30ee9082ec1a30bbfd8d3e46c8a8c2e19991c33bc562fe",
+          "v_sha256": "05dd8aa021cc43c819147f466ee53bab296ca418bf0c480ffbbccc71d0d46d68",
+          "warnings": [
+            "W_SHARED_EVENT"
+          ]
+        }
+      },
+      "name": "64-test_pulse-bare-default-width-identical",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "65c437fc732323077115e3f85424dfc255601b55bed0119246ec3b3042de06ba",
+      "implementations": {
+        "python": {
+          "error": "UNREACHABLE_CONDITION",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "UNREACHABLE_CONDITION",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "65-test_pulse-duplicate-conditional",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "35195429dbbf93ef467e6eaf94b2b09d3c28c793700ae4498de8c04716e4244a",
+      "implementations": {
+        "python": {
+          "error": "UNREACHABLE_CONDITION",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "UNREACHABLE_CONDITION",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "66-test_pulse-duplicate-explicit-width-constant",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "56d77ba9c0bf439b5b99de2e427ab4b7e81656d9f86e875eaa423433c7f5d30e",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "c1f3f9aed7416f1d562d6af9b1a87af3ef0735f49073636937553a135b21e945",
+          "v_sha256": "75d3af128ba61c23cf1a7a935d0f46c6b83910cb27cfb70aad582ab3a826e0cb",
+          "warnings": [
+            "W_SHARED_EVENT"
+          ]
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "ee44672d4e43d2a7f6515386cc8b86fb27c584fd2ef8ae25b2a3105001a49888",
+          "v_sha256": "b08f7b9b80140aa1756e702535dfac8fa535d5904897d38f745f94555f664855",
+          "warnings": [
+            "W_SHARED_EVENT"
+          ]
+        }
+      },
+      "name": "67-test_pulse-cnt-pulse-canonical",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "47bde9dd780e16fba33a44f36fa863584e7909b2e4c88a2d9bcabd59ec36e265",
+      "implementations": {
+        "python": {
+          "error": "REMOVED_PRIMITIVE",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "REMOVED_PRIMITIVE",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "68-test_pulse-legacy-grayptr-rejected",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "a3f76a9bfd202fc3c973654520f5662f8479652027ea2295ddab1020ebd77a1f",
+      "implementations": {
+        "python": {
+          "error": "REMOVED_PRIMITIVE",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "REMOVED_PRIMITIVE",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "69-test_pulse-legacy-memory-rejected",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "0df0ef62627c7ecf5c7f6677fe9dae57313c327d2f6451c2e81c716c30722ee4",
+      "implementations": {
+        "python": {
+          "error": "REMOVED_PRIMITIVE",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "REMOVED_PRIMITIVE",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "70-test_pulse-legacy-arst-rejected",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "392f78648e2895e08b2832d28cd4f8702e474d0b0ceb89c276d3dc416f411f8c",
+      "implementations": {
+        "python": {
+          "error": "CDC_BUS",
+          "exit": 1,
+          "warnings": []
+        },
+        "rust": {
+          "error": "CDC_BUS",
+          "exit": 1,
+          "warnings": []
+        }
+      },
+      "name": "71-test_pulse-arbitrary-bus-still-rejected",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "6e70cbc8f697a909bf683200ae75785afc5e60535e0672c20c345cdaa92a94f9",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "b8d25e026f13aeb8ef521d1bd8affb6c9f0f809aa5eca3e86cf84304a81f82dc",
+          "sdc_sha256": "d10d44f1151706393c479153463fad98f3d4af201ea16767fbf31bdcb613bdcc",
+          "v_sha256": "55109a7bc83589987c0de8968a9170ae4c3718e7459d97cbf8c6924e6b7b958e",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "d691b6bdea4d3aabd974ccebee05f6d32d47f706bb3ed2782fc8326fcc625241",
+          "sdc_sha256": "96dca51907c60e921773e56b155e8d9a2997037b70d0662323a78bed0afc125b",
+          "v_sha256": "feb7b07b6884e5c1db6afc6c50969e55945e467edc318b042cdfe51286593b83",
+          "warnings": []
+        }
+      },
+      "name": "example-apb_master",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "8f34e16007853d62f854f57800e5a88aff3778eb273a5c612e2aed39bdbf27bf",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "a22cf92daf65b41ab6eab9e1030b720d402c4fed2fc3ab623b106ed1f2d4519e",
+          "sdc_sha256": "d10d44f1151706393c479153463fad98f3d4af201ea16767fbf31bdcb613bdcc",
+          "v_sha256": "96bf6aaa370d1ea46172cbfb74e59bb5edb25b95b45f96fe0bd5d83b0071fc19",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "fe019828e852c089df2897594bd20c8dfbd153eecb3be2572d72dd92e57b3ce1",
+          "sdc_sha256": "96dca51907c60e921773e56b155e8d9a2997037b70d0662323a78bed0afc125b",
+          "v_sha256": "6cb53f1005e5a8852a0693c3843df5fa5f0ae129c9861777db371ba68eb09f58",
+          "warnings": []
+        }
+      },
+      "name": "example-apb_onehot",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "e6e87897790c53b615bf11c7109881285789b9e9827a99cbdabdac2bc2bc8073",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "d47aab742f0a89bb79e50b4b7e3795ff1c111ec5635a41bfbde777f06f604517",
+          "sdc_sha256": "b54bed915e3e1072289743591f2a16ab85c8668cb46f07348e1758fda18b1b9b",
+          "v_sha256": "d20594cb0d2c413c6206b51340a3450a5ca01514f3af758bb876f948f37c878f",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "442b5896b0eee0f6e0b63c9550d079af9bee5128924b6853de7d7a55a457b918",
+          "sdc_sha256": "d51419b021bc5036cc45f60a7581d88f16b7ca1026d9c38f1c5226bbf760ab27",
+          "v_sha256": "333a455ec489b4c2a7e07173064c28ff5dd6ed1785ac4cb50f7ff5cc91f4c2d7",
+          "warnings": []
+        }
+      },
+      "name": "example-array_concat",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "2a60122ae1143b7ad6399e84b07f950982146aa2bd68842bcae77c834a647b05",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "cc43842d59ea7be0c51f669544b0380fabb847e122b153f9af7ac2b32f5eafa8",
+          "sdc_sha256": "e5f5a519e58fac6abfda7717930bfa6da6b080016c28fa84be947a2a2b59ac75",
+          "v_sha256": "8cc3d59f793750bfe736ccea16d31098c9228e5b9f65479e7032a4be6c5d61d7",
+          "warnings": [
+            "W_CDC_DECLARED",
+            "W_MULTIBIT_LANES",
+            "W_MULTIBIT_LANES"
+          ]
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "3de9c9caf6802c5dd633f5cbec69bc83e45bc99f9c7be77342110012cbd07fd5",
+          "sdc_sha256": "fc23bb0a7933e9df7081a0649757ad90cdaacb0552e7c91698dd67f1cc6946c7",
+          "v_sha256": "997dc475af3c00d92b8525ec4956a31e063dc838635a4dbd55c7c1b72ff7e6f3",
+          "warnings": [
+            "W_CDC_DECLARED",
+            "W_MULTIBIT_LANES",
+            "W_MULTIBIT_LANES"
+          ]
+        }
+      },
+      "name": "example-async_fifo",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "53b5e1bf1b89b1a2fc38b0f536bcf3cf58e60fcc583a516d95b0afb584625fd6",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "607c0ece2aaab49d6060910aa9cfc6a1c81b23e2c981e8830df8a499e3d86595",
+          "sdc_sha256": "bdfdf650509af1b43a04ca3bd006d3f65a486e048c98c288199ab892bedf79ae",
+          "v_sha256": "f26f5248d105aa748eb6f6e28d7a53d61b8e6e7563740b270528064d151f57d7",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "c38724fdb6e9d4220c5582ea0b83c88098ed65e0e29b585731b8f308b60b0a71",
+          "sdc_sha256": "d4a83382f78470d679e5f81ca197737412d68f635ab139668233fa78dc41ddd8",
+          "v_sha256": "9d32b9fbfc87e7e0c684523c480b60092bb697d11aaaba4d9bd99c3f370a795d",
+          "warnings": []
+        }
+      },
+      "name": "example-clock_gate",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "d6dfa42b4a90a28d2ffa287126caca864fa3c88063b8a54042d6903c6bf596b1",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "e42dfe06736ee2e8160756cede25f0bfc8ec69a4e47cc03ecce7411aa21fd1ab",
+          "sdc_sha256": "b54bed915e3e1072289743591f2a16ab85c8668cb46f07348e1758fda18b1b9b",
+          "v_sha256": "98fc021e6c9ad2036abdfae1915b86a2962bb2cfa91c16376c1f7b11dd36092d",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "4470bda2b873cf086608f905fb981e094fc0a6bd98759226570778053dc8feab",
+          "sdc_sha256": "d51419b021bc5036cc45f60a7581d88f16b7ca1026d9c38f1c5226bbf760ab27",
+          "v_sha256": "65a8036c02ca3919fe4bb37a3e449593ea247f37212cf5f689afe759db795a01",
+          "warnings": []
+        }
+      },
+      "name": "example-comb",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "6bb61f53f5d7b6fd9fce8de28d2727bee35b4d4ff20b6be6258d99e5253398e9",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "40764c2b69cf738805d1dac2fae99aeb5db939b966bc715064d24f920e72efae",
+          "sdc_sha256": "722165c1f7a07db8634ded0557e8f4b7c9d7181819a718ce773bb2dcd4ce3180",
+          "v_sha256": "e662275b2b52732a455d726cdc1098a3b6dcf1763e5aa1b96dc4725813ebb054",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "89b63471cb44ee75be9b9fb2eb139eee121d50d4d69f4833708f2888fbed8421",
+          "sdc_sha256": "7af3988195278fc0af74314f2387e3bba2ad94972ef99aeb7d1f219e6cfdb346",
+          "v_sha256": "bbe184036d5568fd7e86098aa0efb59b2b4c4f9941d35128b99928a39876be5e",
+          "warnings": []
+        }
+      },
+      "name": "example-events",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "50e6af7a72a6f34ed4874b59209dd94404a468a5876963493ab1e2497936c909",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "2937a6118e1cce9124f877daa7153d053c07f5a6da85161d2ab19daaa7b9a9d0",
+          "sdc_sha256": "7c5a5d1466d8bd743d9b97bd09bbecc7dee3f1409881a5ee65ea7a807c45e535",
+          "v_sha256": "057703a2249e83eb42ea3e2e4fe1d7b1e100d87216188603ccfd693253e2609d",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "89ea4dc24aec4045deafb0d58cdd341ea30c6a3b5f77798440d97aa5b4118f39",
+          "sdc_sha256": "65c5523fee6abe39bc6f97e6c4020958ab1086d196978517633916da056dc526",
+          "v_sha256": "e23013c8d9f2b172819a13130a89021ad2f93efa4e448b1d86f0659f849b6c53",
+          "warnings": []
+        }
+      },
+      "name": "example-external_ip",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "833e74ea3d7912544c91ad2ccb845fa14df91e6d5300ee67939f24a89c1a7bbd",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "a87fa8877bbcd3c7f6bef42647a5d83cea0b9f7630d5d8857923e066225d18e7",
+          "sdc_sha256": "722165c1f7a07db8634ded0557e8f4b7c9d7181819a718ce773bb2dcd4ce3180",
+          "v_sha256": "349101ba9a458f54699f6348dbfc37f36840589537068c9f312b4c580318657f",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "ba9f837f6c219fbf16815b2dad3f81c23f5c8c49503f7e171c9ea90e4d35962d",
+          "sdc_sha256": "7af3988195278fc0af74314f2387e3bba2ad94972ef99aeb7d1f219e6cfdb346",
+          "v_sha256": "ca3830092043f19ca79384c5589e280ef1fbdcc3a489a3cc8843c019acf4f866",
+          "warnings": []
+        }
+      },
+      "name": "example-fsm_async",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "471b2a145b8c92b57affe14274b49de025726b67dd505e909ae90c1ea75905cb",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "3fcc9611449196144d17bf1328c8e2ce5908491d98ac26596cc858fe7cbaad6a",
+          "sdc_sha256": "795016be3ffe565bbb146cb8460b2e547d3d8b90f99223b804e123d09392a941",
+          "v_sha256": "2aa5b4d20a9028324fd138789792fc9f43f589f350519464f4c25594d5f97b9b",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "5f3cc6d02fe55c3fca577e45248233e8f13c7ba4fd8732ce20b150c982ddf1a4",
+          "sdc_sha256": "346bf92a88e2f0ecafd55d0b26502722d06152a6fb066c7656fb4e21cb2c3331",
+          "v_sha256": "cb78de4bc314585b7277edd069a11ade2d7f8acea7e5d19de4ff987b5709c6ed",
+          "warnings": []
+        }
+      },
+      "name": "example-i2c_master",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "82323ed3a3c91e8eaa48733eaf640d616fa92026d5b05d8186ef3dc69320e222",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "f6af4c7cc74f058204e61ecb02bcf032daadbff0e42d34bab77ff147f8d265d1",
+          "sdc_sha256": "ed45ccb21a607d2a1640ab3eafa8f4989774e07db31bb6bb3ee0f48b299dae5e",
+          "v_sha256": "2057acea52d2c096a10da827d8fdf7746efee4c94cdd68a1abbd2a68235d1e1e",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "770f0a96f73688710cb553ec8a262323dbb80d4fa46a6fb894457eb244e6b233",
+          "sdc_sha256": "496a4729cdc3a1791bb47dd3c7a02e79aef79db977c7386a6bd5a4766c62e19b",
+          "v_sha256": "c1895b894201b3acf9efab112a2493a18a37f4124cea3f57e21e7aaf1b98123f",
+          "warnings": []
+        }
+      },
+      "name": "example-instance",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "bc234867a96ceb7f4912a89e367ea64a33797cf348161c9223cef38f1994223b",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "0bdf88694c47456c79cc74c9e5ee5b319c5f79f649e44269d76ae8eebdbc6ce8",
+          "sdc_sha256": "b54bed915e3e1072289743591f2a16ab85c8668cb46f07348e1758fda18b1b9b",
+          "v_sha256": "268a1e4170b97754a98e979335fa339a323e34f98b5ba1586a8f6fb7fa8a2b93",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "d5cd404ac46c76d9d883e997f9274db376bd42626af4514e6c28afbb04796de0",
+          "sdc_sha256": "d51419b021bc5036cc45f60a7581d88f16b7ca1026d9c38f1c5226bbf760ab27",
+          "v_sha256": "32d100e68fd384d6dcb6037acad4d994a3758e9adca2c9884be37c81e2fa933c",
+          "warnings": []
+        }
+      },
+      "name": "example-latch",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "6b746d316b151e487b49f97cc6359d82328958864985da381fed68abbf0048d6",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "08ea7ecd8b0162769b413b3ee41a5459265c350abd0c67e8dfa938739a253e5c",
+          "sdc_sha256": "722165c1f7a07db8634ded0557e8f4b7c9d7181819a718ce773bb2dcd4ce3180",
+          "v_sha256": "93ff83666cda4932c3c418c39c6bdce37114aa361c2d806c9d0add18dc5ef298",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "bd60ef207ae150c84851f7e0527d5a6fcda41d0383c2cbaa3410190b5642dc17",
+          "sdc_sha256": "7af3988195278fc0af74314f2387e3bba2ad94972ef99aeb7d1f219e6cfdb346",
+          "v_sha256": "36e3e36b7a57ceb8f6f4b0b50b9fe5f7ac6507157b2d90eb4c48731488acb61e",
+          "warnings": []
+        }
+      },
+      "name": "example-onehot",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "79826bd9d6b862af4967468325d184105cd50e03c1fac825a03149fcd8308358",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "4b08e3265989df08a07742b2f10a4ef3854869774af1eb112611d3496f4febbc",
+          "sdc_sha256": "b54bed915e3e1072289743591f2a16ab85c8668cb46f07348e1758fda18b1b9b",
+          "v_sha256": "58a575ce6cdc6ee559617cf262e16b330c272885a5eb31db285ef1a5da55f67e",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "18ba726d009af1bce0d9a24d03b0f4ca0219ace49b443b69c3d8dd67366ab03c",
+          "sdc_sha256": "d51419b021bc5036cc45f60a7581d88f16b7ca1026d9c38f1c5226bbf760ab27",
+          "v_sha256": "d1d72e438326f3a49b23b18a2bbc6e102a70831bfd9626da9f250b3044c9a44c",
+          "warnings": []
+        }
+      },
+      "name": "example-pipeline",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "64c39ee73dcb1b9243f7c011601bfaf9dec26c4655af18f496039fa982394ae8",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "d0c422565a76f3c3d543082041c5aa290ab4ab72b6bda446cde3648062cb4ebe",
+          "sdc_sha256": "722165c1f7a07db8634ded0557e8f4b7c9d7181819a718ce773bb2dcd4ce3180",
+          "v_sha256": "07f531ebe03ae042534604da2b2d37509d37077239655fdd95879c182ac10a6e",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "8cfacd6eabf5368e1b316f2ad960d41a98441f71af6d0a587576887b786d037b",
+          "sdc_sha256": "7af3988195278fc0af74314f2387e3bba2ad94972ef99aeb7d1f219e6cfdb346",
+          "v_sha256": "aac23e9b4d26674d3bd4795c99321718e66a4ef62b8136c64963df95041aa8d7",
+          "warnings": []
+        }
+      },
+      "name": "example-quickstart",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "e6383f6c6a976366db902345f1fa447370fff52ce83daca6e45dbce9d072cfde",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "772aa5d05e772039b57573ddf13d66d50f6e019fe8e43a1853ea623eb9135401",
+          "sdc_sha256": "722165c1f7a07db8634ded0557e8f4b7c9d7181819a718ce773bb2dcd4ce3180",
+          "v_sha256": "600eaaecdf862f191025d2d970b8069ab2c9311e04f610bfbb48f28634711b9d",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "0a5d05c858d312adff4f9cecc4c9d3dd825f5246c07d30a590c9193afbb24221",
+          "sdc_sha256": "7af3988195278fc0af74314f2387e3bba2ad94972ef99aeb7d1f219e6cfdb346",
+          "v_sha256": "c40042d09f8d17b140f09965966675dbf627e5d914b13bd8fba598b40532f4ba",
+          "warnings": []
+        }
+      },
+      "name": "example-reset_logic",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "7a32ac717adea66dd234d1de8840d6c7c66af90efe48f641cbb4f882414e1771",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "1d8fb220838c9513ba08afd65d263d7373584de608f1427d09323d725480cae8",
+          "sdc_sha256": "ff657bc0f23fa1943e88abf393c49e62070cc74304bd4d5033d3ac6b8a22e7cb",
+          "v_sha256": "d0daade16f8e2a84d7838cb77980b661d26d011cd32141bcb38d636f34e119c8",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "218187ba0958d196bbec7f9f34605b78e033e93855003d10bbc557c23003c9f4",
+          "sdc_sha256": "0d5b1a6e22fd100b50a1eb33c495c14fc1b63523ddac47ac3701343dec3f0ccb",
+          "v_sha256": "e2da2a81f9f187aa721c9694c59ccc615144cb61c1f256b96f9ad796687d1876",
+          "warnings": []
+        }
+      },
+      "name": "example-reset_modes",
+      "passed": true,
+      "sync_min": 3
+    },
+    {
+      "errors": [],
+      "fixture_sha256": "a50b047a03877aa49c49c19c1b7fda4ca833cb9fbb9d7a17834e38ecc7d36858",
+      "implementations": {
+        "python": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "67751c0fd62665d29139f4e885f73b31ab5aae555abaf8ebc68627834ced6cd7",
+          "sdc_sha256": "3a150aa8d4114783febe50b6ce2848f2bb44e8904b2eec8e3d82457f1cec57db",
+          "v_sha256": "51f14f2782f000096c406345dfb90a2f413da9fa24344f2c759683408cd8ac33",
+          "warnings": []
+        },
+        "rust": {
+          "error": "",
+          "exit": 0,
+          "json_sha256": "205d7ad8ee5181b88b1f32c9b7cb7cfb214d04eb832065b9ce8abf529845869d",
+          "sdc_sha256": "f625218604b990035e527220e16e14fd71f56186441f464a530b1377590edec7",
+          "v_sha256": "44fdbc2dffcde5f22ec168471ae475e5635289d41e6c0d8612a4497c0b8c2d9d",
+          "warnings": []
+        }
+      },
+      "name": "example-sync",
+      "passed": true,
+      "sync_min": 3
+    }
+  ],
+  "examples": 18,
+  "passed": true,
+  "passes": 90,
+  "python_source_sha256": {
+    "clockverilog.py": "585af6bdce826d69f113b159eb7bba1a7159f31bee215676062c411345d4d5b0",
+    "sdcgen.py": "6d6e15c6687b0783f314f8ed113f96acd85f83e5d140176a6113910a30623547"
+  },
+  "rust_binary_sha256": "91495e8c75dbf55ba5dc2b7056dfad38714e0b9dc8c1b811fd6ace8789080ba3",
+  "rust_source_sha256": {
+    "Cargo.lock": "eed05bc7b6c4ab7b6b7ac67ae8a95786c0d83edf96d27c9fc022794c858016c4",
+    "Cargo.toml": "7ed0dac242b1e36eddb900dc203e595bc4250e78579fb5dc9e5908b6f1f260ea",
+    "src/ast.rs": "202ee0fc49dacf705f08da60deac8352a6c251848de3d06e032a19087a428f0c",
+    "src/compiler.rs": "af36d1db3c41ec70e58287deadd6e91e25620e9ff9156562aa05b1023c68363f",
+    "src/consteval.rs": "8eee94ba67eb452e71038ca180d43371e381f501b969d5c667c56d21354f60c8",
+    "src/lexer.rs": "9e5db9a6df547fee70bf88cb7b692eb21a8cb4f3f862954fa28e6e6154db57df",
+    "src/lib.rs": "860b3d616ded5c028a3830fb602b88e465f2781c53ec5ee229a7ea42d11db6d6",
+    "src/main.rs": "23446531bca1de0a8fef3c966a011e9424ac3df740222f48d9a6fc0555da06e5",
+    "src/metadata.rs": "ec5ec9cd3efb072a48f70394bbb8fc8ddcbc49d10eb6eec785e791bfad356b1d",
+    "src/parser.rs": "ec7df00962a44cf3c4f0b0b460f35bd59752861c722d97d9f45b0c786654ba6b"
+  },
+  "versions": {
+    "python": "ClockVerilog Python 0.1.0",
+    "rust": "ClockVerilog 0.1.0"
+  }
+}

@@ -1,0 +1,10 @@
+{
+"ports":{"fsm_async":[{"name":"clk","kind":"InClock","width":1,"domain":null,"clock_ref":null,"opaque":false},{"name":"rst","kind":"InReset","width":1,"domain":"asynchronous(rst)","clock_ref":null,"opaque":false},{"name":"go","kind":"Input","width":1,"domain":"@(posedge clk)","clock_ref":null,"opaque":false},{"name":"done","kind":"Input","width":1,"domain":"@(posedge clk)","clock_ref":null,"opaque":false},{"name":"busy","kind":"Output","width":1,"domain":"@(posedge clk)","clock_ref":null,"opaque":false}]},
+"syncs":[{"module":"fsm_async","source":"rst","source_net":"rst","source_domain":"asynchronous(rst)","domain":"@(posedge clk)","prefix":"rst_sync","stages":3,"width":1,"cross":true}],
+"if_cdc":[],
+"instances":[],
+"symbols":[{"module":"fsm_async","name":"IDLE","width":1,"domain":null,"role":"Constant"},{"module":"fsm_async","name":"WORK","width":1,"domain":null,"role":"Constant"},{"module":"fsm_async","name":"busy","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"fsm_async","name":"clk","width":1,"domain":null,"role":"Clock"},{"module":"fsm_async","name":"done","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"fsm_async","name":"go","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"fsm_async","name":"rst","width":1,"domain":"asynchronous(rst)","role":"Reset"}],
+"events":[],
+"clock_gates":[],
+"externals":[]
+}

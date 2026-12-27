@@ -1,0 +1,127 @@
+# Verification
+
+**English** · [繁體中文](verification.zh-TW.md)
+
+## Results
+
+| Check | Recorded result |
+| --- | --- |
+| Native compiler | Offline check, release build and 13 tests passed on stable. All 13 tests also passed on Rust 1.75. [Summary](../results/summary.json) |
+| Python frontend baseline | 62 original assertion groups passed and all 18 examples reproduced the archived Python outputs byte for byte. [Log](../results/python-reference.log) |
+| Differential frontend | 90/90, comprising 72 actual compiler invocations from the baseline and 18 examples. [Parity](../results/parity.json) |
+| RTL generation, elaboration and structure | 18/18. Yosys found one deliberate latch in `latch` and two in `clock_gate`. The other examples had zero inferred latches. [Structure](../results/rtl-structure.json) |
+| RTL behavior | 22 suites per implementation, covering all 18 provided examples plus generated fixtures. Python scored both traces against the same expectations. [Behavior](../results/behavior.json) |
+| CLI and Tcl contracts | 105 rejected inputs, 18 fail-closed templates and 57 individually tested missing fields. Also exercised FIFO cycle/period validation, same-clock mapping and Tcl variable names. [Contracts](../results/contracts.json) |
+| Cell mapping | Six mapped designs, 8 zero-delay suites, 24 cell-delay suites. A separate tri-state I2C mapping passed zero-delay simulation for four transactions. [Mapped](../results/mapped.json) |
+| Real STA pin checks | OpenSTA loaded the filled SDC for 7 designs, resolved 19 first-stage D pins and confirmed timing paths for the 64 FIFO launch registers and 8 capture pins. Yosys netlist checks covered 57 synchronizer stages across the 7 designs. [Mapped](../results/mapped.json) |
+
+The [generated files](../generated/) come from the verified Rust executable.
+The recorded comparison used the Python 0.1.0 compiler and its original fixtures. The tests compare diagnostic and warning codes,
+timing metadata and observable output. The comparator normalizes declaration
+order, roles and generated names where the two backends represent the same
+logic differently. Rust records event membership and emits binary state constants
+in cases where the Python snapshot represents those details differently.
+
+## Reproduce
+
+Install Rust 1.75+ with Cargo, Python 3.9+, Icarus Verilog (`iverilog` and `vvp`),
+Yosys and Tcl (`tclsh`). Use OpenSTA for mapped pin and cell-delay checks.
+This run used Rust/Cargo 1.101.0 and 1.75.0, Python 3.12.14, Icarus 12.0,
+Yosys 0.52, Tcl 8.6.16 and OpenSTA 2.0.17.
+
+```sh
+python3 scripts/verify.py
+```
+
+Run the SDC and CLI checks after generating the RTL.
+
+```sh
+python3 scripts/verify_contracts.py
+```
+
+The mapped runner uses a Nangate-compatible Verilog cell model and three
+distinct Liberty characterizations. This run used the FreePDK45 library
+files pinned below. Supply the model and libraries from a local installation.
+Their SHA-256 digests are in the run report. [FreePDK45 revision](https://github.com/mflowgen/freepdk-45nm/tree/d3be42a72ca6eabff54a4f3be50c16613f69f1b6)
+
+```sh
+python3 scripts/verify_mapped.py \
+  --model /path/to/stdcells.v \
+  --liberty-typ /path/to/stdcells.lib \
+  --liberty-min /path/to/stdcells-bc.lib \
+  --liberty-max /path/to/stdcells-wc.lib
+```
+
+The runners write logs, test vectors and traces under `build/`. A recorded
+summary is written after the selected checks finish. The standalone CI job runs the Rust, RTL and SDC checks on a clean checkout. The reported runs were
+executed locally in the task workspace.
+
+| Behavioral regression | Test content |
+| --- | --- |
+| FIFO normal / reverse / drift | Three clock ratios, reset epochs and paused clocks, full/drain, randomized traffic, ordered scoreboard |
+| APB binary / one-hot | Identical stimulus, setup/access/wait, partial strobes, read/write, error, reset abort, exact private RTL encoding |
+| One-hot FSM | Four codes, priority, holding, cancellation and reset |
+| Events | 120 sampled cycles, rise/fall, repeating/rearmed count, fixed-width pulse, reset |
+| I2C | 7-bit address, one-byte read/write, open-drain, ACK/NACK and clock stretching |
+| Pipeline | 100 samples, different latencies, offset alignment |
+
+Each APB DUT trace matched all 2,195 observations, including 265 accepted
+requests, 263 completions, 2 reset aborts and 243 wait cycles. The three FIFO
+suites scored 121/108, 128/121 and 143/132 completed writes/reads, respectively.
+Reset epochs flush the outstanding words. The generated combinational fixture
+compared 3,200 seeded input samples against a Python model.
+
+## Timing scope
+
+OpenSTA resolved the actual clock ports and mapped endpoints. For the FIFO
+it identified source registers by their Q nets and used their clock pins as
+multicycle startpoints. The test's setup/hold cycle values `2`/`1` exercise the
+template. Each implementation needs its own protocol-based values.
+The FIFO test queries actual timing paths for all selected source and capture
+registers. Generated clocks, I/O constraints and Gray skew still need
+implementation-specific constraints.
+
+The Icarus SDF checks cover characterized cell propagation at fast, typical
+and slow operating conditions. Each corner includes a measured nonzero
+inverter delay as an annotation check. The simulation uses ideal clocks and
+omits interconnect parasitics and SDF setup/hold checks. I2C uses two mapped
+tri-state buffers with testbench pull-ups and is tested at zero delay.
+
+## FIFO reset and physical design contract
+
+The 8-word, 8-bit asynchronous FIFO uses registered binary/Gray pointers,
+explicit single-bit synchronizers, full/empty flags, a startup handshake
+and a control/storage hierarchy. All state uses sampled synchronous
+reset. External reset must remain asserted until **both clocks have
+resumed and sampled it sufficiently**; requests must be low during raw
+reset. No behavior is promised if reset releases before a stopped
+clock samples it. Busy flags block traffic during initialization; obey
+the local interface handshake. Reset discards outstanding words; it
+does not zero storage.
+
+This is not a formal proof or qualified production FIFO. You must
+validate MTBF/placement, Gray-bit skew bounds, data stability,
+constraints for actual clock relationships, reset coverage and CDC/RDC.
+Multicycle values alone do not establish a safe asynchronous transfer.
+
+I2C is a single-master, one-byte 7-bit subset: no repeated START,
+arbitration, bus recovery, timeout or electrical/timing compliance claim.
+APB has a deliberate idle bubble and one outstanding command. RTL simulation
+checks one-hot state codes. Mapped-state preservation depends on the synthesis
+tool. The archive includes sources, tests, generated RTL and verification
+reports. Install the timing tools and cell library separately.
+
+## Known limits
+
+- Experimental frontend; no mature standardized HDL, optimizer, full
+  Verilog/SystemVerilog parser or mature LSP.
+- The .cv extension and extern module signature are provisional choices.
+- No parameter overrides, signed arithmetic, arbitrary-precision numeric
+  constants, generate loops, general RAM inference, or formal CDC proof.
+- Logical domain metadata is not physical netlist identity.
+- Pure synchronization aliases are prohibited syntactically, but
+  algebraic expressions can simplify; not a proof of every possible
+  attempt to conceal timing.
+- Conservative single owner per entire DFF/array; different edges
+  treated as separate domains; no arbitrary liveness/guard proof.
+- Drivers of shared open-drain nets need integrated design review.

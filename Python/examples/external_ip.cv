@@ -1,0 +1,27 @@
+// Only an interface contract: the Verilog implementation is supplied separately.
+extern module clock_source(
+    inclk source;
+    inrst rst;
+    outclk generated_clk;
+    outrst reset_out;
+    output status;
+);
+
+module external_ip(
+    inclk clk;
+    inrst rst;
+    output ready.q;
+);
+    clock_source u_source (
+        .source(clk),
+        .rst(rst),
+        .generated_clk(setclk slow),
+        .reset_out(wirerst child_rst),
+        .status(wire status @(posedge slow))
+    );
+    reg ready @(posedge slow);
+    if (child_rst.sync(3))
+        ready.d = 1'b0;
+    else
+        ready.d = status;
+endmodule

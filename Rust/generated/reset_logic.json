@@ -1,0 +1,10 @@
+{
+"ports":{"reset_logic":[{"name":"clk","kind":"InClock","width":1,"domain":null,"clock_ref":null,"opaque":false},{"name":"reset_a","kind":"InReset","width":1,"domain":"asynchronous(reset_a)","clock_ref":null,"opaque":false},{"name":"reset_b","kind":"InReset","width":1,"domain":"asynchronous(reset_b)","clock_ref":null,"opaque":false},{"name":"en","kind":"Input","width":1,"domain":"@(posedge clk)","clock_ref":null,"opaque":false},{"name":"count","kind":"Output","width":8,"domain":"@(posedge clk)","clock_ref":null,"opaque":false}]},
+"syncs":[{"module":"reset_logic","source":"rst","source_net":"rst","source_domain":"asynchronous(rst)","domain":"@(posedge clk)","prefix":"rst_sync","stages":3,"width":1,"cross":true}],
+"if_cdc":[],
+"instances":[],
+"symbols":[{"module":"reset_logic","name":"clk","width":1,"domain":null,"role":"Clock"},{"module":"reset_logic","name":"count","width":8,"domain":"@(posedge clk)","role":"Reg"},{"module":"reset_logic","name":"en","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"reset_logic","name":"reset_a","width":1,"domain":"asynchronous(reset_a)","role":"Reset"},{"module":"reset_logic","name":"reset_b","width":1,"domain":"asynchronous(reset_b)","role":"Reset"},{"module":"reset_logic","name":"rst","width":1,"domain":"asynchronous(rst)","role":"Reset"}],
+"events":[],
+"clock_gates":[],
+"externals":[]
+}

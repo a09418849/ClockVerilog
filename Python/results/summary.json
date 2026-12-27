@@ -1,0 +1,310 @@
+{
+  "compiler": "ClockVerilog Python 0.1.0",
+  "frontend_examples": 18,
+  "frontend_test_groups": 62,
+  "rtl_elaboration": 18,
+  "rtl_behavioral_passed": 9,
+  "gate_pre_passed": 8,
+  "mapped_cell_delay_passed": 24,
+  "synthesis": {
+    "async_fifo": {
+      "status": "passed",
+      "note": null
+    },
+    "apb_master": {
+      "status": "passed",
+      "note": null
+    },
+    "apb_onehot": {
+      "status": "passed",
+      "note": null
+    },
+    "onehot": {
+      "status": "passed",
+      "note": null
+    },
+    "events": {
+      "status": "passed",
+      "note": null
+    },
+    "pipeline": {
+      "status": "passed",
+      "note": null
+    },
+    "i2c_master": {
+      "status": "unsupported",
+      "note": "The synthesis backend does not support the bidirectional tri-state pad."
+    }
+  },
+  "sdc_blank_templates_rejected": 18,
+  "simulation_scope": "Unrouted mapped-cell SDF, not post-layout timing signoff",
+  "program_sha256": "585af6bdce826d69f113b159eb7bba1a7159f31bee215676062c411345d4d5b0",
+  "generated_rtl_sha256": {
+    "comb": "98fc021e6c9ad2036abdfae1915b86a2962bb2cfa91c16376c1f7b11dd36092d",
+    "onehot": "93ff83666cda4932c3c418c39c6bdce37114aa361c2d806c9d0add18dc5ef298",
+    "quickstart": "07f531ebe03ae042534604da2b2d37509d37077239655fdd95879c182ac10a6e",
+    "async_fifo": "8cc3d59f793750bfe736ccea16d31098c9228e5b9f65479e7032a4be6c5d61d7",
+    "apb_onehot": "96bf6aaa370d1ea46172cbfb74e59bb5edb25b95b45f96fe0bd5d83b0071fc19",
+    "external_ip": "057703a2249e83eb42ea3e2e4fe1d7b1e100d87216188603ccfd693253e2609d",
+    "clock_gate": "f26f5248d105aa748eb6f6e28d7a53d61b8e6e7563740b270528064d151f57d7",
+    "pipeline": "58a575ce6cdc6ee559617cf262e16b330c272885a5eb31db285ef1a5da55f67e",
+    "apb_master": "55109a7bc83589987c0de8968a9170ae4c3718e7459d97cbf8c6924e6b7b958e",
+    "latch": "268a1e4170b97754a98e979335fa339a323e34f98b5ba1586a8f6fb7fa8a2b93",
+    "sync": "51f14f2782f000096c406345dfb90a2f413da9fa24344f2c759683408cd8ac33",
+    "i2c_master": "2aa5b4d20a9028324fd138789792fc9f43f589f350519464f4c25594d5f97b9b",
+    "reset_logic": "600eaaecdf862f191025d2d970b8069ab2c9311e04f610bfbb48f28634711b9d",
+    "events": "e662275b2b52732a455d726cdc1098a3b6dcf1763e5aa1b96dc4725813ebb054",
+    "instance": "2057acea52d2c096a10da827d8fdf7746efee4c94cdd68a1abbd2a68235d1e1e",
+    "fsm_async": "349101ba9a458f54699f6348dbfc37f36840589537068c9f312b4c580318657f",
+    "array_concat": "d20594cb0d2c413c6206b51340a3450a5ca01514f3af758bb876f948f37c878f",
+    "reset_modes": "d0daade16f8e2a84d7838cb77980b661d26d011cd32141bcb38d636f34e119c8"
+  },
+  "suites": [
+    {
+      "test": "fifo_normal",
+      "phase": "rtl",
+      "passed": true,
+      "score": "fifo_normal.json"
+    },
+    {
+      "test": "fifo_reverse",
+      "phase": "rtl",
+      "passed": true,
+      "score": "fifo_reverse.json"
+    },
+    {
+      "test": "fifo_drift",
+      "phase": "rtl",
+      "passed": true,
+      "score": "fifo_drift.json"
+    },
+    {
+      "test": "onehot",
+      "phase": "rtl",
+      "passed": true,
+      "score": "onehot.json"
+    },
+    {
+      "test": "apb_master",
+      "phase": "rtl",
+      "passed": true,
+      "score": "apb_master.json"
+    },
+    {
+      "test": "apb_onehot",
+      "phase": "rtl",
+      "passed": true,
+      "score": "apb_onehot.json"
+    },
+    {
+      "test": "pulse",
+      "phase": "rtl",
+      "passed": true,
+      "score": "pulse.json"
+    },
+    {
+      "test": "pipeline",
+      "phase": "rtl",
+      "passed": true,
+      "score": "pipeline.json"
+    },
+    {
+      "test": "i2c",
+      "phase": "rtl",
+      "passed": true,
+      "score": "i2c.json"
+    },
+    {
+      "test": "fifo_normal",
+      "phase": "gate_pre",
+      "passed": true,
+      "score": "fifo_normal_gate.json"
+    },
+    {
+      "test": "fifo_reverse",
+      "phase": "gate_pre",
+      "passed": true,
+      "score": "fifo_reverse_gate.json"
+    },
+    {
+      "test": "fifo_drift",
+      "phase": "gate_pre",
+      "passed": true,
+      "score": "fifo_drift_gate.json"
+    },
+    {
+      "test": "onehot",
+      "phase": "gate_pre",
+      "passed": true,
+      "score": "onehot_gate.json"
+    },
+    {
+      "test": "apb_master",
+      "phase": "gate_pre",
+      "passed": true,
+      "score": "apb_master_gate.json"
+    },
+    {
+      "test": "apb_onehot",
+      "phase": "gate_pre",
+      "passed": true,
+      "score": "apb_onehot_gate.json"
+    },
+    {
+      "test": "pulse",
+      "phase": "gate_pre",
+      "passed": true,
+      "score": "pulse_gate.json"
+    },
+    {
+      "test": "pipeline",
+      "phase": "gate_pre",
+      "passed": true,
+      "score": "pipeline_gate.json"
+    },
+    {
+      "test": "fifo_normal",
+      "phase": "cell_delay_min",
+      "passed": true,
+      "score": "fifo_normal_delay_min.json"
+    },
+    {
+      "test": "fifo_reverse",
+      "phase": "cell_delay_min",
+      "passed": true,
+      "score": "fifo_reverse_delay_min.json"
+    },
+    {
+      "test": "fifo_drift",
+      "phase": "cell_delay_min",
+      "passed": true,
+      "score": "fifo_drift_delay_min.json"
+    },
+    {
+      "test": "onehot",
+      "phase": "cell_delay_min",
+      "passed": true,
+      "score": "onehot_delay_min.json"
+    },
+    {
+      "test": "apb_master",
+      "phase": "cell_delay_min",
+      "passed": true,
+      "score": "apb_master_delay_min.json"
+    },
+    {
+      "test": "apb_onehot",
+      "phase": "cell_delay_min",
+      "passed": true,
+      "score": "apb_onehot_delay_min.json"
+    },
+    {
+      "test": "pulse",
+      "phase": "cell_delay_min",
+      "passed": true,
+      "score": "pulse_delay_min.json"
+    },
+    {
+      "test": "pipeline",
+      "phase": "cell_delay_min",
+      "passed": true,
+      "score": "pipeline_delay_min.json"
+    },
+    {
+      "test": "fifo_normal",
+      "phase": "cell_delay_typ",
+      "passed": true,
+      "score": "fifo_normal_delay_typ.json"
+    },
+    {
+      "test": "fifo_reverse",
+      "phase": "cell_delay_typ",
+      "passed": true,
+      "score": "fifo_reverse_delay_typ.json"
+    },
+    {
+      "test": "fifo_drift",
+      "phase": "cell_delay_typ",
+      "passed": true,
+      "score": "fifo_drift_delay_typ.json"
+    },
+    {
+      "test": "onehot",
+      "phase": "cell_delay_typ",
+      "passed": true,
+      "score": "onehot_delay_typ.json"
+    },
+    {
+      "test": "apb_master",
+      "phase": "cell_delay_typ",
+      "passed": true,
+      "score": "apb_master_delay_typ.json"
+    },
+    {
+      "test": "apb_onehot",
+      "phase": "cell_delay_typ",
+      "passed": true,
+      "score": "apb_onehot_delay_typ.json"
+    },
+    {
+      "test": "pulse",
+      "phase": "cell_delay_typ",
+      "passed": true,
+      "score": "pulse_delay_typ.json"
+    },
+    {
+      "test": "pipeline",
+      "phase": "cell_delay_typ",
+      "passed": true,
+      "score": "pipeline_delay_typ.json"
+    },
+    {
+      "test": "fifo_normal",
+      "phase": "cell_delay_max",
+      "passed": true,
+      "score": "fifo_normal_delay_max.json"
+    },
+    {
+      "test": "fifo_reverse",
+      "phase": "cell_delay_max",
+      "passed": true,
+      "score": "fifo_reverse_delay_max.json"
+    },
+    {
+      "test": "fifo_drift",
+      "phase": "cell_delay_max",
+      "passed": true,
+      "score": "fifo_drift_delay_max.json"
+    },
+    {
+      "test": "onehot",
+      "phase": "cell_delay_max",
+      "passed": true,
+      "score": "onehot_delay_max.json"
+    },
+    {
+      "test": "apb_master",
+      "phase": "cell_delay_max",
+      "passed": true,
+      "score": "apb_master_delay_max.json"
+    },
+    {
+      "test": "apb_onehot",
+      "phase": "cell_delay_max",
+      "passed": true,
+      "score": "apb_onehot_delay_max.json"
+    },
+    {
+      "test": "pulse",
+      "phase": "cell_delay_max",
+      "passed": true,
+      "score": "pulse_delay_max.json"
+    },
+    {
+      "test": "pipeline",
+      "phase": "cell_delay_max",
+      "passed": true,
+      "score": "pipeline_delay_max.json"
+    }
+  ]
+}

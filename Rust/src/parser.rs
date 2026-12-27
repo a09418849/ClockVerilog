@@ -1,0 +1,146 @@
+use crate::ast::*;
+use crate::lexer::{lex,Token};
+pub fn parse(src:&str)->Result<Vec<Module>> { Parser{t:lex(src)?,i:0}.modules() }
+struct Parser { t:Vec<Token>,i:usize }
+impl Parser {
+    fn peek(&self)->&str { &self.t[self.i.min(self.t.len()-1)].text }
+    fn next(&self,k:usize)->&str { &self.t[(self.i+k).min(self.t.len()-1)].text }
+    fn sp(&self)->Span { self.t[self.i.min(self.t.len()-1)].span }
+    fn prev(&self)->Span { self.t[self.i.saturating_sub(1)].span }
+    fn take(&mut self)->Token { let v=self.t[self.i.min(self.t.len()-1)].clone();if self.i+1<self.t.len(){self.i+=1;}v }
+    fn eat(&mut self,s:&str)->bool {if self.peek()==s {self.take();true}else{false}}
+    fn need(&mut self,s:&str)->Result<()> {if self.eat(s){Ok(())}else{Err(Diagnostic::new("SYNTAX",self.sp(),format!("expected {s:?}, found {:?}",self.peek())))}}
+    fn is_id(s:&str)->bool { s.as_bytes().first().map_or(false,|c|c.is_ascii_alphabetic()||*c==b'_') && s.bytes().all(|c|c.is_ascii_alphanumeric()||c==b'_'||c==b'$') }
+    fn name(&mut self)->Result<String> {
+        let x=self.take();
+        if !Self::is_id(&x.text)||x.text.starts_with("__cv_")||["if","if_cdc","else","begin","end","module","endmodule","case","default","statrst","reg","wire","fsm","input","output","inclk","inrst","inout","outclk","outrst","setclk","wirerst","parameter","localparam","cdc","always","initial","assign","deassign","force","release","posedge","negedge","or","and","not","xor","xnor","nand","nor","buf","bufif0","bufif1","notif0","notif1","tran","tranif0","tranif1","rtran","rtranif0","rtranif1","nmos","pmos","cmos","rnmos","rpmos","rcmos","pullup","pulldown","generate","endgenerate","genvar","integer","real","realtime","time","signed","unsigned","tri","tri0","tri1","triand","trior","wand","wor","supply0","supply1","task","endtask","function","endfunction","for","while","repeat","forever","wait","disable","fork","join","casex","casez","endcase","specify","endspecify","specparam","primitive","endprimitive","table","endtable","event"].contains(&x.text.as_str()) {
+            return Err(Diagnostic::new("IDENTIFIER",x.span,format!("invalid or reserved identifier {:?}",x.text)))
+        } Ok(x.text)
+    }
+    fn range(&mut self)->Result<Range> {if !self.eat("["){return Ok(None)} let h=self.expr(0)?;self.need(":")?;let l=self.expr(0)?;self.need("]")?;Ok(Some((h,l)))}
+    fn edge(&mut self)->Result<Edge> {let t=self.take();match t.text.as_str() {"posedge"=>Ok(Edge::Pos),"negedge"=>Ok(Edge::Neg),_=>Err(Diagnostic::new("CLOCK",t.span,"expected posedge or negedge"))}}
+    fn event(&mut self)->Result<Event> {
+        let s=self.sp(); self.need("@")?;self.need("(")?;let edge=self.edge()?;let clock=self.name()?;
+        let gate=if self.eat("."){self.need("gt")?;self.need("(")?;let g=self.expr(0)?;self.need(")")?;Some(g)}else{None};
+        let reset=if self.eat("or"){Some((self.edge()?,self.name()?))}else{None};self.need(")")?;
+        Ok(Event{clock:ClockExpr{edge,clock,gate,span:s.join(self.prev())},reset})
+    }
+    fn opt_event(&mut self)->Result<Option<Event>> {if self.peek()=="@"{Ok(Some(self.event()?))}else{Ok(None)}}
+    fn args(&mut self)->Result<Vec<Expr>> {self.need("(")?;let mut a=vec![];if self.peek()!=")" {loop {a.push(self.expr(0)?);if !self.eat(","){break}}}self.need(")")?;Ok(a)}
+    fn prec(op:&str)->Option<u8> {Some(match op {"||"=>1,"&&"=>2,"|"=>3,"^"=>4,"&"=>5,"=="|"!="=>6,"<"|">"|"<="|">="=>7,"<<"|">>"=>8,"+"|"-"=>9,"*"|"/"|"%"=>10,_=>return None})}
+    fn expr(&mut self,min:u8)->Result<Expr> {
+        let start=self.sp();let tok=self.take();
+        let mut x=match tok.text.as_str() {
+            "!"|"~"|"-"|"+"=>Expr{k:ExprKind::Unary(tok.text,Box::new(self.expr(11)?)),span:start.join(self.prev())},
+            "("=>{let v=self.expr(0)?;self.need(")")?;Expr{k:ExprKind::Group(Box::new(v)),span:start.join(self.prev())}},
+            "{"=>{let mut a=vec![self.expr(0)?];while self.eat(","){a.push(self.expr(0)?);}self.need("}")?;Expr{k:ExprKind::Concat(a),span:start.join(self.prev())}},
+            s if s.as_bytes().first().map_or(false,|b|b.is_ascii_digit()||*b==b'\'')=>Expr{k:ExprKind::Lit(tok.text),span:start},
+            s if Self::is_id(s)||s=="$clog2"=>{
+                if self.peek()=="(" {let a=self.args()?;Expr{k:ExprKind::Call(tok.text,a),span:start.join(self.prev())}}else{Expr{k:ExprKind::Id(tok.text),span:start}}
+            },
+            _=>return Err(Diagnostic::new("EXPR",tok.span,format!("expected expression, found {:?}",tok.text)))
+        };
+        loop {
+            if self.eat(".") {
+                let m = self.name()?;
+                if m == "arst" {
+                    return Err(Diagnostic::new("REMOVED_PRIMITIVE", self.prev(),
+                        "use reset.sync(n) or a sampled FSM event"));
+                }
+                let k=if self.peek()=="(" {ExprKind::Method(Box::new(x),m,self.args()?)}
+                else if m=="sync" {ExprKind::Method(Box::new(x),m,vec![])}else{ExprKind::Member(Box::new(x),m)};
+                x=Expr{k,span:start.join(self.prev())};
+            } else if self.eat("[") {
+                let a=self.expr(0)?;let k=if self.eat(":"){let b=self.expr(0)?;ExprKind::Slice(Box::new(x),Box::new(a),Box::new(b))}else{ExprKind::Index(Box::new(x),Box::new(a))};self.need("]")?;x=Expr{k,span:start.join(self.prev())};
+            } else if let Some(p)=Self::prec(self.peek()) {
+                if p<min {break} let op=self.take().text;let y=self.expr(p+1)?;x=Expr{k:ExprKind::Binary(op,Box::new(x),Box::new(y)),span:start.join(self.prev())};
+            } else if min==0&&self.eat("?"){
+                let a=self.expr(0)?;self.need(":")?;let b=self.expr(0)?;x=Expr{k:ExprKind::Ternary(Box::new(x),Box::new(a),Box::new(b)),span:start.join(self.prev())};
+            } else {break}
+        }
+        Ok(x)
+    }
+    fn port(&mut self,ext:bool)->Result<Port> {
+        let s=self.take();let k=match s.text.as_str(){"inclk"=>PortKind::InClock,"inrst"=>PortKind::InReset,"input"=>PortKind::Input,"inout"=>PortKind::Inout,"output"=>PortKind::Output,"outclk"=>PortKind::OutClock,"outrst"=>PortKind::OutReset,_=>return Err(Diagnostic::new("PORT",s.span,format!("unknown port type {}",s.text)))};
+        let width=if matches!(k,PortKind::Input|PortKind::Inout)||ext&&k==PortKind::Output {self.range()?}else{None};
+        let name=self.name()?;let q=if k==PortKind::Output&&self.eat("."){self.need("q")?;true}else{false};
+        let event=self.opt_event()?; self.need(";")?;
+        if !ext&&matches!(k,PortKind::Output|PortKind::OutClock|PortKind::OutReset)&&event.is_some(){return Err(Diagnostic::new("PORT_DOMAIN",s.span,"output domain is inherited from its definition"))}
+        if !ext&&matches!(k,PortKind::Input|PortKind::Inout)&&event.is_none(){return Err(Diagnostic::new("INPUT_DOMAIN",s.span,"input/inout requires @(posedge clk)"))}
+        Ok(Port{kind:k,name,width,event,q,span:s.span.join(self.prev())})
+    }
+    fn decl(&mut self)->Result<Decl>{
+        let s=self.take();let kind=match s.text.as_str(){"reg"=>DeclKind::Reg,"wire"=>DeclKind::Wire,"wirerst"=>DeclKind::WireReset,"parameter"=>DeclKind::Parameter,"localparam"=>DeclKind::Localparam,_=>return Err(Diagnostic::new("DECL",s.span,"expected declaration"))};
+        if matches!(kind,DeclKind::Parameter|DeclKind::Localparam){self.eat("int");self.eat("integer");}
+        let width=self.range()?;let name=self.name()?;let array=if kind==DeclKind::Reg{self.range()?}else{None};
+        let event=self.opt_event()?;let rhs=if kind!=DeclKind::Reg{self.need("=")?;Some(self.expr(0)?)}else{None};self.need(";")?;
+        Ok(Decl{kind,name,width,array,event,rhs,span:s.span.join(self.prev())})
+    }
+    fn actions(&mut self)->Result<Vec<Stmt>>{if self.eat("begin"){let mut a=vec![];while self.peek()!="end"{if self.peek()=="<EOF>"{return Err(Diagnostic::new("SYNTAX",self.sp(),"unterminated block"))}a.push(self.stmt()?);}self.need("end")?;Ok(a)}else{Ok(vec![self.stmt()?])}}
+    fn block(&mut self)->Result<Vec<Stmt>>{self.need("begin")?;let mut a=vec![];while self.peek()!="end"{if self.peek()=="<EOF>"{return Err(Diagnostic::new("SYNTAX",self.sp(),"unterminated block"))}a.push(self.stmt()?);}self.need("end")?;Ok(a)}
+    fn stmt(&mut self)->Result<Stmt>{
+        let s=self.sp();
+        let k=if self.peek()=="if"||self.peek()=="if_cdc" {let cdc=self.take().text=="if_cdc";self.need("(")?;let cond=self.expr(0)?;self.need(")")?;
+            if self.peek()=="cdc"{return Err(Diagnostic::new("CDC_SYNTAX",self.sp(),"use if_cdc, not postfix cdc"))}
+            let yes=self.actions()?;let no=if self.eat("else"){self.actions()?}else{vec![]};StmtKind::If{cond,yes,no,cdc}
+        }else if self.eat("->"){let target=self.name()?;let actions=if self.eat(";"){vec![]}else{self.block()?};StmtKind::Arrow{target,actions}}
+        else {let l=self.expr(0)?;self.need("=")?;let r=self.expr(0)?;self.need(";")?;StmtKind::Assign(l,r)};
+        Ok(Stmt{k,span:s.join(self.prev())})
+    }
+    fn fsm(&mut self,name:String,start:Span)->Result<Fsm>{
+        self.need("begin")?;let mut roots=vec![];let mut cases=vec![];let mut reset=None;let mut default=None;
+        while self.peek()!="end" {
+            match self.peek() {
+                "statrst"=>{self.take();if reset.is_some(){return Err(Diagnostic::new("FSM_RESET",self.sp(),"duplicate statrst"))}let c=self.expr(0)?;let a=self.stmt()?;if !matches!(&a.k,StmtKind::Arrow{..}){return Err(Diagnostic::new("FSM_RESET",a.span,"statrst requires -> STATE"))}reset=Some((c,a));}
+                "case"=>{let s=self.take().span;let n=self.name()?;self.need("(")?;let code=self.take();self.need(")")?;let stmts=self.block()?;cases.push(State{name:n,code:code.text,stmts,span:s.join(self.prev())})}
+                "default"=>{self.take();if default.is_some(){return Err(Diagnostic::new("FSM_DEFAULT",self.sp(),"duplicate default"))}
+                    default=Some(if self.eat(":"){let v=self.take();self.need(";")?;if v.text=="'x"{DefaultState::DontCare}else if Self::is_id(&v.text){DefaultState::Recover(v.text)}else{return Err(Diagnostic::new("FSM_DEFAULT",v.span,"expected state name or 'x"))}}else{DefaultState::Block(self.block()?)});
+                }
+                "wire"|"wirerst"|"localparam"=>roots.push(Item::Decl(self.decl()?)),
+                "<EOF>"=>return Err(Diagnostic::new("SYNTAX",self.sp(),"unterminated FSM")),
+                _=>roots.push(Item::Stmt(self.stmt()?))
+            }
+        }
+        self.need("end")?;let default=default.ok_or_else(||Diagnostic::new("FSM_DEFAULT",start,"FSM requires explicit default : STATE; or default : 'x;"))?;
+        Ok(Fsm{name,roots,reset,cases,default,span:start.join(self.prev())})
+    }
+    fn instance(&mut self)->Result<Instance>{
+        let s=self.sp();let module=self.name()?;let name=self.name()?;self.need("(")?;let mut pins=vec![];
+        if self.peek()!=")" {loop{
+            self.need(".")?;let pin=self.name()?;self.need("(")?;
+            let b=if matches!(self.peek(),"wire"|"setclk"|"wirerst"){
+                let k=self.take();let kind=match k.text.as_str(){"wire"=>PortKind::Output,"setclk"=>PortKind::OutClock,_=>PortKind::OutReset};
+                let width=if kind==PortKind::Output{self.range()?}else{None};let name=self.name()?;let event=self.opt_event()?;
+                Bind::Output{kind,name,width,event,span:k.span.join(self.prev())}
+            }else{Bind::Input(self.expr(0)?)};
+            self.need(")")?;pins.push((pin,b));if !self.eat(","){break}
+        }}
+        self.need(")")?;self.need(";")?;Ok(Instance{module,name,pins,span:s.join(self.prev())})
+    }
+    fn modules(&mut self)->Result<Vec<Module>>{
+        let mut mods=vec![];
+        while self.peek()!="<EOF>" {
+            let s=self.sp();let external=self.eat("extern");self.need("module")?;let name=self.name()?;self.need("(")?;
+            let mut ports=vec![];while self.peek()!=")"{ports.push(self.port(external)?);}self.need(")")?;self.need(";")?;
+            let mut body=vec![];let mut fsms=std::collections::HashSet::new();
+            if !external {
+                while self.peek()!="endmodule" {
+                    if self.peek()=="<EOF>"{return Err(Diagnostic::new("SYNTAX",self.sp(),"missing endmodule"))}
+                    let item=match self.peek(){
+                        "memory" | "grayptr" | "arst" => return Err(Diagnostic::new(
+                            "REMOVED_PRIMITIVE", self.sp(),
+                            "use ordinary registers, explicit CDC, and reset.sync(n)",
+                        )),
+                        "wire"|"wirerst"|"reg"|"parameter"|"localparam"=>Item::Decl(self.decl()?),
+                        "fsm"=>{let s=self.take().span;let n=self.name()?;let ev=self.event()?;self.need(";")?;fsms.insert(n.clone());Item::FsmDecl(n,ev,s.join(self.prev()))}
+                        x if fsms.contains(x)&&self.next(1)=="begin"=>{let t=self.take();Item::Fsm(self.fsm(t.text,t.span)?)}
+                        x if Self::is_id(x)&&Self::is_id(self.next(1))&&self.next(2)=="("=>Item::Instance(self.instance()?),
+                        _=>Item::Stmt(self.stmt()?)
+                    };body.push(item);
+                }self.need("endmodule")?;
+            } else {self.eat("endmodule");}
+            mods.push(Module{name,ports,body,external,span:s.join(self.prev())})
+        }
+        if mods.is_empty(){return Err(Diagnostic::new("MODULE",Span::default(),"source contains no module"))}Ok(mods)
+    }
+}

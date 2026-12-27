@@ -1,0 +1,29 @@
+{
+  "passed": true,
+  "observations": 1267,
+  "coverage": {
+    "state_IDLE": 213,
+    "edge_IDLE_to_IDLE": 122,
+    "accepted": 90,
+    "state_WAITING": 185,
+    "edge_IDLE_to_WAITING": 90,
+    "wait_cycles": 95,
+    "edge_WAITING_to_WAITING": 95,
+    "completed": 58,
+    "state_REPORT": 148,
+    "edge_WAITING_to_REPORT": 58,
+    "report_hold_cycles": 90,
+    "edge_REPORT_to_REPORT": 90,
+    "consumed": 57,
+    "state_DRAIN": 88,
+    "edge_REPORT_to_DRAIN": 57,
+    "edge_DRAIN_to_IDLE": 88,
+    "cancelled": 31,
+    "cancel_over_finish": 10,
+    "edge_WAITING_to_DRAIN": 31,
+    "reset_abort": 2,
+    "edge_WAITING_to_IDLE": 1,
+    "edge_REPORT_to_IDLE": 1
+  },
+  "errors": []
+}
