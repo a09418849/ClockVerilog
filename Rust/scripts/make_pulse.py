@@ -9,8 +9,7 @@ for name,mode,n,width in spec:
     method=mode if n==1 and mode in ("rise","fall") else f"{mode}({n})"
     if name!="bare":method+=f".pulse({width})"
     s+=f"""    reg out_{name} @(posedge clk);
-    fsm state_{name} @(posedge clk);
-    state_{name} begin
+    fsm state_{name} @(posedge clk) begin
         statrst rst.sync(3) -> RUN_{name} begin
             out_{name}.d = 1'b0;
         end
@@ -22,7 +21,7 @@ for name,mode,n,width in spec:
             end
         end
         default : RUN_{name};
-    end
+    endfsm
 """
 s+="endmodule\n"
 rng=random.Random(719); cycles=120

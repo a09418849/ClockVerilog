@@ -249,11 +249,26 @@ def verify_sync_topology(manifest, rtl):
     return errors
 
 
+def adapt_legacy(source):
+    """Translate only the three retired spellings in the frozen 0.1 fixtures."""
+    source = re.sub(r'(\breg\s+(?:\[[^]]+\]\s+)?\w+) \[0:(\d+)\]',
+                    lambda m: m[1] + ' {' + str(int(m[2]) + 1) + '}', source)
+    source = source.replace('rst.sync(3) ? DIV_ZERO : (tick ? DIV_ZERO : div.q + DIV_ONE)',
+                            '(rst.sync(3) || tick) ? DIV_ZERO : div.q + DIV_ONE')
+    def inline(m):
+        return m['middle'] + m['indent'] + m['decl'] + ' begin' + m['body'] + m['indent'] + 'endfsm'
+    return re.sub(r'^(?P<indent>[ \t]*)(?P<decl>fsm (?P<name>\w+) @[^;]+);\n'
+                  r'(?P<middle>.*?)^(?P=indent)(?P=name) begin(?P<body>.*?)'
+                  r'^(?P=indent)end\b(?=\s*(?:endmodule|reg\b|fsm\b|wire\b|\Z))', inline, source, flags=re.M | re.S)
+
+
 def tests_for_fixture(fixture, reference_cli):
     folder = BUILD / "cases" / fixture.name
     folder.mkdir(parents=True, exist_ok=True)
     case = folder / "input.cv"
-    case.write_text(fixture.source)
+    legacy = folder / "legacy.cv"
+    legacy.write_text(fixture.source)
+    case.write_text(adapt_legacy(fixture.source))
     result = {"name": fixture.name, "fixture_sha256": sha(case),
               "sync_min": fixture.minimum, "errors": []}
     statuses = {}
@@ -261,7 +276,7 @@ def tests_for_fixture(fixture, reference_cli):
         target = folder / impl
         for suffix in (".v", ".json", ".sdc"):
             target.with_suffix(suffix).unlink(missing_ok=True)
-        argv = [*cli, case, "--sync-min", fixture.minimum, "-o", target.with_suffix(".v"),
+        argv = [*cli, legacy if impl == "python" else case, "--sync-min", fixture.minimum, "-o", target.with_suffix(".v"),
                 "--manifest", target.with_suffix(".json")]
         if fixture.top:
             argv.extend(("--top", fixture.top, "--sdc", target.with_suffix(".sdc")))
@@ -329,9 +344,10 @@ def main():
     baseline_count = len(fixtures)
     for name, top in sorted(TOP.items()):
         source = (ROOT / "examples" / (name + ".cv")).read_text()
-        if source != (reference / "examples" / (name + ".cv")).read_text():
+        legacy = (reference / "examples" / (name + ".cv")).read_text()
+        if source != adapt_legacy(legacy):
             raise AssertionError(f"reference and Rust example differ: {name}")
-        fixtures.append(Fixture("example-" + name, source, top=top))
+        fixtures.append(Fixture("example-" + name, legacy, top=top))
 
     cases = [tests_for_fixture(case, reference_cli) for case in fixtures]
     files = sorted((ROOT / "src").glob("*.rs")) + [ROOT / "Cargo.toml", ROOT / "Cargo.lock"]

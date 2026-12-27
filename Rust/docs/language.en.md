@@ -2,7 +2,7 @@
 
 **English** · [繁體中文](language.zh-TW.md)
 
-Version 0.1.0. The short snippets explain lowering rules. For full outputs
+Version 0.2.0. Each code excerpt links to a compiled source file or its generated RTL. For full outputs
 captured from the Rust compiler, see the [counter RTL](../generated/quickstart.v)
 and the asynchronous FIFO [RTL](../generated/async_fifo.v), [Yosys JSON](../generated/async_fifo.json),
 and [SDC template](../generated/async_fifo.sdc). Regenerate the
@@ -24,7 +24,7 @@ declaration onward; no separate net declaration and assignment.
 | `input [7:0] a @(posedge clk);` | `input wire [7:0] a` |
 | `output sum;` | `output wire ... sum` |
 | `output q.q;` | `output reg ... q` |
-| `wire [15:0] sum = a + b;` | `wire [15:0] sum; assign sum = a + b;` |
+| `wire [16:0] sum = sel ? a + b : b;` | `wire [16:0] sum; assign sum = sel ? a + b : b;` |
 | `wire eq = a == b;` | `wire eq; assign eq = a == b;` |
 
 See [comb.cv](../examples/comb.cv). Scalar wires are one bit.
@@ -36,40 +36,59 @@ For a carry bit, widen the output explicitly. Slices and declarations
 are static, descending, zero-based in declarations. Unsized decimal
 literals lower to unsigned 32-bit literals.
 
-```verilog
+[comb.cv](../examples/comb.cv#L11-L14)
+
+~~~verilog
+wire [16:0] sum = sel ? a + b : b;
 wire [23:0] packed_data = {a, b};
 wire [3:0] nibble = b[3:0];
-wire [16:0] sum = sel ? a + b : b;
-```
-```verilog
-wire [23:0] packed_data;
-wire [3:0] nibble;
-wire [16:0] sum;
-assign packed_data = {a,b};
+wire eq = a == b;
+~~~
+
+[comb.v](../generated/comb.v#L12-L15)
+
+~~~verilog
+assign sum = (sel ? (a + b) : b);
+assign packed_data = {a, b};
 assign nibble = b[3:0];
-assign sum = sel ? (a+b) : b;
-```
+assign eq = (a == b);
+~~~
+
+### Expressions and extension
+
+Reductions `&`, `|`, `^`, `~&`, `~|`, `~^` and `^~` produce one bit. Operands must be legal right-hand values in compatible domains. The [tested example](../tutorial/controls.cv#L23-L25) replicates the high bit with `{{8{value[7]}}, value}`. Concatenate a sized zero constant to zero-extend. Replication needs a positive constant count and may produce up to 1024 bits. There are no `.sext` or `.zext` methods.
+
+A `?:` expression cannot contain another selection in the condition or either branch, even inside parentheses. Independent selections can appear side by side. A chain of three or more selections through wires triggers `W_MUX_DEPTH`. Consider decoding mutually exclusive controls or expressing priority as clocked branches.
 
 ## 2. DFFs and decisions, not procedural always blocks
 
-```verilog
-reg [7:0] q @(posedge clk);
-if (enable)
-    q.d = data;
-else if (clear)
-    q.d = 8'd0;
-```
-```verilog
-reg [7:0] q;
+[quickstart.cv](../examples/quickstart.cv#L7-L11)
+
+~~~verilog
+reg [7:0] count @(posedge clk);
+if (rst.sync)
+    count.d = 8'd0;
+else if (enable)
+    count.d = count.q + 8'd1;
+~~~
+
+[quickstart.v](../generated/quickstart.v#L11-L19)
+
+~~~verilog
 always @(posedge clk) begin
-    if (enable) q <= data;
-    else if (clear) q <= 8'd0;
+    if (rst_sync_3) begin
+        count <= 8'd0;
+    end else begin
+        if (enable) begin
+            count <= (count + 8'd1);
+        end
+    end
 end
-```
+~~~
 
 There is no implied latch. A DFF holds when no branch writes it. The same
 DFF may appear in different mutually exclusive branches of one ownership
-root, but assigning it twice along any executable path, or in multiple
+root, but writing overlapping bits along one executable path, or in multiple
 roots, is an error. Conditions and assignments are checked against each
 destination register individually. A block can target two distinct clocks
 only when its guard/data are legal in both domains.
@@ -85,30 +104,60 @@ Types carry clock **identity and edge**. Constants are neutral. A wire
 inherits its sole non-neutral domain automatically. Different edges of
 one clock are deliberately treated as distinct domains in this subset.
 
-```verilog
-wire c = a.q & b;
-wire joined @(posedge clk) = a.q.sync(3) & b.q.sync(3);
-```
+[sync.cv](../examples/sync.cv#L16-L18)
 
-The second annotation is required if all domain-bearing sources are
+~~~verilog
+a.d = data + remote.q.sync(3);
+b.d = flag & remote.q.sync(4);
+wire combined @(posedge clk_a) = remote.q.sync(3) & flag.sync(3);
+~~~
+
+The explicit destination annotation on `combined` is required if all domain-bearing sources are
 sync expressions, with no unique destination. A DFF's D and FSM guards
 already have a destination; no additional annotation is needed.
 
-```verilog
-reg q @(posedge clk);
-q.d = local_en & remote.q.sync(3);
-```
-```verilog
-(* ASYNC_REG = "TRUE" *) reg remote_q_sync_1;
-(* ASYNC_REG = "TRUE" *) reg remote_q_sync_2;
-(* ASYNC_REG = "TRUE" *) reg remote_q_sync_3;
-always @(posedge clk) begin
-    remote_q_sync_1 <= remote;
-    remote_q_sync_2 <= remote_q_sync_1;
-    remote_q_sync_3 <= remote_q_sync_2;
+[sync.cv](../examples/sync.cv#L12-L18)
+
+~~~verilog
+reg remote @(posedge src_clk);
+remote.d = level;
+reg [7:0] a @(posedge clk_a);
+reg b @(posedge clk_b);
+a.d = data + remote.q.sync(3);
+b.d = flag & remote.q.sync(4);
+wire combined @(posedge clk_a) = remote.q.sync(3) & flag.sync(3);
+~~~
+
+[sync.v](../generated/sync.v#L24-L49)
+
+~~~verilog
+assign combined = (remote_q_sync_posedge_clk_a_3 & flag_sync_3);
+always @(posedge src_clk) begin
+    remote <= level;
 end
-always @(posedge clk) q <= local_en & remote_q_sync_3;
-```
+always @(posedge clk_a) begin
+    a <= (data + remote_q_sync_posedge_clk_a_3);
+end
+always @(posedge clk_b) begin
+    b <= (flag & remote_q_sync_posedge_clk_b_4);
+end
+always @(posedge clk_a) begin
+    flag_sync_1 <= flag;
+    flag_sync_2 <= flag_sync_1;
+    flag_sync_3 <= flag_sync_2;
+end
+always @(posedge clk_a) begin
+    remote_q_sync_posedge_clk_a_1 <= remote;
+    remote_q_sync_posedge_clk_a_2 <= remote_q_sync_posedge_clk_a_1;
+    remote_q_sync_posedge_clk_a_3 <= remote_q_sync_posedge_clk_a_2;
+end
+always @(posedge clk_b) begin
+    remote_q_sync_posedge_clk_b_1 <= remote;
+    remote_q_sync_posedge_clk_b_2 <= remote_q_sync_posedge_clk_b_1;
+    remote_q_sync_posedge_clk_b_3 <= remote_q_sync_posedge_clk_b_2;
+    remote_q_sync_posedge_clk_b_4 <= remote_q_sync_posedge_clk_b_3;
+end
+~~~
 
 `.sync` equals the project minimum (default 3, `--sync-min 2..64`).
 Explicit CDC requests below that minimum fail. Same-domain delays use
@@ -124,15 +173,15 @@ Forbidden: `wire hidden = remote.q.sync(3);`, `q.d = remote.q.sync(3);`,
 the synchronized signal actually participates in logic. Pin inputs allow
 inline `.sync` because a callee's data input is a consuming interface.
 
-```text
+~~~text
 error[SYNC_MIN]: 1 stages below project minimum 3
- --> demo.cv:8:22
+ --> build/bad-sync.cv:16:18
   |
-8 |     q.d = en & remote.q.sync(1);
-  |                ^^^^^^^^^^^^^^^^
-```
+16 |     a.d = data + remote.q.sync(1);
+  |                  ^^^^^^^^^^^^^^^^
+~~~
 
-Diagnostics include file, line, column, span and selected corrective help.
+Changing the first `remote.q.sync(3)` in `sync.cv` to a single stage produces this diagnostic.
 
 ## 4. Resets
 
@@ -142,101 +191,203 @@ for use as levels. `wirerst` declares and defines reset logic, or binds a
 typed output pin. Its result remains asynchronous. The user chooses a
 minimum reset synchronizer depth by project policy.
 
-```verilog
-wirerst combined_rst = rst_a | rst_b;
-reg q @(posedge clk);
-if (combined_rst.sync(3)) q.d = 1'b0;
-else if (en) q.d = data;
-```
-```verilog
-wire combined_rst = rst_a | rst_b;
-// combined_rst_sync_1 ... combined_rst_sync_3: serial clocked DFFs
-always @(posedge clk)
-    if (combined_rst_sync_3) q <= 1'b0;
-    else if (en) q <= data;
-```
+[reset_logic.cv](../examples/reset_logic.cv#L8-L13)
+
+~~~verilog
+wirerst rst = reset_a | reset_b;
+reg [7:0] count @(posedge clk);
+if (rst.sync(3))
+    count.d = 8'd0;
+else if (en)
+    count.d = count.q + 8'd1;
+~~~
+
+[reset_logic.v](../generated/reset_logic.v#L13-L27)
+
+~~~verilog
+assign rst = (reset_a | reset_b);
+always @(posedge clk) begin
+    if (rst_sync_3) begin
+        count <= 8'd0;
+    end else begin
+        if (en) begin
+            count <= (count + 8'd1);
+        end
+    end
+end
+always @(posedge clk) begin
+    rst_sync_1 <= rst;
+    rst_sync_2 <= rst_sync_1;
+    rst_sync_3 <= rst_sync_2;
+end
+~~~
 
 A DFF with an explicit reset edge declares that it needs an asynchronous
 reset pin. A matching top-level reset test, polarity and whole-register
 constant assignment are mandatory; otherwise compilation fails rather
 than silently changing cell type.
 
-```verilog
-reg q @(posedge clk or negedge rst_n);
-if (!rst_n.sync(3)) q.d = 1'b0;
-else q.d = data;
-```
-```verilog
-// rst_n_sync_3 is the output of a serial three-stage synchronizer.
-always @(posedge clk or negedge rst_n_sync_3)
-    if (!rst_n_sync_3) q <= 1'b0;
-    else q <= data;
-```
+[reset_modes.cv](../examples/reset_modes.cv#L11-L24)
 
-Important: this is **not raw asynchronous assertion with synchronized
-release**; the reset itself is sampled. It cannot assert while the
+~~~verilog
+reg synchronous @(posedge clk);
+reg asynchronous @(posedge clk or posedge rst);
+reg falling @(negedge clk or negedge rst_n);
+if (rst.sync(3)) begin
+    synchronous.d = 1'b0;
+    asynchronous.d = 1'b0;
+end else if (en) begin
+    synchronous.d = 1'b1;
+    asynchronous.d = 1'b1;
+end
+if (!rst_n.sync(3))
+    falling.d = 1'b0;
+else
+    falling.d = din;
+~~~
+
+[reset_modes.v](../generated/reset_modes.v#L18-L52)
+
+~~~verilog
+always @(posedge clk or posedge rst_sync_3) begin
+    if (rst_sync_3) begin
+        asynchronous <= 1'b0;
+    end else begin
+        if (en) begin
+            asynchronous <= 1'b1;
+        end
+    end
+end
+always @(posedge clk) begin
+    if (rst_sync_3) begin
+        synchronous <= 1'b0;
+    end else begin
+        if (en) begin
+            synchronous <= 1'b1;
+        end
+    end
+end
+always @(negedge clk or negedge rst_n_sync_3) begin
+    if (!rst_n_sync_3) begin
+        falling <= 1'b0;
+    end else begin
+        falling <= din;
+    end
+end
+always @(negedge clk) begin
+    rst_n_sync_1 <= rst_n;
+    rst_n_sync_2 <= rst_n_sync_1;
+    rst_n_sync_3 <= rst_n_sync_2;
+end
+always @(posedge clk) begin
+    rst_sync_1 <= rst;
+    rst_sync_2 <= rst_sync_1;
+    rst_sync_3 <= rst_sync_2;
+end
+~~~
+
+With `.sync` the reset itself is sampled. It cannot assert while the
 destination clock is stopped. Hold external reset until all involved clocks
 have sampled it sufficiently; use the documented reset contract of each
 block. Neither several DFFs nor a longer reset duration alone proves RDC
 safety. A reset synchronized in one clock domain must not be reused as a
 synchronized reset in a different clock domain.
 
+### Direct resets
+
+The [stopped-clock test](../tests/tb_controls.v) exercises [direct reset connections](../tutorial/controls.cv). Use `.force` only as a complete outer reset condition or in `statrst`. Use `!` for active low. The source must be a reset. A matching asynchronous edge allows assertion with the clock stopped. A clock-only event still waits for the sampling edge.
+
+Each target emits `W_RESET_FORCE` and appears in `clockverilog.reset_connections`. The [SDC template](../tutorial/controls.sdc) keeps setup and hold checks for synchronous paths and recovery and removal checks for asynchronous paths. Set each `CV_FORCE_*_REVIEWED` field to 1 only after verifying source timing, polarity and release. Acknowledgment creates no timing exception.
+
 ## 5. FSM: state transitions first
 
-```verilog
-fsm ctrl @(posedge clk);
-reg valid @(posedge clk);
-ctrl begin
-    wire busy = ctrl.cur == RUN;
+[onehot.cv](../examples/onehot.cv#L14-L41)
+
+~~~verilog
+reg [7:0] result @(posedge clk);
+fsm ctrl @(posedge clk) begin
+    wire ready = (ctrl.cur == IDLE) && !rst.sync(3);
+    wire busy = (ctrl.cur == WAITING) && !rst.sync(3);
+    wire valid = (ctrl.cur == REPORT) && !rst.sync(3);
+
     statrst rst.sync(3) -> IDLE begin
-        valid.d = 1'b0;
+        result.d = 8'd0;
     end
-    case IDLE ('b001) begin
-        if (start) -> RUN;
-    end
-    case RUN ('b010) begin
-        if (cancel) -> IDLE;
-        else if (complete) -> DONE begin
-            valid.d = 1'b1;
+    case IDLE ('b0001) begin
+        if (start) -> WAITING begin
+            result.d = data;
         end
     end
-    case DONE ('b100) begin
-        if (consume) -> IDLE begin
-            valid.d = 1'b0;
+    case WAITING ('b0010) begin
+        if (cancel) -> DRAIN;
+        else if (finish) -> REPORT begin
+            result.d = result.q + data;
         end
+    end
+    case REPORT ('b0100) begin
+        if (consume) -> DRAIN;
+    end
+    case DRAIN ('b1000) begin
+        -> IDLE;
     end
     default : IDLE;
-end
-```
+endfsm
+~~~
 
-Representative lowering (abbreviated):
-```verilog
-localparam [2:0] IDLE=3'b001, RUN=3'b010, DONE=3'b100;
-(* fsm_encoding = "none" *) reg [2:0] ctrl_cur;
-assign busy = (ctrl_cur == RUN);
-always @(posedge clk) begin
-    if (rst_sync_3) ctrl_cur <= IDLE;
-    else case (ctrl_cur)
-      IDLE: if (start) ctrl_cur <= RUN;
-      RUN: if (cancel) ctrl_cur <= IDLE;
-           else if (complete) ctrl_cur <= DONE;
-      DONE: if (consume) ctrl_cur <= IDLE;
-      default: ctrl_cur <= IDLE;
-    endcase
-end
-always @(posedge clk) begin
-    if (rst_sync_3) valid <= 1'b0;
-    else case (ctrl_cur)
-      RUN: if (!cancel && complete) valid <= 1'b1;
-      DONE: if (consume) valid <= 1'b0;
-      default: begin end
-    endcase
-end
-```
+Generated state and data updates share a control tree.
+[onehot.v](../generated/onehot.v#L15-L61)
 
-The actual compiler projects a conditional tree into a separate process
-for each assigned DFF, preserving branch priority. State labels are
-module-level localparams with globally unique names; direct `ctrl.cur`
+~~~verilog
+localparam [3:0] __cv_state_4_ctrl_IDLE = 4'b0001;
+localparam [3:0] __cv_state_4_ctrl_WAITING = 4'b0010;
+localparam [3:0] __cv_state_4_ctrl_REPORT = 4'b0100;
+localparam [3:0] __cv_state_4_ctrl_DRAIN = 4'b1000;
+(* fsm_encoding = "none" *) reg [3:0] ctrl_cur;
+(* ASYNC_REG = "TRUE" *) reg rst_sync_1;
+(* ASYNC_REG = "TRUE" *) reg rst_sync_2;
+(* ASYNC_REG = "TRUE" *) reg rst_sync_3;
+assign ready = (((ctrl_cur == __cv_state_4_ctrl_IDLE)) && (!rst_sync_3));
+assign busy = (((ctrl_cur == __cv_state_4_ctrl_WAITING)) && (!rst_sync_3));
+assign valid = (((ctrl_cur == __cv_state_4_ctrl_REPORT)) && (!rst_sync_3));
+always @(posedge clk) begin
+    if (rst_sync_3) begin
+        ctrl_cur <= __cv_state_4_ctrl_IDLE;
+        result <= 8'd0;
+    end else begin
+        case (ctrl_cur)
+            __cv_state_4_ctrl_IDLE: begin
+                if (start) begin
+                    ctrl_cur <= __cv_state_4_ctrl_WAITING;
+                    result <= data;
+                end
+            end
+            __cv_state_4_ctrl_WAITING: begin
+                if (cancel) begin
+                    ctrl_cur <= __cv_state_4_ctrl_DRAIN;
+                end else begin
+                    if (finish) begin
+                        ctrl_cur <= __cv_state_4_ctrl_REPORT;
+                        result <= (result + data);
+                    end
+                end
+            end
+            __cv_state_4_ctrl_REPORT: begin
+                if (consume) begin
+                    ctrl_cur <= __cv_state_4_ctrl_DRAIN;
+                end
+            end
+            __cv_state_4_ctrl_DRAIN: begin
+                ctrl_cur <= __cv_state_4_ctrl_IDLE;
+            end
+            default: begin
+                ctrl_cur <= __cv_state_4_ctrl_IDLE;
+            end
+        endcase
+    end
+end
+~~~
+
+Define the FSM and its event in one block ending in `endfsm`. Each distinct sensitivity list gets one process. State transitions and associated data writes share the same branch, preserving priority and holds. State labels are private to their FSM and lower to qualified localparams. Direct `ctrl.cur`
 access outside the block is forbidden. Derived Moore/Mealy output wires
 may be defined inside the block and exposed via the module header.
 Unmatched transitions hold state; unmatched assignments hold DFFs. State
@@ -251,7 +402,7 @@ accepts wire definitions and independent DFF assignments.
 
 Mandatory default choices:
 - `default : IDLE;` — explicit recovery in invalid states.
-- `default : 'x;` — don't care, emits `ctrl_cur <= 3'bx;`. This is not
+- `default : 'x;` — don't care, emits an unknown value at the declared state width. This is not
   guaranteed recovery and synthesis may optimize illegal encodings away.
 - `default begin if (healthy) -> IDLE; else -> RECOVER; end` — custom
   recovery logic. Missing branches hold state, so progress is not proven.
@@ -261,12 +412,24 @@ None of these creates a latch: state updates remain edge-triggered.
 ## 6. Temporal conditions
 
 Only as a **whole if/else-if condition inside a named FSM case**:
-```verilog
-if (trigger.rise.pulse(3)) -> START;
-else if (trigger.fall) -> WAIT;
-else if (trigger.cnt(5)) -> RESET;
-else if (trigger.cnt_rst(5).pulse(2)) -> DONE;
-```
+[events.cv](../examples/events.cv#L17-L30)
+
+~~~verilog
+reg out_rise @(posedge clk);
+fsm state_rise @(posedge clk) begin
+    statrst rst.sync(3) -> RUN_rise begin
+        out_rise.d = 1'b0;
+    end
+    case RUN_rise ('b0) begin
+        if (src_rise.rise.pulse(3)) -> RUN_rise begin
+            out_rise.d = 1'b1;
+        end else -> RUN_rise begin
+            out_rise.d = 1'b0;
+        end
+    end
+    default : RUN_rise;
+endfsm
+~~~
 
 - `rise/fall`: detects a sampled transition.
 - `cnt(N)`: N consecutive sampled high clocks, repeat while high.
@@ -281,13 +444,15 @@ else if (trigger.cnt_rst(5).pulse(2)) -> DONE;
   shared, warning if used in multiple states. Duplicate conditions in
   one else-if chain are rejected. Operators require an explicit statrst.
 
-Lowering sketch for a sampled edge (pulse width 1):
-```verilog
-reg trigger_prev, trigger_valid;
-// Clocked history and valid flag reset by the FSM reset.
-wire trigger_rise_hit = trigger_valid && trigger && !trigger_prev;
-// The bounded pulse generator combines hit, remaining, gap, and pending.
-```
+The rising edge detector below produces a three-cycle pulse.
+[events.v](../generated/events.v#L92-L94)
+
+~~~verilog
+assign src_rise_rise_pulse_3_hit = !(rst_sync_3) && (src_rise_rise_pulse_3_remaining == 2'd0) && !src_rise_rise_pulse_3_pending && (src_rise_rise_pulse_3_valid && (src_rise & ~src_rise_rise_pulse_3_prev));
+assign src_rise_rise_pulse_3_fire = !(rst_sync_3) && (src_rise_rise_pulse_3_remaining == 2'd0) && !src_rise_rise_pulse_3_gap && (src_rise_rise_pulse_3_pending || src_rise_rise_pulse_3_hit);
+assign src_rise_rise_pulse_3 = !(rst_sync_3) && ((src_rise_rise_pulse_3_remaining != 2'd0) || src_rise_rise_pulse_3_fire);
+~~~
+
 The full generator is emitted for every distinct operator, including
 `src_repeat_cnt_3_pulse_3`. The generated names are readable and
 deterministic; a collision with user declarations is an error.
@@ -295,30 +460,56 @@ See [events.cv](../examples/events.cv).
 
 ## 7. Explicit pipelines
 
-```verilog
+[pipeline.cv](../examples/pipeline.cv#L10-L13)
+
+~~~verilog
+reg [31:0] y1 @(posedge clk);
+reg [31:0] y2 @(posedge clk);
 y1.d = pip((a*d) + (c*d) + offset, 1);
 y2.d = pip(((a*d) + (c*d)) + offset, 2);
-```
+~~~
 
 Each explicit operand group in the pip argument inserts a DFF cut.
 The depth is the longest internal path; the declared argument must
 match that number. Faster bypasses are delayed to align operands.
 The final destination DFF is **not** included in the pip count.
 
-```verilog
-// y1: multiplication stage, offset delayed in parallel
+[pipeline.v](../generated/pipeline.v#L19-L48)
+
+~~~verilog
 always @(posedge clk) begin
-    ad_1 <= a*d; cd_1 <= c*d; off_1 <= offset;
-    y1 <= ad_1 + cd_1 + off_1;
+    pip_a_d_stage_1_0 <= (a * d);
 end
-// y2: extra registered sum, offset delayed twice
 always @(posedge clk) begin
-    ad_1 <= a*d; cd_1 <= c*d; off_1 <= offset;
-    sum_2 <= ad_1+cd_1; off_2 <= off_1;
-    y2 <= sum_2+off_2;
+    pip_c_d_stage_1_1 <= (c * d);
 end
-```
-These are equivalence sketches, not exact helper names. Generated
+always @(posedge clk) begin
+    pip_offset_stage_1_2 <= offset;
+end
+always @(posedge clk) begin
+    y1 <= ((pip_a_d_stage_1_0 + pip_c_d_stage_1_1) + pip_offset_stage_1_2);
+end
+always @(posedge clk) begin
+    pip_a_d_stage_1_3 <= (a * d);
+end
+always @(posedge clk) begin
+    pip_c_d_stage_1_4 <= (c * d);
+end
+always @(posedge clk) begin
+    pip_pip_a_d_stage_1_3_pip_c_d_stage_1_4_stage_2_5 <= (pip_a_d_stage_1_3 + pip_c_d_stage_1_4);
+end
+always @(posedge clk) begin
+    pip_offset_stage_1_6 <= offset;
+end
+always @(posedge clk) begin
+    pip_pip_offset_stage_1_6_stage_2_7 <= pip_offset_stage_1_6;
+end
+always @(posedge clk) begin
+    y2 <= (pip_pip_a_d_stage_1_3_pip_c_d_stage_1_4_stage_2_5 + pip_pip_offset_stage_1_6_stage_2_7);
+end
+~~~
+
+Generated
 pip registers run continuously and have no implicit reset/enable.
 Delay valid and other sideband signals consistently; the frontend
 does not infer transaction validity. Cross-domain synchronization
@@ -326,28 +517,64 @@ inside a pip expression is rejected rather than guessed.
 
 ## 8. Latch and clock gate
 
-```verilog
+[latch.cv](../examples/latch.cv#L7-L9)
+
+~~~verilog
 y.latch.d = sel ? data : y;
+reg [7:0] a @(posedge clk);
 a.d = y.latch.q;
-```
-```verilog
+~~~
+
+[latch.v](../generated/latch.v#L8-L14)
+
+~~~verilog
 reg [7:0] y_latch_q;
-always @* if (sel) y_latch_q = data;
-always @(posedge clk) a <= y_latch_q;
-```
+always @* begin
+    if (sel) y_latch_q = data;
+end
+always @(posedge clk) begin
+    a <= y_latch_q;
+end
+~~~
+
 An intentional latch is declared by this single shape. It is not a DFF
 and is not a general storage or CDC primitive.
 
-```verilog
+[clock_gate.cv](../examples/clock_gate.cv#L9-L12)
+
+~~~verilog
 reg a @(posedge clk.gt(enable));
 reg b @(posedge clk.gt(remote_enable.sync));
-```
-```verilog
-reg clk_gt_enable_enable_latched;
-always @* if (!clk) clk_gt_enable_enable_latched = enable;
+a.d = !a.q;
+b.d = !b.q;
+~~~
+
+[clock_gate.v](../generated/clock_gate.v#L10-L30)
+
+~~~verilog
 wire clk_gt_enable;
+reg clk_gt_enable_enable_latched;
+wire clk_gt_remote_enable_sync;
+reg clk_gt_remote_enable_sync_enable_latched;
+(* ASYNC_REG = "TRUE" *) reg remote_enable_sync_1;
+(* ASYNC_REG = "TRUE" *) reg remote_enable_sync_2;
+(* ASYNC_REG = "TRUE" *) reg remote_enable_sync_3;
 assign clk_gt_enable = clk & clk_gt_enable_enable_latched;
-```
+assign clk_gt_remote_enable_sync = clk & clk_gt_remote_enable_sync_enable_latched;
+always @* begin
+    if (!clk) clk_gt_enable_enable_latched = enable;
+end
+always @* begin
+    if (!clk) clk_gt_remote_enable_sync_enable_latched = remote_enable_sync_3;
+end
+always @(posedge clk_gt_enable) begin
+    a <= (!a);
+end
+always @(posedge clk_gt_remote_enable_sync) begin
+    b <= (!b);
+end
+~~~
+
 Synchronize a remote gate enable using the **ungated** clock. This generic
 glitch-avoidance latch/AND implementation is not a mapped ICG cell;
 physical mapping, clock-gating checks, generated clocks, scan/test enable
@@ -356,39 +583,70 @@ accept arbitrary data expressions.
 
 ## 9. Register arrays, concatenation, explicit data CDC
 
-```verilog
-reg [7:0] buffer [0:7] @(posedge wr_clk);
-if (wr_take) buffer.d[waddr][7:0] = din;
-else if (clear) buffer.d[waddr][7:0] = 8'd0;
-```
-```verilog
-reg [7:0] buffer_q_word_0; // ... through word 7
+[async_fifo.cv](../examples/async_fifo.cv#L100-L105)
+
+~~~verilog
+reg [7:0] buffer {8} @(posedge wr_clk);
+reg [7:0] rd_data @(posedge rd_clk);
+
+if (wr_take) begin
+    buffer.d[waddr][7:0] = din;
+end
+~~~
+
+[async_fifo.v](../generated/async_fifo.v#L260-L279)
+
+~~~verilog
+reg [7:0] buffer_q_word_0;
+reg [7:0] buffer_q_word_1;
+reg [7:0] buffer_q_word_2;
+reg [7:0] buffer_q_word_3;
+reg [7:0] buffer_q_word_4;
+reg [7:0] buffer_q_word_5;
+reg [7:0] buffer_q_word_6;
+reg [7:0] buffer_q_word_7;
 always @(posedge wr_clk) begin
     if (wr_take) begin
-        if (waddr == 3'd0) buffer_q_word_0 <= din;
-        // ... other word selects
-    end else if (clear) begin
-        // ... selected word clear
+        if (waddr == 3'd0) buffer_q_word_0[7:0] <= din;
+        if (waddr == 3'd1) buffer_q_word_1[7:0] <= din;
+        if (waddr == 3'd2) buffer_q_word_2[7:0] <= din;
+        if (waddr == 3'd3) buffer_q_word_3[7:0] <= din;
+        if (waddr == 3'd4) buffer_q_word_4[7:0] <= din;
+        if (waddr == 3'd5) buffer_q_word_5[7:0] <= din;
+        if (waddr == 3'd6) buffer_q_word_6[7:0] <= din;
+        if (waddr == 3'd7) buffer_q_word_7[7:0] <= din;
     end
 end
-```
+~~~
+
 Requires complete word and bit selection for reads and writes. Arrays
 are written as DFFs, not an invented memory keyword. This subset flattens
 power-of-two depths to individual registers and a read mux; does not
 promise block-RAM inference. Dynamic word addresses require exact width.
 
-```verilog
-if (rd_rst_busy) rd_data.d = 8'd0;
-else if_cdc (rd_take)
+[async_fifo.cv](../examples/async_fifo.cv#L107-L110)
+
+~~~verilog
+if (rd_rst_busy)
+    rd_data.d = 8'd0;
+else if_cdc (rd_take) begin
     rd_data.d = buffer.q[raddr][7:0];
-```
-```verilog
+~~~
+
+[async_fifo.v](../generated/async_fifo.v#L280-L288)
+
+~~~verilog
 always @(posedge rd_clk) begin
-    if (rd_rst_busy) rd_data <= 8'd0;
-    else if (rd_take)
-        rd_data <= (raddr == 3'd0 ? buffer_q_word_0 : /* ... */ 8'd0);
+    if (rd_rst_busy) begin
+        rd_data <= 8'd0;
+    end else begin
+        if (rd_take) begin
+            rd_data <= (raddr == 3'd0 ? buffer_q_word_0[7:0] : (raddr == 3'd1 ? buffer_q_word_1[7:0] : (raddr == 3'd2 ? buffer_q_word_2[7:0] : (raddr == 3'd3 ? buffer_q_word_3[7:0] : (raddr == 3'd4 ? buffer_q_word_4[7:0] : (raddr == 3'd5 ? buffer_q_word_5[7:0] : (raddr == 3'd6 ? buffer_q_word_6[7:0] : (raddr == 3'd7 ? buffer_q_word_7[7:0] : 8'd0))))))));
+        end
+    end
 end
-```
+~~~
+
 `if_cdc` checks the ordinary guard, destination domain and explicit
 registered source, and records the marked crossing. It does **not**
 prove data stability, ordering, Gray-code behavior, handshakes or MTBF.
@@ -396,35 +654,65 @@ Only the marked true branch may cross; other conditions and branches
 continue to be checked normally. For the full hierarchy see
 [async_fifo.cv](../examples/async_fifo.cv).
 
+### Broadcast writes and diagnostics
+
+The word count `{N}` is one-dimensional and must be a power of two from 2 through 1024. Use `[:]` only for writes of a full word with an exact-width constant outside `if_cdc`. A broadcast to 256 or more bits triggers `W_ARRAY_FANOUT`. One control root may write disjoint words or bits. A dynamic address potentially overlaps every word. An array still has one owner.
+
+Replace `[:]` with `[*]` in [controls.cv](../tutorial/controls.cv) to reproduce this diagnostic. The compiler gives up to three suggestions per error in priority order.
+
+~~~text
+error[ARRAY_SELECTOR]: invalid index or bit selector
+ --> build/bad-selector.cv:16:14
+  |
+16 |         rf.d[*][7:0] = 8'd0;
+  |              ^
+  = help: use [address][hi:lo] for one array element
+  = help: use .d[:][hi:lo] for all elements on write
+  = help: use [hi:lo] for a packed bit range
+~~~
+
 ## 10. Inout and external IP
 
-```verilog
-inout sda @(posedge clk);
-sda.o = drive_low.q ? 1'b0 : 1'bz;
-wire idle = local_en & sda.i.sync;
-```
-```verilog
-inout wire sda;
-assign sda = drive_low ? 1'b0 : 1'bz;
-// sda is the asynchronous input of a synchronizer in clk.
-assign idle = local_en & sda_i_sync_3;
-```
+[i2c_master.cv](../examples/i2c_master.cv#L42-L43)
+
+~~~verilog
+scl.o = scl_low.q ? 1'b0 : 1'bz;
+sda.o = sda_low.q ? 1'b0 : 1'bz;
+~~~
+
+[i2c_master.v](../generated/i2c_master.v#L61-L62)
+
+~~~verilog
+assign scl = (scl_low ? 1'b0 : 1'bz);
+assign sda = (sda_low ? 1'b0 : 1'bz);
+~~~
 
 Use ordinary named-port syntax. Inputs are expressions; output pins
 declare their receiving wire at the instance, never later.
-```verilog
-alu u_alu (
-    .clk(clk_b),
-    .a(data + remote.q.sync(3)),
+[instance.cv](../examples/instance.cv#L18-L23)
+
+~~~verilog
+child u_alu (
+    .clk(clkb),
+    .a(data + flag.sync(3)),
     .b(16'd1),
     .result(wire [15:0] result)
 );
-```
-```verilog
-wire [15:0] result;
-alu u_alu(.clk(clk_b), .a(data + remote_q_sync_3),
-          .b(16'd1), .result(result));
-```
+~~~
+
+[instance.v](../generated/instance.v#L20-L28)
+
+~~~verilog
+(* ASYNC_REG = "TRUE" *) reg flag_sync_1;
+(* ASYNC_REG = "TRUE" *) reg flag_sync_2;
+(* ASYNC_REG = "TRUE" *) reg flag_sync_3;
+child u_alu (.clk(clkb), .a((data + flag_sync_3)), .b(16'd1), .result(result));
+always @(posedge clkb) begin
+    flag_sync_1 <= flag;
+    flag_sync_2 <= flag_sync_1;
+    flag_sync_3 <= flag_sync_2;
+end
+~~~
 
 The compiler checks port width/direction and substitutes formal clocks
 with actual clocks. A Verilog-only module must supply an explicit
@@ -432,24 +720,40 @@ with actual clocks. A Verilog-only module must supply an explicit
 Annotate an external output's receiving wire with its clock domain before
 using it as a logic operand. Read an incoming pad value through `.i.sync`.
 
-```verilog
-extern module ip(
-    inclk src;
+[external_ip.cv](../examples/external_ip.cv#L1-L27)
+
+~~~verilog
+// Only an interface contract: the Verilog implementation is supplied separately.
+extern module clock_source(
+    inclk source;
     inrst rst;
-    outclk out_clk;
-    outrst out_rst;
+    outclk generated_clk;
+    outrst reset_out;
     output status;
 );
-ip u_ip(
-    .src(clk), .rst(rst),
-    .out_clk(setclk derived),
-    .out_rst(wirerst reset),
-    .status(wire status @(posedge derived))
-);
-```
 
-The backend emits an ordinary instance and wires named `derived`,
-`reset` and `status`. The signature does not emit another module.
+module external_ip(
+    inclk clk;
+    inrst rst;
+    output ready.q;
+);
+    clock_source u_source (
+        .source(clk),
+        .rst(rst),
+        .generated_clk(setclk slow),
+        .reset_out(wirerst child_rst),
+        .status(wire status @(posedge slow))
+    );
+    reg ready @(posedge slow);
+    if (child_rst.sync(3))
+        ready.d = 1'b0;
+    else
+        ready.d = status;
+endmodule
+~~~
+
+The backend emits an ordinary instance and wires named `slow`,
+`child_rst` and `status`. The signature does not emit another module.
 `setclk` is legal only as the receiver of a clock output pin.
 
 ## 11. Timing and development boundaries

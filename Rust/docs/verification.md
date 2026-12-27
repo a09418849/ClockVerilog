@@ -6,7 +6,7 @@
 
 | Check | Recorded result |
 | --- | --- |
-| Native compiler | Offline check, release build and 15 tests passed on stable. All 15 tests also passed on Rust 1.75. [Summary](../results/summary.json) |
+| Native compiler | Offline check, release build and 21 tests passed on stable. All 21 tests also passed on Rust 1.75. [Summary](../results/summary.json) |
 | JSON readback | All 18 designs passed Yosys hierarchy and structural checks. All 9 baseline suites matched the RTL scores after re-emission as Verilog. |
 | Python frontend baseline | 62 original assertion groups passed and all 18 examples reproduced the archived Python outputs byte for byte. [Log](../results/python-reference.log) |
 | Differential frontend | 90/90, comprising 72 actual compiler invocations from the baseline and 18 examples. [Parity](../results/parity.json) |
@@ -23,6 +23,14 @@ order, roles and generated names where the two backends represent the same
 logic differently. Rust records event membership and emits binary state constants
 in cases where the Python snapshot represents those details differently.
 
+### Coverage for 0.2.0
+
+The Python reference receives the original inputs. The harness adapts only legacy FSM and array declarations and the nested I2C divider expression for Rust. The 90 comparisons cover shared behavior. Native tests and two additional circuits cover new features.
+
+- [controls.cv](../tutorial/controls.cv) checks reductions and extension across 256 inputs, stopped-clock reset behavior and clearing all four words on both direct RTL and JSON readback. Tcl rejects each of the three missing SDC review fields independently.
+- [bank32.cv](../tutorial/bank32.cv) clears 32 words of 32 bits each using `rf.d[:][31:0]`. The checks cover 32 writes, the fanout warning and synthesis from JSON. [RTL](../tutorial/bank32.v) · [JSON](../tutorial/bank32.json) · [SDC](../tutorial/bank32.sdc)
+- The [documentation check](../scripts/verify_docs.py) matches the examples in both languages to their source files and compares the committed RTL with fresh compiler output.
+
 ### JSON readback and reset
 
 All 18 JSON examples passed `synth` and `check -assert` in Yosys 0.52, with the test implementation linked for external IP. The comparison ran 22 simulation suites each on Rust RTL, historical Python RTL and JSON readback. The latch stimulus waits 1 ns between closing the enable and changing the input to avoid a simultaneous transition race.
@@ -31,19 +39,19 @@ The pulse fixture uses a three-stage synchronized reset. At samples 1 and 2 the 
 
 ## Build and runtime cost
 
-Measured on Linux x86-64 with a two-CPU quota, an 8 GiB memory limit, Rust 1.101.0 and Yosys 0.52. The release executable was 1,446,616 bytes. Wall time includes process startup and is the median for repeated runs. RSS is the largest individual process peak reported by Linux `wait4`. Concurrent processes are counted separately.
+Measured on Linux x86-64 with a two-CPU quota, an 8 GiB memory limit, Rust 1.101.0 and Yosys 0.52. The release executable was 1,603,264 bytes. Wall time includes process startup and is the median for repeated runs. RSS is the largest individual process peak reported by Linux `wait4`. Concurrent processes are counted separately.
 
 | Task | Runs | Wall time | Peak RSS |
 | --- | ---: | ---: | ---: |
-| Offline release build with empty target directory | 1 | 10.76 s | 240 MiB |
-| Unchanged rebuild | 7 | 27.6 ms | 16.4 MiB |
-| Rebuild after touching main.rs only | 1 | 1.19 s | 148 MiB |
-| Counter to Verilog | 21 | 2.19 ms | 1.8 MiB |
-| Asynchronous FIFO to Verilog | 21 | 3.73 ms | 2.0 MiB |
-| Asynchronous FIFO to Yosys JSON | 15 | 26.58 ms | 14.1 MiB |
-| Historical Python FIFO to Verilog | 11 | 153.98 ms | 18.1 MiB |
+| Offline release build with empty target directory | 1 | 13.50 s | 261 MiB |
+| Unchanged rebuild | 7 | 33.2 ms | 16.4 MiB |
+| Rebuild after touching main.rs only | 1 | 1.28 s | 149 MiB |
+| Counter to Verilog | 21 | 1.80 ms | 1.9 MiB |
+| Asynchronous FIFO to Verilog | 21 | 3.74 ms | 2.2 MiB |
+| Asynchronous FIFO to Yosys JSON | 15 | 67.42 ms | 14.4 MiB |
+| Historical Python FIFO to Verilog | 11 | 277.96 ms | 18.1 MiB |
 
-The clean build consumed 18.23 CPU seconds. Results depend on hardware, toolchain and design size.
+The clean build consumed 23.01 CPU seconds. Results depend on hardware, toolchain and design size.
 
 ## Reproduce
 
@@ -60,6 +68,8 @@ Run the SDC and CLI checks after generating the RTL.
 
 ```sh
 python3 scripts/verify_contracts.py
+python3 scripts/verify_controls.py
+python3 scripts/verify_docs.py
 ```
 
 The mapped runner uses a Nangate-compatible Verilog cell model and three

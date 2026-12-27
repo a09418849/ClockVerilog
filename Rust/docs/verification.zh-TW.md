@@ -6,7 +6,7 @@
 
 | 項目 | 紀錄 |
 | --- | --- |
-| Rust 原生測試 | Rust 1.75.0 與 1.101.0 各通過 15 項原生測試。[摘要](../results/summary.json) |
+| Rust 原生測試 | Rust 1.75.0 與 1.101.0 各通過 21 項原生測試。[摘要](../results/summary.json) |
 | JSON 讀回 | 18 份網表經 Yosys 讀回並通過結構檢查，轉回 Verilog 後的 9 組模擬與原始 RTL 得分一致。 |
 | 前端比對 | Python 基準有 62 組測試，共 72 次編譯呼叫。加上 18 個範例，兩版共比對 90 個案例，全數通過。[比對報告](../results/parity.json) |
 | RTL 產生、展開與結構 | 18 個範例均通過。Yosys 在 `latch` 找到 1 個刻意宣告的鎖存器，`clock_gate` 有 2 個，其餘範例為 0 個。[結構報告](../results/rtl-structure.json) |
@@ -17,6 +17,14 @@
 
 [產生的檔案](../generated/) 來自 Rust 編譯器。跨版本測試比較診斷、警告、時序資料和模擬觀察值。比對時會統一部分符號角色名稱、自動產生的識別字和宣告順序。兩個實作對事件所屬狀態和部分二進位狀態常數的表示方式有差異。
 
+### 0.2.0 的測試範圍
+
+Python 基準保留原始輸入。測試程式只替 Rust 轉換舊 FSM、陣列宣告及 I2C 除頻器的巢狀選擇式。90 項比對涵蓋兩版共同功能。新版語法另由原生測試與下列兩個電路驗證。
+
+- [controls.cv](../tutorial/controls.cv) 的原始 RTL 和 JSON 讀回結果都以 256 種輸入驗證歸約與位元延伸，並確認停鐘時的重置行為與四個字的整批清零。另逐一移除三個 SDC 審查欄位，確認 Tcl 會中止。
+- [bank32.cv](../tutorial/bank32.cv) 宣告 32 個 32 位元字，使用 `rf.d[:][31:0]` 清零。檢查 32 筆寫入、扇出警告與 JSON 合成結果。[RTL](../tutorial/bank32.v) · [JSON](../tutorial/bank32.json) · [SDC](../tutorial/bank32.sdc)
+- [文件檢查](../scripts/verify_docs.py) 會比對兩種語言的範例與實際原始碼，並檢查儲存庫內的 RTL 是否符合本次編譯結果。
+
 ### JSON 讀回與重置
 
 使用 Yosys 0.52 讀入 18 個範例的 JSON，逐一執行 `synth` 與 `check -assert`，外部 IP 範例另載入測試實作。比較測試對 Rust RTL、歷史 Python RTL 與 JSON 網表各執行 22 組模擬。鎖存器測試讓致能先關閉 1 ns 再更改資料，避免兩個訊號在同一時間變化造成競態。
@@ -25,19 +33,19 @@
 
 ## 建置與執行成本
 
-在 Linux x86-64、2 顆 CPU 的運算配額、8 GiB 記憶體上限、Rust 1.101.0、Yosys 0.52 測量。Release 執行檔為 1,446,616 位元組。時間包括啟動行程，重複測試取中位數。峰值為 Linux `wait4` 記錄的單一行程最高常駐記憶體，未加總同時執行的行程。
+在 Linux x86-64、2 顆 CPU 的運算配額、8 GiB 記憶體上限、Rust 1.101.0、Yosys 0.52 測量。Release 執行檔為 1,603,264 位元組。時間包括啟動行程，重複測試取中位數。峰值為 Linux `wait4` 記錄的單一行程最高常駐記憶體，未加總同時執行的行程。
 
 | 工作 | 次數 | 經過時間 | 峰值 RSS |
 | --- | ---: | ---: | ---: |
-| 空白 target 目錄離線建置 Release | 1 | 10.76 秒 | 240 MiB |
-| 無變更重跑建置 | 7 | 27.6 毫秒 | 16.4 MiB |
-| 僅更新 main.rs 時間戳後重建 | 1 | 1.19 秒 | 148 MiB |
-| 計數器轉 Verilog | 21 | 2.19 毫秒 | 1.8 MiB |
-| 非同步 FIFO 轉 Verilog | 21 | 3.73 毫秒 | 2.0 MiB |
-| 非同步 FIFO 轉 Yosys JSON | 15 | 26.58 毫秒 | 14.1 MiB |
-| 舊版 Python 將非同步 FIFO 轉 Verilog | 11 | 153.98 毫秒 | 18.1 MiB |
+| 空白 target 目錄離線建置 Release | 1 | 13.50 秒 | 261 MiB |
+| 無變更重跑建置 | 7 | 33.2 毫秒 | 16.4 MiB |
+| 僅更新 main.rs 時間戳後重建 | 1 | 1.28 秒 | 149 MiB |
+| 計數器轉 Verilog | 21 | 1.80 毫秒 | 1.9 MiB |
+| 非同步 FIFO 轉 Verilog | 21 | 3.74 毫秒 | 2.2 MiB |
+| 非同步 FIFO 轉 Yosys JSON | 15 | 67.42 毫秒 | 14.4 MiB |
+| 舊版 Python 將非同步 FIFO 轉 Verilog | 11 | 277.96 毫秒 | 18.1 MiB |
 
-乾淨建置使用約 18.23 CPU 秒。數值會隨硬體、工具鏈及設計規模變動。
+乾淨建置使用約 23.01 CPU 秒。數值會隨硬體、工具鏈及設計規模變動。
 
 ## 重跑測試
 
@@ -46,6 +54,8 @@
 ```sh
 python3 scripts/verify.py
 python3 scripts/verify_contracts.py
+python3 scripts/verify_controls.py
+python3 scripts/verify_docs.py
 ```
 
 單元映射及延遲測試另需 OpenSTA、本機的 Nangate 相容模型和三份不同條件的 Liberty 單元庫。此次使用 OpenSTA 2.0.17，檔案雜湊記錄於映射報告。[單元庫版本](https://github.com/mflowgen/freepdk-45nm/tree/d3be42a72ca6eabff54a4f3be50c16613f69f1b6)

@@ -18,18 +18,18 @@
       },
       "sdf": {
         "apb_master": {
-          "annotated_sdf_sha256": "16b7900b72e98e6a81ae44391ceb07a1dafad0b7854a88bd6069934901efa5e9",
+          "annotated_sdf_sha256": "915b4793c182e3f611cb0ed981d2ae63c26134544464eb0a15f113c4a55ffab9",
           "cell_iopaths": 982,
           "omitted_interconnect_arcs": 1088,
           "omitted_timingcheck_blocks": 108,
-          "raw_sdf_sha256": "428f5d23d4acb3e23f434b33f71c50029b2283966c0ba52b3f7ab6c48cdebdf5"
+          "raw_sdf_sha256": "bad7f92d7b94fccf918417e17a130e2d9abea9f3d61c0a6fe3e22b50a09ba884"
         },
         "apb_onehot": {
-          "annotated_sdf_sha256": "944a9f681c5e3601fb3e5fac589455ec52def8c26d314a258dda0585619187af",
-          "cell_iopaths": 998,
-          "omitted_interconnect_arcs": 1104,
+          "annotated_sdf_sha256": "83139f09a376a5620aa6ead69e1bc22bafae6736ac62e45e32f61d5d76fb3437",
+          "cell_iopaths": 997,
+          "omitted_interconnect_arcs": 1103,
           "omitted_timingcheck_blocks": 109,
-          "raw_sdf_sha256": "d6cd3d5b90f1367b15e7156f839d25331f5467ddf1ea3d91ca91eb87f3e77e56"
+          "raw_sdf_sha256": "e338b2c7146828d55fc2f79ff0ee38292ca46011d53ce4fa03e48e5cbb38eb83"
         },
         "async_fifo": {
           "annotated_sdf_sha256": "dee0a1998491b3114212739fad52d4de10984c4f5be6abe9b6ae826cd168e7d3",
@@ -470,18 +470,18 @@
       },
       "sdf": {
         "apb_master": {
-          "annotated_sdf_sha256": "2223e3fd58bcee7216534b3b2fb72bb3b5a493d7b011ac152bd76c37106a2666",
+          "annotated_sdf_sha256": "40880d67bb096479b6442f80a655496fa0bf11d6b1e536fa8f98a6f82a30cc60",
           "cell_iopaths": 982,
           "omitted_interconnect_arcs": 1088,
           "omitted_timingcheck_blocks": 108,
-          "raw_sdf_sha256": "43e66b9f58b9b8269cd931146a203a9155350d8886f39e395a15f19b42354b49"
+          "raw_sdf_sha256": "8c58eb029617806ca73f045a5e0955760f7f21a7501abf5ebdc78b793481f9a3"
         },
         "apb_onehot": {
-          "annotated_sdf_sha256": "ec71eeece552ff088665a3b598f18227c7496c94dc1aa2e8ead06247e9fff387",
-          "cell_iopaths": 998,
-          "omitted_interconnect_arcs": 1104,
+          "annotated_sdf_sha256": "4f8b92b048d746a49092c3077a7cb655be6fdb1da9a4a8c75e14b15e96f3c8c5",
+          "cell_iopaths": 997,
+          "omitted_interconnect_arcs": 1103,
           "omitted_timingcheck_blocks": 109,
-          "raw_sdf_sha256": "74e2fc0c84fec4bcc6fb8fb5dce5d4ca0a3017575dadfec23d331c80a073aac5"
+          "raw_sdf_sha256": "b013bcfb5240fd0bac8329fff0b884d6a859cbacb334e5510410c0486c30ad04"
         },
         "async_fifo": {
           "annotated_sdf_sha256": "10f18a190627ebe5ed52e78c42fd1679eff1efc5208eae09f1136df55364d049",
@@ -922,18 +922,18 @@
       },
       "sdf": {
         "apb_master": {
-          "annotated_sdf_sha256": "0cd9967c7da3f544625ca01eff8eba7505acec0f5e64d65b6ee0a578e6f80da1",
+          "annotated_sdf_sha256": "2b2cc0bf6ba5b966f1cdf16fd32d5e1b35ab22b8915d16c663d2128906ebb271",
           "cell_iopaths": 982,
           "omitted_interconnect_arcs": 1088,
           "omitted_timingcheck_blocks": 108,
-          "raw_sdf_sha256": "78f798993aa2357aad780707fc92d85741a3987d5de46a950de836ef7d56a4f5"
+          "raw_sdf_sha256": "47edd4c53a73937aff26165b19653fa4fd25d687cc6820859a1897189b782708"
         },
         "apb_onehot": {
-          "annotated_sdf_sha256": "c3de204e697473a7e22fe19ed4321c7aca8c98818ee8dfb874f1e7e252fa669b",
-          "cell_iopaths": 998,
-          "omitted_interconnect_arcs": 1104,
+          "annotated_sdf_sha256": "3e674ec453b3c8360c74a1fb6e1746ece84f57ef2d772f808e687cd7a2e230b3",
+          "cell_iopaths": 997,
+          "omitted_interconnect_arcs": 1103,
           "omitted_timingcheck_blocks": 109,
-          "raw_sdf_sha256": "ef029489ad89c1d0e2dca7493fa7a50fa3d8c119d0c141606b44c4a3340440f4"
+          "raw_sdf_sha256": "3c56e5e0679c9fde8ecb9a077320e59e9eb16e50c8bc5a31aed8863137b9a608"
         },
         "async_fifo": {
           "annotated_sdf_sha256": "dbcc43de1f66ab78d124494bfcc58eecb056145d3c5f5ec4f48e2aa9eda5e117",
@@ -1358,8 +1358,8 @@
     }
   },
   "i2c_mapping": {
-    "netlist_sha256": "d7b6efeb86e0e275166ae4e37e2c91f8735ff7527f6e13339db82c63c18dd02a",
-    "rust_rtl_sha256": "cb78de4bc314585b7277edd069a11ade2d7f8acea7e5d19de4ff987b5709c6ed",
+    "netlist_sha256": "de6c6375151d2795a3da97858b20b6d70d77f8d4dc63a76ddefcf8d607f8c8d7",
+    "rust_rtl_sha256": "eb23643e8005491432c29fe783ee3aa51f5b910bfdbb5af901a1ff4d1ce838b6",
     "scope": "Zero-delay functional test using the tri-state cell, a simulated pull-up and slave.",
     "score": {
       "ack_observations": 6,
@@ -1399,26 +1399,25 @@
         "OR2_X1"
       ],
       "cells": 438,
-      "netlist_sha256": "ec0e22ead2dc5b59e1d21a26fd4ff97de6fd2a5a69ed80dbcd20a89aad55d7f8",
-      "rust_rtl_sha256": "feb7b07b6884e5c1db6afc6c50969e55945e467edc318b042cdfe51286593b83",
+      "netlist_sha256": "b01fb851b90c11547212c1299842726041368900785df385689c1e4613555a48",
+      "rust_rtl_sha256": "944ff8f998cde147f01fdc42b5ac8116aa4ac55bb44cd6c6510d9d608f38f180",
       "synchronizer_stages_checked": 3
     },
     "apb_onehot": {
       "cell_types": [
         "AND2_X1",
+        "AND3_X1",
         "DFF_X1",
         "INV_X1",
         "NAND2_X1",
-        "NAND4_X1",
         "NOR2_X1",
         "NOR3_X1",
-        "OR2_X1",
-        "OR3_X1",
-        "OR4_X1"
+        "NOR4_X1",
+        "OR2_X1"
       ],
-      "cells": 444,
-      "netlist_sha256": "e8ae1a884cd89904c016c9af1fd26b87999b1bed2747c740f0de5cc17aedd05c",
-      "rust_rtl_sha256": "6cb53f1005e5a8852a0693c3843df5fa5f0ae129c9861777db371ba68eb09f58",
+      "cells": 443,
+      "netlist_sha256": "616af26a41e91538f451d7552d6120a4a6c69eb8f4292c498c3563631af63900",
+      "rust_rtl_sha256": "60a595e7fa4ddfb998275c4bc5ec8ae5156378e1170c0d7fe6659d372eda5c1a",
       "synchronizer_stages_checked": 3
     },
     "async_fifo": {
@@ -1457,7 +1456,7 @@
       ],
       "cells": 224,
       "netlist_sha256": "24247cc9b96582dd4f5d4523be09cefbfa2281adb2b2924f5d6dd28e34ef6a76",
-      "rust_rtl_sha256": "bbe184036d5568fd7e86098aa0efb59b2b4c4f9941d35128b99928a39876be5e",
+      "rust_rtl_sha256": "a83e144801b6f39953fc0bd843753c6b3944144d320a20700be35a254e884c6f",
       "synchronizer_stages_checked": 3
     },
     "onehot": {
@@ -1478,7 +1477,7 @@
       ],
       "cells": 131,
       "netlist_sha256": "70d67edbf6ecdfe3c8f8fd82d5d114109e8575bcf058acc284c44bee5bfe9397",
-      "rust_rtl_sha256": "36e3e36b7a57ceb8f6f4b0b50b9fe5f7ac6507157b2d90eb4c48731488acb61e",
+      "rust_rtl_sha256": "9f694ae6bbd863dba33592cc6ca6c03d37f20890b18d2ca0d556dc22d66e2519",
       "synchronizer_stages_checked": 3
     },
     "pipeline": {
@@ -1517,10 +1516,10 @@
       "clock_ports": 1,
       "data_endpoint_paths_checked": 0,
       "fifo_test_multicycle": null,
-      "filled_sdc_sha256": "66fdcd77d9edb49f1ed9d0c88b2ae7489361a924d74709d3b10a1f34ca118139",
+      "filled_sdc_sha256": "bed37f8459567965056189db6eaaf8465d59e0f1ac1eba6f8f94bc408215b923",
       "pins": {
         "CV_SYNC_1_FIRST_D": [
-          "_772_/D"
+          "_770_/D"
         ]
       }
     },
@@ -1662,16 +1661,16 @@
       "clock_ports": 1,
       "data_endpoint_paths_checked": 0,
       "fifo_test_multicycle": null,
-      "filled_sdc_sha256": "fc822407d4f564834ea8d3b2a2f49f7dcf22287b622dd5b853f07831116241cc",
+      "filled_sdc_sha256": "29dbe3596910529c9bf7f71ecb0b147905b578e7c5b931cc3a7cda7f33fbca70",
       "pins": {
         "CV_SYNC_1_FIRST_D": [
-          "_612_/D"
+          "_579_/D"
         ],
         "CV_SYNC_2_FIRST_D": [
-          "_609_/D"
+          "_576_/D"
         ],
         "CV_SYNC_3_FIRST_D": [
-          "_606_/D"
+          "_573_/D"
         ]
       }
     },

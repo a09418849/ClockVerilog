@@ -355,6 +355,7 @@
 "symbols":[{"module":"child","name":"a","width":16,"domain":"@(posedge clk)","role":"Wire"},{"module":"child","name":"b","width":16,"domain":"@(posedge clk)","role":"Wire"},{"module":"child","name":"clk","width":1,"domain":"","role":"Clock"},{"module":"child","name":"result","width":16,"domain":"@(posedge clk)","role":"Reg"},{"module":"instance_example","name":"clka","width":1,"domain":"","role":"Clock"},{"module":"instance_example","name":"clkb","width":1,"domain":"","role":"Clock"},{"module":"instance_example","name":"data","width":16,"domain":"@(posedge clkb)","role":"Wire"},{"module":"instance_example","name":"flag","width":1,"domain":"@(posedge clka)","role":"Wire"},{"module":"instance_example","name":"result","width":16,"domain":"@(posedge clkb)","role":"Wire"}],
 "events":[],
 "clock_gates":[],
+"reset_connections":[],
 "externals":[]
 }
 }

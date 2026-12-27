@@ -12,8 +12,7 @@ module onehot_controller(
     output result.q;
 );
     reg [7:0] result @(posedge clk);
-    fsm ctrl @(posedge clk);
-    ctrl begin
+    fsm ctrl @(posedge clk) begin
         wire ready = (ctrl.cur == IDLE) && !rst.sync(3);
         wire busy = (ctrl.cur == WAITING) && !rst.sync(3);
         wire valid = (ctrl.cur == REPORT) && !rst.sync(3);
@@ -39,5 +38,5 @@ module onehot_controller(
             -> IDLE;
         end
         default : IDLE;
-    end
+    endfsm
 endmodule

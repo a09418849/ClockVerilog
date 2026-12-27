@@ -37,28 +37,116 @@ module counter(
 endmodule
 ```
 
-Write a register through `.d` and read it through `.q`. The compiler infers domains for combinational signals. Use a synchronizer at the point where a single-bit level crosses domains, as in `a.d = local_enable & remote.q.sync(3);`. A pure synchronization alias triggers `SYNC_ALIAS`. Multi-bit transfers require a protocol. A guarded `if_cdc` records a crossing for review.
+Write a register through `.d` and read it through `.q`. The compiler infers domains for combinational signals. Use a synchronizer at the point where a single-bit level crosses domains, as in `a.d = data + remote.q.sync(3);`. A pure synchronization alias triggers `SYNC_ALIAS`. Multi-bit transfers require a protocol. A guarded `if_cdc` records a crossing for review.
 
 ## Explicit state encoding
 
 ```verilog
-fsm state @(posedge clk);
-state begin
-    statrst rst.sync(3) -> IDLE;
-    case IDLE ('b001) begin
-        if (start) -> RUN;
-    end
-    case RUN ('b010) begin
-        if (trigger.cnt(5)) -> DONE;
-    end
-    case DONE ('b100) begin
-        if (ack) -> IDLE;
-    end
-    default : IDLE;
-end
+module onehot_controller(
+    inclk clk;
+    inrst rst;
+    input start @(posedge clk);
+    input finish @(posedge clk);
+    input cancel @(posedge clk);
+    input consume @(posedge clk);
+    input [7:0] data @(posedge clk);
+    output ready;
+    output busy;
+    output valid;
+    output result.q;
+);
+    reg [7:0] result @(posedge clk);
+    fsm ctrl @(posedge clk) begin
+        wire ready = (ctrl.cur == IDLE) && !rst.sync(3);
+        wire busy = (ctrl.cur == WAITING) && !rst.sync(3);
+        wire valid = (ctrl.cur == REPORT) && !rst.sync(3);
+
+        statrst rst.sync(3) -> IDLE begin
+            result.d = 8'd0;
+        end
+        case IDLE ('b0001) begin
+            if (start) -> WAITING begin
+                result.d = data;
+            end
+        end
+        case WAITING ('b0010) begin
+            if (cancel) -> DRAIN;
+            else if (finish) -> REPORT begin
+                result.d = result.q + data;
+            end
+        end
+        case REPORT ('b0100) begin
+            if (consume) -> DRAIN;
+        end
+        case DRAIN ('b1000) begin
+            -> IDLE;
+        end
+        default : IDLE;
+    endfsm
+endmodule
 ```
 
 The state machine uses the specified codes. The default transition returns to `IDLE`. [Complete one-hot example](examples/onehot.cv)
+
+<a id="v020"></a>
+
+## Migrating to 0.2.0
+
+- Combine the former FSM declaration and body. Put `begin` directly after the event and close with `endfsm`. Define dependencies first. Labels are private to the FSM. Targets with the same event share one `case`, and a transition and its data actions share the same branch guard.
+- Write `{4}` after an array name for four words indexed from 0 through 3. Only one dimension is supported. The depth must be a power of two from 2 to 1024. Assigning an eight-bit constant to `rf.d[:][7:0]` updates every word. Reads select one address.
+- Keep `?:` to one level. Express priority with clocked branches or decode mutually exclusive controls. Extend data with concatenation and replication. Reduction operands follow the usual clock-domain rules.
+- `rst.sync` needs clock edges. The example uses `!rst_n.force` for a direct active-low reset. Each target produces a `W_RESET_FORCE` warning. With the clock stopped, only `mode` resets immediately because its event includes the reset edge. Both `sampled` and `rf` wait for a rising clock edge. Check reset release timing.
+
+For a 32-word, 32-bit bank, see [bank32.cv](tutorial/bank32.cv) and its [generated RTL](tutorial/bank32.v).
+
+[Source](tutorial/controls.cv) · [Verilog](tutorial/controls.v) · [JSON](tutorial/controls.json) · [SDC](tutorial/controls.sdc) · [Testbench](tests/tb_controls.v)
+
+```verilog
+module controls(
+    inclk clk;
+    inrst rst_n;
+    input we @(posedge clk);
+    input [1:0] addr @(posedge clk);
+    input [7:0] data @(posedge clk);
+    output value;
+    output flags;
+    output extended;
+    output active;
+    output sampled.q;
+);
+    reg [7:0] rf {4} @(posedge clk);
+    reg sampled @(posedge clk);
+    if (!rst_n.force) begin
+        rf.d[:][7:0] = 8'd0;
+        sampled.d = 1'b0;
+    end else begin
+        if (we) rf.d[addr][7:0] = data;
+        sampled.d = 1'b1;
+    end
+
+    wire [7:0] value = rf.q[addr][7:0];
+    wire [5:0] flags = {|value, &value, ^value, ~|value, ~&value, ~^value};
+    wire [15:0] extended = {{8{value[7]}}, value};
+
+    fsm mode @(posedge clk or negedge rst_n) begin
+        wire active = mode.cur == RUN;
+        statrst !rst_n.force -> IDLE;
+        case IDLE ('b0) begin
+            if (we) -> RUN;
+        end
+        case RUN ('b1) begin
+            if (!we) -> IDLE;
+        end
+        default : IDLE;
+    endfsm
+endmodule
+```
+
+```sh
+./target/release/clockverilog tutorial/controls.cv -o build/controls.v \
+  --json build/controls.json --sdc build/controls.sdc
+python3 scripts/verify_controls.py
+```
 
 ## Command line
 

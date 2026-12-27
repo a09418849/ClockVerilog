@@ -26,7 +26,6 @@ module i2c_master(
     localparam [1:0] PH_TX   = 2'd1;
     localparam [1:0] PH_RX   = 2'd2;
 
-    fsm state_i2c @(posedge clk);
     reg [DIV_WIDTH-1:0] div @(posedge clk);
     reg done @(posedge clk);
     reg scl_low @(posedge clk);
@@ -44,9 +43,9 @@ module i2c_master(
     sda.o = sda_low.q ? 1'b0 : 1'bz;
 
     wire tick = div.q == DIV_LAST;
-    div.d = rst.sync(3) ? DIV_ZERO : (tick ? DIV_ZERO : div.q + DIV_ONE);
+    div.d = (rst.sync(3) || tick) ? DIV_ZERO : div.q + DIV_ONE;
 
-    state_i2c begin
+    fsm state_i2c @(posedge clk) begin
         wire req_ready = (state_i2c.cur == IDLE) && !rst.sync(3);
         wire accept = req_valid && req_ready;
         wire busy = state_i2c.cur != IDLE;
@@ -174,5 +173,5 @@ module i2c_master(
                 error.d = 1'b1;
             end
         end
-    end
+    endfsm
 endmodule

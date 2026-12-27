@@ -1219,7 +1219,7 @@
       }
     }
   },
-  "parity_report_sha256": "2698aa9184deff6bd90c0603ed94c5ad22c146de95b25ee7860688a00de32500",
+  "parity_report_sha256": "81accfa27d33d79a18365cc81ea254e5ef13e1d51518add2f301387a6055503d",
   "passed": true,
   "pulse_before_synchronized_reset": {
     "direct_yosys": [

@@ -82,10 +82,10 @@ fn fsm_encoding_privacy_and_default() {
     assert!(o.verilog.contains("4'b0001"));
     assert!(o.verilog.contains("fsm_encoding = \"none\""));
     let p="module m(inclk c; input en @(posedge c); output x;);
-    fsm s @(posedge c); s begin
+    fsm s @(posedge c) begin
     case A ('b0) begin if(en) -> B; end
     case B ('b1) begin -> A; end
-    default : A; end wire x = s.cur == A; endmodule";
+    default : A; endfsm wire x = s.cur == A; endmodule";
     bad(p,"FSM_SCOPE");
     bad(&p.replace("default : A;", ""),"FSM_DEFAULT");
     bad(&p.replace("case B ('b1)", "case B ('b0)"),"STATE_DUP");

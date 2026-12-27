@@ -7,7 +7,7 @@
   },
   "implementations": {
     "rust": {
-      "version": "ClockVerilog 0.1.0",
+      "version": "ClockVerilog 0.2.0",
       "passed_checks": 21,
       "checks": {
         "formal-clock-compile": {

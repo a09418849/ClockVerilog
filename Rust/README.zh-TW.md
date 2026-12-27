@@ -37,28 +37,116 @@ module counter(
 endmodule
 ```
 
-透過 `.d` 指定暫存器下一個值，透過 `.q` 讀取目前的值。編譯器會推導組合訊號的時脈域。單一位元的準位訊號跨域時，在使用位置寫出同步鏈，例如 `a.d = local_enable & remote.q.sync(3);`。單純替同步結果設定別名會觸發 `SYNC_ALIAS`。多位元跨域需搭配傳輸協定，`if_cdc` 可記錄受條件控制的跨域傳輸供審查。
+透過 `.d` 指定暫存器下一個值，透過 `.q` 讀取目前的值。編譯器會推導組合訊號的時脈域。單一位元的準位訊號跨域時，在使用位置寫出同步鏈，例如 `a.d = data + remote.q.sync(3);`。單純替同步結果設定別名會觸發 `SYNC_ALIAS`。多位元跨域需搭配傳輸協定，`if_cdc` 可記錄受條件控制的跨域傳輸供審查。
 
 ## 明確指定狀態編碼
 
 ```verilog
-fsm state @(posedge clk);
-state begin
-    statrst rst.sync(3) -> IDLE;
-    case IDLE ('b001) begin
-        if (start) -> RUN;
-    end
-    case RUN ('b010) begin
-        if (trigger.cnt(5)) -> DONE;
-    end
-    case DONE ('b100) begin
-        if (ack) -> IDLE;
-    end
-    default : IDLE;
-end
+module onehot_controller(
+    inclk clk;
+    inrst rst;
+    input start @(posedge clk);
+    input finish @(posedge clk);
+    input cancel @(posedge clk);
+    input consume @(posedge clk);
+    input [7:0] data @(posedge clk);
+    output ready;
+    output busy;
+    output valid;
+    output result.q;
+);
+    reg [7:0] result @(posedge clk);
+    fsm ctrl @(posedge clk) begin
+        wire ready = (ctrl.cur == IDLE) && !rst.sync(3);
+        wire busy = (ctrl.cur == WAITING) && !rst.sync(3);
+        wire valid = (ctrl.cur == REPORT) && !rst.sync(3);
+
+        statrst rst.sync(3) -> IDLE begin
+            result.d = 8'd0;
+        end
+        case IDLE ('b0001) begin
+            if (start) -> WAITING begin
+                result.d = data;
+            end
+        end
+        case WAITING ('b0010) begin
+            if (cancel) -> DRAIN;
+            else if (finish) -> REPORT begin
+                result.d = result.q + data;
+            end
+        end
+        case REPORT ('b0100) begin
+            if (consume) -> DRAIN;
+        end
+        case DRAIN ('b1000) begin
+            -> IDLE;
+        end
+        default : IDLE;
+    endfsm
+endmodule
 ```
 
 狀態機使用程式指定的編碼，預設轉移會回到 `IDLE`。[完整獨熱編碼範例](examples/onehot.cv)
+
+<a id="v020"></a>
+
+## 0.2.0 遷移與新語法
+
+- 將原本分開的 FSM 宣告與內容合併。時脈事件後直接接 `begin`，最後寫 `endfsm`。使用到的訊號要先定義。狀態名稱只在所屬 FSM 內可見。相同事件的狀態轉移和資料更新共用一個 `case`，同一分支的條件只判斷一次。
+- 陣列名稱後用 `{4}` 表示四個字，索引從 0 到 3。只支援一維，深度為 2 至 1024 的二次冪。`rf.d[:][7:0]` 可把相同的 8 位元常數寫進所有字。讀取時要指定單一位址。
+- 單層 `?:` 可保留。巢狀選擇請改用有明確優先順序的時序分支，或先解出互斥的控制訊號。資料延伸使用串接與重複，歸約運算的輸入仍須遵守時脈域規則。
+- `rst.sync` 需要時脈取樣。下例的 `!rst_n.force` 直接使用低有效重置，編譯器會逐一發出 `W_RESET_FORCE`。停鐘時只有宣告了重置邊緣的 `mode` 立即重置，`sampled` 和 `rf` 等待下一個時脈上升緣。使用前應確認重置解除時序。
+
+32 × 32 位元陣列的完整寫法見 [bank32.cv](tutorial/bank32.cv) 與[編譯結果](tutorial/bank32.v)。
+
+[原始碼](tutorial/controls.cv) · [Verilog](tutorial/controls.v) · [JSON](tutorial/controls.json) · [SDC](tutorial/controls.sdc) · [測試平台](tests/tb_controls.v)
+
+```verilog
+module controls(
+    inclk clk;
+    inrst rst_n;
+    input we @(posedge clk);
+    input [1:0] addr @(posedge clk);
+    input [7:0] data @(posedge clk);
+    output value;
+    output flags;
+    output extended;
+    output active;
+    output sampled.q;
+);
+    reg [7:0] rf {4} @(posedge clk);
+    reg sampled @(posedge clk);
+    if (!rst_n.force) begin
+        rf.d[:][7:0] = 8'd0;
+        sampled.d = 1'b0;
+    end else begin
+        if (we) rf.d[addr][7:0] = data;
+        sampled.d = 1'b1;
+    end
+
+    wire [7:0] value = rf.q[addr][7:0];
+    wire [5:0] flags = {|value, &value, ^value, ~|value, ~&value, ~^value};
+    wire [15:0] extended = {{8{value[7]}}, value};
+
+    fsm mode @(posedge clk or negedge rst_n) begin
+        wire active = mode.cur == RUN;
+        statrst !rst_n.force -> IDLE;
+        case IDLE ('b0) begin
+            if (we) -> RUN;
+        end
+        case RUN ('b1) begin
+            if (!we) -> IDLE;
+        end
+        default : IDLE;
+    endfsm
+endmodule
+```
+
+```sh
+./target/release/clockverilog tutorial/controls.cv -o build/controls.v \
+  --json build/controls.json --sdc build/controls.sdc
+python3 scripts/verify_controls.py
+```
 
 ## 命令列選項
 

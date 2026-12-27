@@ -303,6 +303,7 @@
 "symbols":[{"module":"counter","name":"clk","width":1,"domain":"","role":"Clock"},{"module":"counter","name":"count","width":8,"domain":"@(posedge clk)","role":"Reg"},{"module":"counter","name":"enable","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"counter","name":"rst","width":1,"domain":"asynchronous(rst)","role":"Reset"}],
 "events":[],
 "clock_gates":[],
+"reset_connections":[],
 "externals":[]
 }
 }

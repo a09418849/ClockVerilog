@@ -2,13 +2,13 @@
 
 [English](verilog-ip.md) · **繁體中文**
 
-Rust 編譯器從 ClockVerilog 的 module 定義及 `extern module` 宣告取得介面。宣告可以放在上層 `.cv` 內，或和上層一起傳入另一份 `.cv`。普通 Verilog 的 `.v` 實作由 Icarus、Yosys 等工具讀取。[Rust module 解析](../Rust/src/parser.rs#L120)
+Rust 編譯器從 ClockVerilog 的 module 定義及 `extern module` 宣告取得介面。宣告可以放在上層 `.cv` 內，或和上層一起傳入另一份 `.cv`。普通 Verilog 的 `.v` 實作由 Icarus、Yosys 等工具讀取。[Rust module 解析](../Rust/src/parser.rs#L807)
 
 ## 編譯器行為
 
-1. 解析階層依賴，找到 instance 呼叫的 module。缺少對應的 ClockVerilog 定義或 `extern module` 時，編譯器會回報 `INSTANCE_MODULE`。[Rust](../Rust/src/compiler.rs#L119)
-2. 依宣告檢查具名腳位是否齊全，以及方向、位寬和時脈域。實例中的 `.ip_clk(clk)` 會把介面的 `@(posedge ip_clk)` 映射成上層的 `@(posedge clk)`。資料輸出用 `.result(wire [7:0] ip_result)` 接收。若介面省略輸出時脈域，則可在實例用 `.result(wire [7:0] ip_result @(posedge clk))` 指定。[Rust](../Rust/src/compiler.rs#L828)
-3. 生成 Verilog 保留具名 instance。`extern` 只登記介面，實作由模擬或合成階段連結。Verilog 實作的真實接腳與時脈行為必須由下游工具和測試查驗。[Rust](../Rust/src/compiler.rs#L1015)
+1. 解析階層依賴，找到 instance 呼叫的 module。缺少對應的 ClockVerilog 定義或 `extern module` 時，編譯器會回報 `INSTANCE_MODULE`。[Rust](../Rust/src/compiler.rs#L229)
+2. 依宣告檢查具名腳位是否齊全，以及方向、位寬和時脈域。實例中的 `.ip_clk(clk)` 會把介面的 `@(posedge ip_clk)` 映射成上層的 `@(posedge clk)`。資料輸出用 `.result(wire [7:0] ip_result)` 接收。若介面省略輸出時脈域，則可在實例用 `.result(wire [7:0] ip_result @(posedge clk))` 指定。[Rust](../Rust/src/compiler.rs#L3073)
+3. 生成 Verilog 保留具名 instance。`extern` 只登記介面，實作由模擬或合成階段連結。Verilog 實作的真實接腳與時脈行為必須由下游工具和測試查驗。[Rust](../Rust/src/compiler.rs#L3382)
 
 時脈和重置輸出可在宣告中使用 `outclk` 和 `outrst`，再透過 `setclk` 和 `wirerst` 接收。[Rust 範例](../Rust/examples/external_ip.cv)
 

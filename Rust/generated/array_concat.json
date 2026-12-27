@@ -882,6 +882,7 @@
 "symbols":[{"module":"array_concat","name":"address","width":2,"domain":"@(posedge clk)","role":"Wire"},{"module":"array_concat","name":"buffer","width":16,"domain":"@(posedge clk)","role":"Reg"},{"module":"array_concat","name":"clk","width":1,"domain":"","role":"Clock"},{"module":"array_concat","name":"data","width":8,"domain":"@(posedge clk)","role":"Wire"},{"module":"array_concat","name":"en","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"array_concat","name":"result","width":16,"domain":"@(posedge clk)","role":"Reg"}],
 "events":[],
 "clock_gates":[],
+"reset_connections":[],
 "externals":[]
 }
 }

@@ -15,17 +15,17 @@ module pulse_test(
     input wire src_bare,
     output reg out_bare
 );
-    localparam RUN_rise = 1'b0;
+    localparam __cv_state_10_state_rise_RUN_rise = 1'b0;
     (* fsm_encoding = "none" *) reg state_rise_cur;
-    localparam RUN_fall = 1'b0;
+    localparam __cv_state_10_state_fall_RUN_fall = 1'b0;
     (* fsm_encoding = "none" *) reg state_fall_cur;
-    localparam RUN_repeat = 1'b0;
+    localparam __cv_state_12_state_repeat_RUN_repeat = 1'b0;
     (* fsm_encoding = "none" *) reg state_repeat_cur;
-    localparam RUN_once = 1'b0;
+    localparam __cv_state_10_state_once_RUN_once = 1'b0;
     (* fsm_encoding = "none" *) reg state_once_cur;
-    localparam RUN_fast = 1'b0;
+    localparam __cv_state_10_state_fast_RUN_fast = 1'b0;
     (* fsm_encoding = "none" *) reg state_fast_cur;
-    localparam RUN_bare = 1'b0;
+    localparam __cv_state_10_state_bare_RUN_bare = 1'b0;
     (* fsm_encoding = "none" *) reg state_bare_cur;
     (* ASYNC_REG = "TRUE" *) reg rst_sync_1;
     (* ASYNC_REG = "TRUE" *) reg rst_sync_2;
@@ -94,210 +94,126 @@ module pulse_test(
     assign src_rise_rise_pulse_3 = !(rst_sync_3) && ((src_rise_rise_pulse_3_remaining != 2'd0) || src_rise_rise_pulse_3_fire);
     always @(posedge clk) begin
         if (rst_sync_3) begin
-            state_rise_cur <= RUN_rise;
-        end else begin
-            case (state_rise_cur)
-                RUN_rise: begin
-                    if (src_rise_rise_pulse_3) begin
-                        state_rise_cur <= RUN_rise;
-                    end else begin
-                        state_rise_cur <= RUN_rise;
-                    end
-                end
-                default: begin
-                    state_rise_cur <= RUN_rise;
-                end
-            endcase
-        end
-    end
-    always @(posedge clk) begin
-        if (rst_sync_3) begin
+            state_rise_cur <= __cv_state_10_state_rise_RUN_rise;
             out_rise <= 1'b0;
         end else begin
             case (state_rise_cur)
-                RUN_rise: begin
+                __cv_state_10_state_rise_RUN_rise: begin
                     if (src_rise_rise_pulse_3) begin
+                        state_rise_cur <= __cv_state_10_state_rise_RUN_rise;
                         out_rise <= 1'b1;
                     end else begin
+                        state_rise_cur <= __cv_state_10_state_rise_RUN_rise;
                         out_rise <= 1'b0;
                     end
                 end
                 default: begin
+                    state_rise_cur <= __cv_state_10_state_rise_RUN_rise;
                 end
             endcase
         end
     end
     always @(posedge clk) begin
         if (rst_sync_3) begin
-            state_fall_cur <= RUN_fall;
-        end else begin
-            case (state_fall_cur)
-                RUN_fall: begin
-                    if (src_fall_fall_pulse_3) begin
-                        state_fall_cur <= RUN_fall;
-                    end else begin
-                        state_fall_cur <= RUN_fall;
-                    end
-                end
-                default: begin
-                    state_fall_cur <= RUN_fall;
-                end
-            endcase
-        end
-    end
-    always @(posedge clk) begin
-        if (rst_sync_3) begin
+            state_fall_cur <= __cv_state_10_state_fall_RUN_fall;
             out_fall <= 1'b0;
         end else begin
             case (state_fall_cur)
-                RUN_fall: begin
+                __cv_state_10_state_fall_RUN_fall: begin
                     if (src_fall_fall_pulse_3) begin
+                        state_fall_cur <= __cv_state_10_state_fall_RUN_fall;
                         out_fall <= 1'b1;
                     end else begin
+                        state_fall_cur <= __cv_state_10_state_fall_RUN_fall;
                         out_fall <= 1'b0;
                     end
                 end
                 default: begin
+                    state_fall_cur <= __cv_state_10_state_fall_RUN_fall;
                 end
             endcase
         end
     end
     always @(posedge clk) begin
         if (rst_sync_3) begin
-            state_repeat_cur <= RUN_repeat;
-        end else begin
-            case (state_repeat_cur)
-                RUN_repeat: begin
-                    if (src_repeat_cnt_3_pulse_3) begin
-                        state_repeat_cur <= RUN_repeat;
-                    end else begin
-                        state_repeat_cur <= RUN_repeat;
-                    end
-                end
-                default: begin
-                    state_repeat_cur <= RUN_repeat;
-                end
-            endcase
-        end
-    end
-    always @(posedge clk) begin
-        if (rst_sync_3) begin
+            state_repeat_cur <= __cv_state_12_state_repeat_RUN_repeat;
             out_repeat <= 1'b0;
         end else begin
             case (state_repeat_cur)
-                RUN_repeat: begin
+                __cv_state_12_state_repeat_RUN_repeat: begin
                     if (src_repeat_cnt_3_pulse_3) begin
+                        state_repeat_cur <= __cv_state_12_state_repeat_RUN_repeat;
                         out_repeat <= 1'b1;
                     end else begin
+                        state_repeat_cur <= __cv_state_12_state_repeat_RUN_repeat;
                         out_repeat <= 1'b0;
                     end
                 end
                 default: begin
+                    state_repeat_cur <= __cv_state_12_state_repeat_RUN_repeat;
                 end
             endcase
         end
     end
     always @(posedge clk) begin
         if (rst_sync_3) begin
-            state_once_cur <= RUN_once;
-        end else begin
-            case (state_once_cur)
-                RUN_once: begin
-                    if (src_once_cnt_rst_3_pulse_3) begin
-                        state_once_cur <= RUN_once;
-                    end else begin
-                        state_once_cur <= RUN_once;
-                    end
-                end
-                default: begin
-                    state_once_cur <= RUN_once;
-                end
-            endcase
-        end
-    end
-    always @(posedge clk) begin
-        if (rst_sync_3) begin
+            state_once_cur <= __cv_state_10_state_once_RUN_once;
             out_once <= 1'b0;
         end else begin
             case (state_once_cur)
-                RUN_once: begin
+                __cv_state_10_state_once_RUN_once: begin
                     if (src_once_cnt_rst_3_pulse_3) begin
+                        state_once_cur <= __cv_state_10_state_once_RUN_once;
                         out_once <= 1'b1;
                     end else begin
+                        state_once_cur <= __cv_state_10_state_once_RUN_once;
                         out_once <= 1'b0;
                     end
                 end
                 default: begin
+                    state_once_cur <= __cv_state_10_state_once_RUN_once;
                 end
             endcase
         end
     end
     always @(posedge clk) begin
         if (rst_sync_3) begin
-            state_fast_cur <= RUN_fast;
-        end else begin
-            case (state_fast_cur)
-                RUN_fast: begin
-                    if (src_fast_cnt_1_pulse_3) begin
-                        state_fast_cur <= RUN_fast;
-                    end else begin
-                        state_fast_cur <= RUN_fast;
-                    end
-                end
-                default: begin
-                    state_fast_cur <= RUN_fast;
-                end
-            endcase
-        end
-    end
-    always @(posedge clk) begin
-        if (rst_sync_3) begin
+            state_fast_cur <= __cv_state_10_state_fast_RUN_fast;
             out_fast <= 1'b0;
         end else begin
             case (state_fast_cur)
-                RUN_fast: begin
+                __cv_state_10_state_fast_RUN_fast: begin
                     if (src_fast_cnt_1_pulse_3) begin
+                        state_fast_cur <= __cv_state_10_state_fast_RUN_fast;
                         out_fast <= 1'b1;
                     end else begin
+                        state_fast_cur <= __cv_state_10_state_fast_RUN_fast;
                         out_fast <= 1'b0;
                     end
                 end
                 default: begin
+                    state_fast_cur <= __cv_state_10_state_fast_RUN_fast;
                 end
             endcase
         end
     end
     always @(posedge clk) begin
         if (rst_sync_3) begin
-            state_bare_cur <= RUN_bare;
-        end else begin
-            case (state_bare_cur)
-                RUN_bare: begin
-                    if (src_bare_cnt_5_pulse_1) begin
-                        state_bare_cur <= RUN_bare;
-                    end else begin
-                        state_bare_cur <= RUN_bare;
-                    end
-                end
-                default: begin
-                    state_bare_cur <= RUN_bare;
-                end
-            endcase
-        end
-    end
-    always @(posedge clk) begin
-        if (rst_sync_3) begin
+            state_bare_cur <= __cv_state_10_state_bare_RUN_bare;
             out_bare <= 1'b0;
         end else begin
             case (state_bare_cur)
-                RUN_bare: begin
+                __cv_state_10_state_bare_RUN_bare: begin
                     if (src_bare_cnt_5_pulse_1) begin
+                        state_bare_cur <= __cv_state_10_state_bare_RUN_bare;
                         out_bare <= 1'b1;
                     end else begin
+                        state_bare_cur <= __cv_state_10_state_bare_RUN_bare;
                         out_bare <= 1'b0;
                     end
                 end
                 default: begin
+                    state_bare_cur <= __cv_state_10_state_bare_RUN_bare;
                 end
             endcase
         end

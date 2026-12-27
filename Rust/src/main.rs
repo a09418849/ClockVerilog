@@ -2,7 +2,7 @@ mod yosys;
 use clockverilog::{compile, metadata, Options};
 use std::{env, fs, path::PathBuf, process::ExitCode};
 fn usage() {
-    eprintln!("ClockVerilog 0.1.0\nUsage: clockverilog <file.cv>... [-o out.v] [--check] [--sync-min N]\n       [--emit verilog|sdc|manifest|json] [--sdc template.sdc] [--json design.json | --manifest types.json] [--top name]");
+    eprintln!("ClockVerilog 0.2.0\nUsage: clockverilog <file.cv>... [-o out.v] [--check] [--sync-min N]\n       [--emit verilog|sdc|manifest|json] [--sdc template.sdc] [--json design.json | --manifest types.json] [--top name]");
 }
 fn run() -> std::result::Result<(), String> {
     let mut args = env::args().skip(1);
@@ -79,6 +79,17 @@ fn run() -> std::result::Result<(), String> {
     let compiled = compile(&source, &opts).map_err(|mut e| {
         for (p, start, end, text) in &map {
             if e.span.start >= *start && e.span.start <= *end {
+                e.related = e.related.take().and_then(|(sp, msg)| {
+                    (sp.start >= *start && sp.end <= *end).then(|| {
+                        (
+                            clockverilog::ast::Span {
+                                start: sp.start - start,
+                                end: sp.end - start,
+                            },
+                            msg,
+                        )
+                    })
+                });
                 e.span.start -= *start;
                 e.span.end = e.span.end.saturating_sub(*start);
                 return e.render(&p.display().to_string(), text);

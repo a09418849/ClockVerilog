@@ -5,8 +5,7 @@ module fsm_async(
     input done @(posedge clk);
     output busy;
 );
-    fsm state @(posedge clk or posedge rst);
-    state begin
+    fsm state @(posedge clk or posedge rst) begin
         wire busy = state.cur == WORK;
         statrst rst.sync(3) -> IDLE;
         case IDLE ('b0) begin
@@ -16,5 +15,5 @@ module fsm_async(
             if (done) -> IDLE;
         end
         default : 'x;
-    end
+    endfsm
 endmodule

@@ -624,6 +624,7 @@
 "symbols":[{"module":"reset_modes","name":"asynchronous","width":1,"domain":"@(posedge clk)","role":"Reg"},{"module":"reset_modes","name":"clk","width":1,"domain":"","role":"Clock"},{"module":"reset_modes","name":"din","width":1,"domain":"@(negedge clk)","role":"Wire"},{"module":"reset_modes","name":"en","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"reset_modes","name":"falling","width":1,"domain":"@(negedge clk)","role":"Reg"},{"module":"reset_modes","name":"rst","width":1,"domain":"asynchronous(rst)","role":"Reset"},{"module":"reset_modes","name":"rst_n","width":1,"domain":"asynchronous(rst_n)","role":"Reset"},{"module":"reset_modes","name":"synchronous","width":1,"domain":"@(posedge clk)","role":"Reg"}],
 "events":[],
 "clock_gates":[],
+"reset_connections":[],
 "externals":[]
 }
 }

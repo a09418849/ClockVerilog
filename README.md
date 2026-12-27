@@ -8,6 +8,10 @@ The compiler is written in Rust. Build offline with Rust 1.75+, Cargo and a syst
 
 [CLI and 18 examples](Rust/README.md) · [Language reference](Rust/docs/language.en.md) · [Verification and limitations](Rust/docs/verification.md)
 
+## What changed in 0.2.0
+
+This release requires source changes. Define each FSM inline and close it with `endfsm`. Put the array word count in braces after the name. Nested conditional expressions now fail compilation. See the [migration guide](Rust/README.md#v020) and [simulated example](Rust/tutorial/controls.cv).
+
 ## Build from source
 
 ```sh
@@ -59,6 +63,8 @@ Python is used for testing only. Install Python 3.9+, Icarus Verilog, Tcl and Yo
 ```sh
 python3 Rust/scripts/verify.py
 python3 Rust/scripts/verify_contracts.py
+python3 Rust/scripts/verify_controls.py
+python3 Rust/scripts/verify_docs.py
 python3 verification/verify_external_ip.py rust --yosys
 ```
 
@@ -72,4 +78,4 @@ python3 verification/verify_behavior.py --yosys
 python3 verification/verify_external_ip.py both --yosys
 ```
 
-The 0.1.0 comparison covered 90 compiler cases and 22 RTL simulation suites per implementation. Generated SDC templates require clock periods and mapped endpoints. Review CDC protocols, generated clocks and physical timing constraints for your design.
+The test harness translates legacy FSM and array declarations for Rust and adapts the I2C divider expression. The comparison covered 90 compiler cases and 22 RTL simulation suites per implementation. Generated SDC templates require clock periods and mapped endpoints. Review CDC protocols, generated clocks and physical timing constraints for your design.

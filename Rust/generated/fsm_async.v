@@ -6,26 +6,26 @@ module fsm_async(
     input wire done,
     output wire busy
 );
-    localparam IDLE = 1'b0;
-    localparam WORK = 1'b1;
+    localparam __cv_state_5_state_IDLE = 1'b0;
+    localparam __cv_state_5_state_WORK = 1'b1;
     (* fsm_encoding = "none" *) reg state_cur;
     (* ASYNC_REG = "TRUE" *) reg rst_sync_1;
     (* ASYNC_REG = "TRUE" *) reg rst_sync_2;
     (* ASYNC_REG = "TRUE" *) reg rst_sync_3;
-    assign busy = (state_cur == WORK);
+    assign busy = (state_cur == __cv_state_5_state_WORK);
     always @(posedge clk or posedge rst_sync_3) begin
         if (rst_sync_3) begin
-            state_cur <= IDLE;
+            state_cur <= __cv_state_5_state_IDLE;
         end else begin
             case (state_cur)
-                IDLE: begin
+                __cv_state_5_state_IDLE: begin
                     if (go) begin
-                        state_cur <= WORK;
+                        state_cur <= __cv_state_5_state_WORK;
                     end
                 end
-                WORK: begin
+                __cv_state_5_state_WORK: begin
                     if (done) begin
-                        state_cur <= IDLE;
+                        state_cur <= __cv_state_5_state_IDLE;
                     end
                 end
                 default: begin

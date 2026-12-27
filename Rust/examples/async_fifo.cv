@@ -97,7 +97,7 @@ module fifo_storage(
     input [7:0] din @(posedge wr_clk);
     output rd_data.q;
 );
-    reg [7:0] buffer [0:7] @(posedge wr_clk);
+    reg [7:0] buffer {8} @(posedge wr_clk);
     reg [7:0] rd_data @(posedge rd_clk);
 
     if (wr_take) begin

@@ -15,8 +15,7 @@ module pulse_test(
     output out_bare.q;
 );
     reg out_rise @(posedge clk);
-    fsm state_rise @(posedge clk);
-    state_rise begin
+    fsm state_rise @(posedge clk) begin
         statrst rst.sync(3) -> RUN_rise begin
             out_rise.d = 1'b0;
         end
@@ -28,10 +27,9 @@ module pulse_test(
             end
         end
         default : RUN_rise;
-    end
+    endfsm
     reg out_fall @(posedge clk);
-    fsm state_fall @(posedge clk);
-    state_fall begin
+    fsm state_fall @(posedge clk) begin
         statrst rst.sync(3) -> RUN_fall begin
             out_fall.d = 1'b0;
         end
@@ -43,10 +41,9 @@ module pulse_test(
             end
         end
         default : RUN_fall;
-    end
+    endfsm
     reg out_repeat @(posedge clk);
-    fsm state_repeat @(posedge clk);
-    state_repeat begin
+    fsm state_repeat @(posedge clk) begin
         statrst rst.sync(3) -> RUN_repeat begin
             out_repeat.d = 1'b0;
         end
@@ -58,10 +55,9 @@ module pulse_test(
             end
         end
         default : RUN_repeat;
-    end
+    endfsm
     reg out_once @(posedge clk);
-    fsm state_once @(posedge clk);
-    state_once begin
+    fsm state_once @(posedge clk) begin
         statrst rst.sync(3) -> RUN_once begin
             out_once.d = 1'b0;
         end
@@ -73,10 +69,9 @@ module pulse_test(
             end
         end
         default : RUN_once;
-    end
+    endfsm
     reg out_fast @(posedge clk);
-    fsm state_fast @(posedge clk);
-    state_fast begin
+    fsm state_fast @(posedge clk) begin
         statrst rst.sync(3) -> RUN_fast begin
             out_fast.d = 1'b0;
         end
@@ -88,10 +83,9 @@ module pulse_test(
             end
         end
         default : RUN_fast;
-    end
+    endfsm
     reg out_bare @(posedge clk);
-    fsm state_bare @(posedge clk);
-    state_bare begin
+    fsm state_bare @(posedge clk) begin
         statrst rst.sync(3) -> RUN_bare begin
             out_bare.d = 1'b0;
         end
@@ -103,5 +97,5 @@ module pulse_test(
             end
         end
         default : RUN_bare;
-    end
+    endfsm
 endmodule

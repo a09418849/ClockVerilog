@@ -2,13 +2,13 @@
 
 **English** · [繁體中文](verilog-ip.zh-TW.md)
 
-ClockVerilog resolves module names from the `.cv` inputs. Place the external signature in the caller or a separate `.cv` file. Pass the original `.v` implementation to the simulator or synthesis tool. [Rust parser](../Rust/src/parser.rs#L120)
+ClockVerilog resolves module names from the `.cv` inputs. Place the external signature in the caller or a separate `.cv` file. Pass the original `.v` implementation to the simulator or synthesis tool. [Rust parser](../Rust/src/parser.rs#L807)
 
 ## How the compiler checks the interface
 
-1. ClockVerilog looks up the child module in the dependency graph. An unresolved name triggers `INSTANCE_MODULE`. [Rust](../Rust/src/compiler.rs#L119)
-2. The instance must connect each named port with the declared direction, width and clock domain. Here `.ip_clk(clk)` maps `@(posedge ip_clk)` to the parent’s `@(posedge clk)`. If the external data output has no declared domain, specify it in the binding with `.result(wire [7:0] ip_result @(posedge clk))`. [Rust](../Rust/src/compiler.rs#L828)
-3. The compiler records the signature and emits a named-port instance. Downstream tools link the Verilog implementation. [Rust](../Rust/src/compiler.rs#L1015)
+1. ClockVerilog looks up the child module in the dependency graph. An unresolved name triggers `INSTANCE_MODULE`. [Rust](../Rust/src/compiler.rs#L229)
+2. The instance must connect each named port with the declared direction, width and clock domain. Here `.ip_clk(clk)` maps `@(posedge ip_clk)` to the parent’s `@(posedge clk)`. If the external data output has no declared domain, specify it in the binding with `.result(wire [7:0] ip_result @(posedge clk))`. [Rust](../Rust/src/compiler.rs#L3073)
+3. The compiler records the signature and emits a named-port instance. Downstream tools link the Verilog implementation. [Rust](../Rust/src/compiler.rs#L3382)
 
 For clock and reset outputs, use `outclk` and `outrst` in the signature and receive them with `setclk` and `wirerst` on the instance. [Rust example](../Rust/examples/external_ip.cv)
 

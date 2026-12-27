@@ -8,6 +8,10 @@ ClockVerilog 是實驗性的硬體描述語言。編譯器會跨模組檢查位�
 
 [命令列與 18 個範例](Rust/README.zh-TW.md) · [語法參考](Rust/docs/language.zh-TW.md) · [測試與限制](Rust/docs/verification.zh-TW.md)
 
+## 0.2.0 語法變更
+
+舊版原始碼需要調整。FSM 宣告後直接接 `begin`，用 `endfsm` 結束。陣列名稱後改以大括號標示字數。巢狀三元運算會報錯。詳見[遷移與新語法](Rust/README.zh-TW.md#v020)及[已模擬的範例](Rust/tutorial/controls.cv)。
+
 ## 從原始碼建置
 
 ```sh
@@ -59,6 +63,8 @@ Python 只用於測試。執行一般測試需 Python 3.9 以上、Icarus Verilo
 ```sh
 python3 Rust/scripts/verify.py
 python3 Rust/scripts/verify_contracts.py
+python3 Rust/scripts/verify_controls.py
+python3 Rust/scripts/verify_docs.py
 python3 verification/verify_external_ip.py rust --yosys
 ```
 
@@ -72,4 +78,4 @@ python3 verification/verify_behavior.py --yosys
 python3 verification/verify_external_ip.py both --yosys
 ```
 
-0.1.0 版已比對 90 個編譯器案例，每版各執行 22 組 RTL 功能模擬。產生的 SDC 模板需填寫時脈週期及映射後的端點。實際設計仍需檢查跨域協定、衍生時脈和實體時序約束。
+測試程式會替 Rust 轉換舊版 FSM、陣列宣告及 I2C 除頻運算式。共比對 90 個編譯器案例，每版各執行 22 組 RTL 功能模擬。產生的 SDC 模板需填寫時脈週期及映射後的端點。實際設計仍需檢查跨域協定、衍生時脈和實體時序約束。

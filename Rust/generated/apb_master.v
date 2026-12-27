@@ -23,9 +23,9 @@ module apb_master(
     output reg done
 );
     reg [3:0] strb;
-    localparam [1:0] IDLE = 2'b00;
-    localparam [1:0] SETUP = 2'b01;
-    localparam [1:0] ACCESS = 2'b10;
+    localparam [1:0] __cv_state_9_state_apb_IDLE = 2'b00;
+    localparam [1:0] __cv_state_9_state_apb_SETUP = 2'b01;
+    localparam [1:0] __cv_state_9_state_apb_ACCESS = 2'b10;
     (* fsm_encoding = "none" *) reg [1:0] state_apb_cur;
     wire accept;
     (* ASYNC_REG = "TRUE" *) reg rst_sync_1;
@@ -33,149 +33,47 @@ module apb_master(
     (* ASYNC_REG = "TRUE" *) reg rst_sync_3;
     assign PSTRB = (PWRITE ? strb : 4'b0000);
     assign PPROT = 3'b000;
-    assign req_ready = (((state_apb_cur == IDLE)) && (!rst_sync_3));
+    assign req_ready = (((state_apb_cur == __cv_state_9_state_apb_IDLE)) && (!rst_sync_3));
     assign accept = (req_valid && req_ready);
-    assign PSEL = (((state_apb_cur == SETUP)) || ((state_apb_cur == ACCESS)));
-    assign PENABLE = (state_apb_cur == ACCESS);
+    assign PSEL = (((state_apb_cur == __cv_state_9_state_apb_SETUP)) || ((state_apb_cur == __cv_state_9_state_apb_ACCESS)));
+    assign PENABLE = (state_apb_cur == __cv_state_9_state_apb_ACCESS);
     always @(posedge pclk) begin
         done <= ((PENABLE && PREADY) && (!rst_sync_3));
     end
     always @(posedge pclk) begin
         if (rst_sync_3) begin
-            state_apb_cur <= IDLE;
-        end else begin
-            case (state_apb_cur)
-                IDLE: begin
-                    if (accept) begin
-                        state_apb_cur <= SETUP;
-                    end
-                end
-                SETUP: begin
-                    state_apb_cur <= ACCESS;
-                end
-                ACCESS: begin
-                    if (PREADY) begin
-                        state_apb_cur <= IDLE;
-                    end
-                end
-                default: begin
-                    state_apb_cur <= IDLE;
-                end
-            endcase
-        end
-    end
-    always @(posedge pclk) begin
-        if (rst_sync_3) begin
+            state_apb_cur <= __cv_state_9_state_apb_IDLE;
             PADDR <= 32'd0;
-        end else begin
-            case (state_apb_cur)
-                IDLE: begin
-                    if (accept) begin
-                        PADDR <= req_addr;
-                    end
-                end
-                SETUP: begin
-                end
-                ACCESS: begin
-                end
-                default: begin
-                end
-            endcase
-        end
-    end
-    always @(posedge pclk) begin
-        if (rst_sync_3) begin
-            PWDATA <= 32'd0;
-        end else begin
-            case (state_apb_cur)
-                IDLE: begin
-                    if (accept) begin
-                        PWDATA <= req_wdata;
-                    end
-                end
-                SETUP: begin
-                end
-                ACCESS: begin
-                end
-                default: begin
-                end
-            endcase
-        end
-    end
-    always @(posedge pclk) begin
-        if (rst_sync_3) begin
             PWRITE <= 1'b0;
-        end else begin
-            case (state_apb_cur)
-                IDLE: begin
-                    if (accept) begin
-                        PWRITE <= req_write;
-                    end
-                end
-                SETUP: begin
-                end
-                ACCESS: begin
-                end
-                default: begin
-                end
-            endcase
-        end
-    end
-    always @(posedge pclk) begin
-        if (rst_sync_3) begin
+            PWDATA <= 32'd0;
+            strb <= 4'd0;
+            rdata <= 32'd0;
             error <= 1'b0;
         end else begin
             case (state_apb_cur)
-                IDLE: begin
-                end
-                SETUP: begin
-                end
-                ACCESS: begin
-                    if (PREADY) begin
-                        error <= PSLVERR;
+                __cv_state_9_state_apb_IDLE: begin
+                    if (accept) begin
+                        state_apb_cur <= __cv_state_9_state_apb_SETUP;
+                        PADDR <= req_addr;
+                        PWRITE <= req_write;
+                        PWDATA <= req_wdata;
+                        strb <= req_strb;
                     end
                 end
-                default: begin
+                __cv_state_9_state_apb_SETUP: begin
+                    state_apb_cur <= __cv_state_9_state_apb_ACCESS;
                 end
-            endcase
-        end
-    end
-    always @(posedge pclk) begin
-        if (rst_sync_3) begin
-            rdata <= 32'd0;
-        end else begin
-            case (state_apb_cur)
-                IDLE: begin
-                end
-                SETUP: begin
-                end
-                ACCESS: begin
+                __cv_state_9_state_apb_ACCESS: begin
                     if (PREADY) begin
+                        state_apb_cur <= __cv_state_9_state_apb_IDLE;
+                        error <= PSLVERR;
                         if ((!PWRITE)) begin
                             rdata <= PRDATA;
                         end
                     end
                 end
                 default: begin
-                end
-            endcase
-        end
-    end
-    always @(posedge pclk) begin
-        if (rst_sync_3) begin
-            strb <= 4'd0;
-        end else begin
-            case (state_apb_cur)
-                IDLE: begin
-                    if (accept) begin
-                        strb <= req_strb;
-                    end
-                end
-                SETUP: begin
-                end
-                ACCESS: begin
-                end
-                default: begin
+                    state_apb_cur <= __cv_state_9_state_apb_IDLE;
                 end
             endcase
         end

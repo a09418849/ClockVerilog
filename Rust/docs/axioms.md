@@ -16,7 +16,12 @@ These rules describe how ClockVerilog represents hardware and checks timing inte
 10. **Explicit temporal stage count** — `pip(((a*b)+c)+d, 2)`
 11. **Latch only by explicit request** — `y.latch.d = sel ? data : y;` (and the explicit clock-gate construct).
 12. **Typed clocks, resets and pads** — `rst.sync`, `sda.i.sync`, `sda.o`.
-13. **FSM state does not leak** — `state.cur` only within `state begin ... end`.
+13. **FSM state does not leak** — `state.cur` only within `fsm state @(posedge clk) begin ... endfsm`.
 14. **Transition-first FSM** — `if (ready) -> NEXT;`
 15. **Explicit illegal-state policy** — `default : IDLE;` or `default : 'x;`.
 16. **Reviewable crossings** — `if_cdc (take) rd.d = bank.q[addr][7:0];`.
+17. **Separate word count and bit range**. In [bank32.cv](../tutorial/bank32.cv), `{32}` counts words, `[31:0]` selects bits and `[:]` selects all words for a write.
+18. **Select reset behavior explicitly**. Sampling with `.sync` needs clock edges. Direct `.force` requires timing review. Only a matching asynchronous event can assert reset while the clock is stopped.
+19. **Keep ternary expressions flat**. Use clocked branches to express priority.
+20. **Share transition guards**. State and data updates with the same event share a control branch. Distinct events use separate processes.
+21. **Preserve operand rules**. Reductions, concatenation and replication require legal right-hand operands and compatible domains.

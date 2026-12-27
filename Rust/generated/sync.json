@@ -666,6 +666,7 @@
 "symbols":[{"module":"sync_demo","name":"a","width":8,"domain":"@(posedge clk_a)","role":"Reg"},{"module":"sync_demo","name":"b","width":1,"domain":"@(posedge clk_b)","role":"Reg"},{"module":"sync_demo","name":"clk_a","width":1,"domain":"","role":"Clock"},{"module":"sync_demo","name":"clk_b","width":1,"domain":"","role":"Clock"},{"module":"sync_demo","name":"combined","width":1,"domain":"@(posedge clk_a)","role":"Wire"},{"module":"sync_demo","name":"data","width":8,"domain":"@(posedge clk_a)","role":"Wire"},{"module":"sync_demo","name":"flag","width":1,"domain":"@(posedge clk_b)","role":"Wire"},{"module":"sync_demo","name":"level","width":1,"domain":"@(posedge src_clk)","role":"Wire"},{"module":"sync_demo","name":"remote","width":1,"domain":"@(posedge src_clk)","role":"Reg"},{"module":"sync_demo","name":"src_clk","width":1,"domain":"","role":"Clock"}],
 "events":[],
 "clock_gates":[],
+"reset_connections":[],
 "externals":[]
 }
 }

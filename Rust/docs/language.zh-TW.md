@@ -2,7 +2,7 @@
 
 [English](language.en.md) · **繁體中文**
 
-版本 0.1.0。以下短程式用來說明轉譯規則。實際 Rust 編譯產物可參考
+版本 0.2.0。程式片段均連回已編譯的原始碼或實際輸出的 RTL。實際 Rust 編譯產物可參考
 [計數器 RTL](../generated/quickstart.v) 與非同步 FIFO 的
 [RTL](../generated/async_fifo.v)、[Yosys JSON](../generated/async_fifo.json)、
 [SDC 模板](../generated/async_fifo.sdc)。執行 `python3 scripts/verify.py`
@@ -21,7 +21,7 @@ DFF 的輸出要用 output q.q。
 | `input [7:0] a @(posedge clk);` | `input wire [7:0] a` |
 | `output sum;` | `output wire ... sum` |
 | `output q.q;` | `output reg ... q` |
-| `wire [15:0] sum = a + b;` | `wire [15:0] sum; assign sum = a + b;` |
+| `wire [16:0] sum = sel ? a + b : b;` | `wire [16:0] sum; assign sum = sel ? a + b : b;` |
 
 組合邏輯宣告即是定義；不允許隱式建立 wire，或先定義後再賦值。
 未寫位寬代表一位元，bus 須完整宣告。unsigned 運算依 Verilog sizing
@@ -29,42 +29,61 @@ DFF 的輸出要用 output q.q。
 及陣列寫入要求精確位寬。若需要 carry bit，應明確擴大結果。
 無尺寸十進位常數使用 32-bit unsigned。
 
+[comb.cv](../examples/comb.cv#L11-L14)
+
 ~~~verilog
+wire [16:0] sum = sel ? a + b : b;
 wire [23:0] packed_data = {a, b};
 wire [3:0] nibble = b[3:0];
-wire [16:0] sum = sel ? a + b : b;
+wire eq = a == b;
 ~~~
+
+[comb.v](../generated/comb.v#L12-L15)
+
 ~~~verilog
-wire [23:0] packed_data;
-wire [3:0] nibble;
-wire [16:0] sum;
-assign packed_data = {a,b};
+assign sum = (sel ? (a + b) : b);
+assign packed_data = {a, b};
 assign nibble = b[3:0];
-assign sum = sel ? (a+b) : b;
+assign eq = (a == b);
 ~~~
 
 範例：[comb.cv](../examples/comb.cv)。
 
+### 運算式與資料延伸
+
+歸約運算 `&`、`|`、`^`、`~&`、`~|`、`~^`、`^~` 產生一位元結果。運算元須為合法右值，仍要符合時脈域規則。[實測範例](../tutorial/controls.cv#L23-L25) 使用 `{{8{value[7]}}, value}` 複製最高位元。補零可串接指定位寬的零常數。重複次數須為正整數常數，結果上限為 1024 位元。沒有 `.sext` 或 `.zext` 方法。
+
+同一個 `?:` 的條件或任一分支內都不能再包含 `?:`，加括號也一樣。彼此獨立的選擇可以並列。跨 wire 串接達三層會收到 `W_MUX_DEPTH`，可先解碼互斥條件或用時序分支明確指定優先順序。
+
 ## 2. 正反器讀寫分離與條件式預設維持
 
+[quickstart.cv](../examples/quickstart.cv#L7-L11)
+
 ~~~verilog
-reg [7:0] q @(posedge clk);
-if (enable)
-    q.d = data;
-else if (clear)
-    q.d = 8'd0;
+reg [7:0] count @(posedge clk);
+if (rst.sync)
+    count.d = 8'd0;
+else if (enable)
+    count.d = count.q + 8'd1;
 ~~~
+
+[quickstart.v](../generated/quickstart.v#L11-L19)
+
 ~~~verilog
-reg [7:0] q;
 always @(posedge clk) begin
-    if (enable) q <= data;
-    else if (clear) q <= 8'd0;
+    if (rst_sync_3) begin
+        count <= 8'd0;
+    end else begin
+        if (enable) begin
+            count <= (count + 8'd1);
+        end
+    end
 end
 ~~~
 
 q.d 只可寫，q.q 為 wire 值，只可讀。省略 else 代表 DFF 保持，
 不會因為不完整分支新增 latch。互斥分支可以寫入同一個 DFF；同一
-可執行路徑重複寫入、不同根區塊寫入同一 DFF 皆報錯。
+可執行路徑重複寫入相同位元、不同根區塊寫入同一 DFF 皆報錯。
 若 if-else 同時包含不同 domain 的 DFF，每個目標仍獨立檢查
 guard 及資料。不可賦值給 input，不可使用未定義 wire，
 不可讀 .d、寫 .q。
@@ -74,28 +93,58 @@ guard 及資料。不可賦值給 input，不可使用未定義 wire，
 時脈型別包含 clock identity 與 edge。常數為中性。不同 edge 即使
 同一 clock，本版本也視為不同 domain。
 
+[sync.cv](../examples/sync.cv#L16-L18)
+
 ~~~verilog
-wire c = a.q & b;
-wire joined @(posedge clk) = a.q.sync(3) & b.q.sync(3);
+a.d = data + remote.q.sync(3);
+b.d = flag & remote.q.sync(4);
+wire combined @(posedge clk_a) = remote.q.sync(3) & flag.sync(3);
 ~~~
 
 只有當無法推導目標 clock 時才需要明確指定域。
 DFF、FSM guard 或 instance formal input 可提供目的 domain。
 
+[sync.cv](../examples/sync.cv#L12-L18)
+
 ~~~verilog
-reg q @(posedge clk);
-q.d = local_en & remote.q.sync(3);
+reg remote @(posedge src_clk);
+remote.d = level;
+reg [7:0] a @(posedge clk_a);
+reg b @(posedge clk_b);
+a.d = data + remote.q.sync(3);
+b.d = flag & remote.q.sync(4);
+wire combined @(posedge clk_a) = remote.q.sync(3) & flag.sync(3);
 ~~~
+
+[sync.v](../generated/sync.v#L24-L49)
+
 ~~~verilog
-(* ASYNC_REG = "TRUE" *) reg remote_q_sync_1;
-(* ASYNC_REG = "TRUE" *) reg remote_q_sync_2;
-(* ASYNC_REG = "TRUE" *) reg remote_q_sync_3;
-always @(posedge clk) begin
-    remote_q_sync_1 <= remote;
-    remote_q_sync_2 <= remote_q_sync_1;
-    remote_q_sync_3 <= remote_q_sync_2;
+assign combined = (remote_q_sync_posedge_clk_a_3 & flag_sync_3);
+always @(posedge src_clk) begin
+    remote <= level;
 end
-always @(posedge clk) q <= local_en & remote_q_sync_3;
+always @(posedge clk_a) begin
+    a <= (data + remote_q_sync_posedge_clk_a_3);
+end
+always @(posedge clk_b) begin
+    b <= (flag & remote_q_sync_posedge_clk_b_4);
+end
+always @(posedge clk_a) begin
+    flag_sync_1 <= flag;
+    flag_sync_2 <= flag_sync_1;
+    flag_sync_3 <= flag_sync_2;
+end
+always @(posedge clk_a) begin
+    remote_q_sync_posedge_clk_a_1 <= remote;
+    remote_q_sync_posedge_clk_a_2 <= remote_q_sync_posedge_clk_a_1;
+    remote_q_sync_posedge_clk_a_3 <= remote_q_sync_posedge_clk_a_2;
+end
+always @(posedge clk_b) begin
+    remote_q_sync_posedge_clk_b_1 <= remote;
+    remote_q_sync_posedge_clk_b_2 <= remote_q_sync_posedge_clk_b_1;
+    remote_q_sync_posedge_clk_b_3 <= remote_q_sync_posedge_clk_b_2;
+    remote_q_sync_posedge_clk_b_4 <= remote_q_sync_posedge_clk_b_3;
+end
 ~~~
 
 - .sync 等價專案最低合法層數，預設 3，可用 --sync-min 修改。
@@ -106,117 +155,219 @@ always @(posedge clk) q <= local_en & remote_q_sync_3;
 - 禁止把單純同步鏈藏到中間 wire 或 DFF；直接在消費點使用。
   instance input 允許 inline .sync，因為其本身就是消費端。
 
-~~~verilog
-wire hidden @(posedge clk) = remote.q.sync(3); // error
-q.d = remote.q.sync(3);                         // error
-q.d = en & remote.q.sync(3).sync(2);             // error
-~~~
-
-Rust 風格診斷示意：
+把 `sync.cv` 第一個 `remote.q.sync(3)` 改成一級後，編譯器會標出違規位置。
 
 ~~~text
 error[SYNC_MIN]: 1 stages below project minimum 3
- --> demo.cv:8:22
+ --> build/bad-sync.cv:16:18
   |
-8 |     q.d = en & remote.q.sync(1);
-  |                ^^^^^^^^^^^^^^^^
+16 |     a.d = data + remote.q.sync(1);
+  |                  ^^^^^^^^^^^^^^^^
 ~~~
 
 ## 4. Reset
 
 inrst、wirerst 一律具有獨立 dummy domain，即使由同域邏輯產生。
-使用時要針對目標 domain 同步。
+用作一般邏輯訊號時要針對目標時脈域同步。
+
+[reset_logic.cv](../examples/reset_logic.cv#L8-L13)
 
 ~~~verilog
-wirerst combined_rst = rst_a | rst_b;
-reg q @(posedge clk);
-if (combined_rst.sync(3)) q.d = 1'b0;
-else if (en) q.d = data;
-~~~
-~~~verilog
-wire combined_rst = rst_a | rst_b;
-// 三級 DFF 以 clk 取樣 combined_rst
-always @(posedge clk)
-    if (combined_rst_sync_3) q <= 1'b0;
-    else if (en) q <= data;
+wirerst rst = reset_a | reset_b;
+reg [7:0] count @(posedge clk);
+if (rst.sync(3))
+    count.d = 8'd0;
+else if (en)
+    count.d = count.q + 8'd1;
 ~~~
 
-如果明確在 @() 使用非同步 reset，須有相同 reset、極性、同步後的
-判斷及完整無條件常數 reset 值。未用到直接報錯，不偷偷替換 cell。
+[reset_logic.v](../generated/reset_logic.v#L13-L27)
 
 ~~~verilog
-reg q @(posedge clk or negedge rst_n);
-if (!rst_n.sync(3)) q.d = 1'b0;
-else q.d = data;
-~~~
-~~~verilog
-always @(posedge clk or negedge rst_n_sync_3)
-    if (!rst_n_sync_3) q <= 1'b0;
-    else q <= data;
+assign rst = (reset_a | reset_b);
+always @(posedge clk) begin
+    if (rst_sync_3) begin
+        count <= 8'd0;
+    end else begin
+        if (en) begin
+            count <= (count + 8'd1);
+        end
+    end
+end
+always @(posedge clk) begin
+    rst_sync_1 <= rst;
+    rst_sync_2 <= rst_sync_1;
+    rst_sync_3 <= rst_sync_2;
+end
 ~~~
 
-**這不是 raw asynchronous assertion / synchronous deassertion。**
-reset 本身先經 clock 取樣，停鐘時無法立即 reset。
+如果明確在 @() 使用非同步 reset，須有相同 reset、極性、對應的
+重置條件及完整無條件常數 reset 值。未用到直接報錯，不偷偷替換 cell。
+
+[reset_modes.cv](../examples/reset_modes.cv#L11-L24)
+
+~~~verilog
+reg synchronous @(posedge clk);
+reg asynchronous @(posedge clk or posedge rst);
+reg falling @(negedge clk or negedge rst_n);
+if (rst.sync(3)) begin
+    synchronous.d = 1'b0;
+    asynchronous.d = 1'b0;
+end else if (en) begin
+    synchronous.d = 1'b1;
+    asynchronous.d = 1'b1;
+end
+if (!rst_n.sync(3))
+    falling.d = 1'b0;
+else
+    falling.d = din;
+~~~
+
+[reset_modes.v](../generated/reset_modes.v#L18-L52)
+
+~~~verilog
+always @(posedge clk or posedge rst_sync_3) begin
+    if (rst_sync_3) begin
+        asynchronous <= 1'b0;
+    end else begin
+        if (en) begin
+            asynchronous <= 1'b1;
+        end
+    end
+end
+always @(posedge clk) begin
+    if (rst_sync_3) begin
+        synchronous <= 1'b0;
+    end else begin
+        if (en) begin
+            synchronous <= 1'b1;
+        end
+    end
+end
+always @(negedge clk or negedge rst_n_sync_3) begin
+    if (!rst_n_sync_3) begin
+        falling <= 1'b0;
+    end else begin
+        falling <= din;
+    end
+end
+always @(negedge clk) begin
+    rst_n_sync_1 <= rst_n;
+    rst_n_sync_2 <= rst_n_sync_1;
+    rst_n_sync_3 <= rst_n_sync_2;
+end
+always @(posedge clk) begin
+    rst_sync_1 <= rst;
+    rst_sync_2 <= rst_sync_1;
+    rst_sync_3 <= rst_sync_2;
+end
+~~~
+
+**上述 `.sync` 的限制**
+
+重置本身先經時脈取樣，停鐘時無法立即重置。
 外部需要遵守 reset pulse、clock 運作與各模組的握手契約；
 不能把單純延長 reset 視為消除所有 RDC。
 
+### 直連重置
+
+[停鐘測試](../tests/tb_controls.v) 使用[直連範例](../tutorial/controls.cv)。`.force` 只可用於最外層重置條件或 `statrst`，低有效時加 `!`。來源必須是重置信號。只有宣告相符的非同步邊緣時，停鐘期間才會立即重置。若只有時脈事件，仍須等時脈取樣。
+
+每個目標都會發出 `W_RESET_FORCE`，並記入 `clockverilog.reset_connections`。[SDC](../tutorial/controls.sdc) 保留同步路徑的建立與保持檢查，以及非同步路徑的恢復與移除檢查。確認輸入時序、極性及解除方式後，才將各個 `CV_FORCE_*_REVIEWED` 填為 1。這些欄位只記錄人工確認，不會自動建立時序例外。
+
 ## 5. FSM：狀態轉移優先表示
 
+[onehot.cv](../examples/onehot.cv#L14-L41)
+
 ~~~verilog
-fsm ctrl @(posedge clk);
-reg valid @(posedge clk);
-ctrl begin
-    wire busy = ctrl.cur == RUN;
+reg [7:0] result @(posedge clk);
+fsm ctrl @(posedge clk) begin
+    wire ready = (ctrl.cur == IDLE) && !rst.sync(3);
+    wire busy = (ctrl.cur == WAITING) && !rst.sync(3);
+    wire valid = (ctrl.cur == REPORT) && !rst.sync(3);
+
     statrst rst.sync(3) -> IDLE begin
-        valid.d = 1'b0;
+        result.d = 8'd0;
     end
-    case IDLE ('b001) begin
-        if (start) -> RUN;
-    end
-    case RUN ('b010) begin
-        if (cancel) -> IDLE;
-        else if (complete) -> DONE begin
-            valid.d = 1'b1;
+    case IDLE ('b0001) begin
+        if (start) -> WAITING begin
+            result.d = data;
         end
     end
-    case DONE ('b100) begin
-        if (consume) -> IDLE begin
-            valid.d = 1'b0;
+    case WAITING ('b0010) begin
+        if (cancel) -> DRAIN;
+        else if (finish) -> REPORT begin
+            result.d = result.q + data;
         end
+    end
+    case REPORT ('b0100) begin
+        if (consume) -> DRAIN;
+    end
+    case DRAIN ('b1000) begin
+        -> IDLE;
     end
     default : IDLE;
-end
+endfsm
 ~~~
+
+[onehot.v](../generated/onehot.v#L15-L61)
+
 ~~~verilog
-localparam [2:0] IDLE=3'b001, RUN=3'b010, DONE=3'b100;
-(* fsm_encoding = "none" *) reg [2:0] ctrl_cur;
-assign busy = (ctrl_cur == RUN);
+localparam [3:0] __cv_state_4_ctrl_IDLE = 4'b0001;
+localparam [3:0] __cv_state_4_ctrl_WAITING = 4'b0010;
+localparam [3:0] __cv_state_4_ctrl_REPORT = 4'b0100;
+localparam [3:0] __cv_state_4_ctrl_DRAIN = 4'b1000;
+(* fsm_encoding = "none" *) reg [3:0] ctrl_cur;
+(* ASYNC_REG = "TRUE" *) reg rst_sync_1;
+(* ASYNC_REG = "TRUE" *) reg rst_sync_2;
+(* ASYNC_REG = "TRUE" *) reg rst_sync_3;
+assign ready = (((ctrl_cur == __cv_state_4_ctrl_IDLE)) && (!rst_sync_3));
+assign busy = (((ctrl_cur == __cv_state_4_ctrl_WAITING)) && (!rst_sync_3));
+assign valid = (((ctrl_cur == __cv_state_4_ctrl_REPORT)) && (!rst_sync_3));
 always @(posedge clk) begin
-    if (rst_sync_3) ctrl_cur <= IDLE;
-    else case (ctrl_cur)
-      IDLE: if (start) ctrl_cur <= RUN;
-      RUN: if (cancel) ctrl_cur <= IDLE;
-           else if (complete) ctrl_cur <= DONE;
-      DONE: if (consume) ctrl_cur <= IDLE;
-      default: ctrl_cur <= IDLE;
-    endcase
-end
-always @(posedge clk) begin
-    if (rst_sync_3) valid <= 1'b0;
-    else case (ctrl_cur)
-      RUN: if (!cancel && complete) valid <= 1'b1;
-      DONE: if (consume) valid <= 1'b0;
-      default: begin end
-    endcase
+    if (rst_sync_3) begin
+        ctrl_cur <= __cv_state_4_ctrl_IDLE;
+        result <= 8'd0;
+    end else begin
+        case (ctrl_cur)
+            __cv_state_4_ctrl_IDLE: begin
+                if (start) begin
+                    ctrl_cur <= __cv_state_4_ctrl_WAITING;
+                    result <= data;
+                end
+            end
+            __cv_state_4_ctrl_WAITING: begin
+                if (cancel) begin
+                    ctrl_cur <= __cv_state_4_ctrl_DRAIN;
+                end else begin
+                    if (finish) begin
+                        ctrl_cur <= __cv_state_4_ctrl_REPORT;
+                        result <= (result + data);
+                    end
+                end
+            end
+            __cv_state_4_ctrl_REPORT: begin
+                if (consume) begin
+                    ctrl_cur <= __cv_state_4_ctrl_DRAIN;
+                end
+            end
+            __cv_state_4_ctrl_DRAIN: begin
+                ctrl_cur <= __cv_state_4_ctrl_IDLE;
+            end
+            default: begin
+                ctrl_cur <= __cv_state_4_ctrl_IDLE;
+            end
+        endcase
+    end
 end
 ~~~
 
-狀態名為 module localparam，檢查重複名稱、重複碼、位寬。
+FSM 宣告時就定義內容，以 `endfsm` 結束。狀態名稱只在該 FSM 內有效，不同 FSM 可重用相同名稱。編譯器會檢查名稱、編碼與位寬，並為輸出的 localparam 加上識別前綴。
 Binary、one-hot、其他手動編碼使用同一套語法。
-實作把條件樹分解為各 DFF 的程序而保留 priority。
+同一 FSM 中事件列表相同的更新共用一個 always 和 case。狀態轉移和同一分支的資料寫入共用條件，保留原先的優先順序。
 ctrl.cur 只能在自己的 block 中擷取；Moore/Mealy 輸出
 於 FSM 內定義後可作為 port。所有被更新的 DFF 必須同 clock/edge。
-沒有符合條件時維持狀態與未被更新的 DFF。statrst 必須明確寫 reset。
+沒有符合條件時維持狀態與未被更新的 DFF。使用非同步重置或時序條件時需要 statrst。
 default 強制要求，並有三種方式：
 
 | 寫法 | 含義 |
@@ -230,11 +381,23 @@ default 強制要求，並有三種方式：
 
 ## 6. 時序條件 rise / fall / cnt / cnt_rst / pulse
 
+[events.cv](../examples/events.cv#L17-L30)
+
 ~~~verilog
-if (trigger.rise.pulse(3)) -> START;
-else if (trigger.fall) -> WAIT;
-else if (trigger.cnt(5)) -> RESET;
-else if (trigger.cnt_rst(5).pulse(2)) -> DONE;
+reg out_rise @(posedge clk);
+fsm state_rise @(posedge clk) begin
+    statrst rst.sync(3) -> RUN_rise begin
+        out_rise.d = 1'b0;
+    end
+    case RUN_rise ('b0) begin
+        if (src_rise.rise.pulse(3)) -> RUN_rise begin
+            out_rise.d = 1'b1;
+        end else -> RUN_rise begin
+            out_rise.d = 1'b0;
+        end
+    end
+    default : RUN_rise;
+endfsm
 ~~~
 
 只可作為命名 FSM case 中 if/else if 的完整單獨條件，不可當 wire
@@ -255,21 +418,47 @@ else if (trigger.cnt_rst(5).pulse(2)) -> DONE;
 
 ## 7. Pipeline 明確切分
 
+[pipeline.cv](../examples/pipeline.cv#L10-L13)
+
 ~~~verilog
+reg [31:0] y1 @(posedge clk);
+reg [31:0] y2 @(posedge clk);
 y1.d = pip((a*d) + (c*d) + offset, 1);
 y2.d = pip(((a*d) + (c*d)) + offset, 2);
 ~~~
+
+[pipeline.v](../generated/pipeline.v#L19-L48)
+
 ~~~verilog
-// y1：乘法後切一級
 always @(posedge clk) begin
-    ad_1 <= a*d; cd_1 <= c*d; off_1 <= offset;
-    y1 <= ad_1 + cd_1 + off_1;
+    pip_a_d_stage_1_0 <= (a * d);
 end
-// y2：乘法及總和後各切一級
 always @(posedge clk) begin
-    ad_1 <= a*d; cd_1 <= c*d; off_1 <= offset;
-    sum_2 <= ad_1+cd_1; off_2 <= off_1;
-    y2 <= sum_2+off_2;
+    pip_c_d_stage_1_1 <= (c * d);
+end
+always @(posedge clk) begin
+    pip_offset_stage_1_2 <= offset;
+end
+always @(posedge clk) begin
+    y1 <= ((pip_a_d_stage_1_0 + pip_c_d_stage_1_1) + pip_offset_stage_1_2);
+end
+always @(posedge clk) begin
+    pip_a_d_stage_1_3 <= (a * d);
+end
+always @(posedge clk) begin
+    pip_c_d_stage_1_4 <= (c * d);
+end
+always @(posedge clk) begin
+    pip_pip_a_d_stage_1_3_pip_c_d_stage_1_4_stage_2_5 <= (pip_a_d_stage_1_3 + pip_c_d_stage_1_4);
+end
+always @(posedge clk) begin
+    pip_offset_stage_1_6 <= offset;
+end
+always @(posedge clk) begin
+    pip_pip_offset_stage_1_6_stage_2_7 <= pip_offset_stage_1_6;
+end
+always @(posedge clk) begin
+    y2 <= (pip_pip_a_d_stage_1_3_pip_c_d_stage_1_4_stage_2_5 + pip_pip_offset_stage_1_6_stage_2_7);
 end
 ~~~
 
@@ -280,27 +469,61 @@ pip 目前不自動 reset/enable，也不推測 valid 與 sideband。
 
 ## 8. 顯式 latch、Clock Gate
 
+[latch.cv](../examples/latch.cv#L7-L9)
+
 ~~~verilog
 y.latch.d = sel ? data : y;
+reg [7:0] a @(posedge clk);
 a.d = y.latch.q;
 ~~~
+
+[latch.v](../generated/latch.v#L8-L14)
+
 ~~~verilog
 reg [7:0] y_latch_q;
-always @* if (sel) y_latch_q = data;
-always @(posedge clk) a <= y_latch_q;
+always @* begin
+    if (sel) y_latch_q = data;
+end
+always @(posedge clk) begin
+    a <= y_latch_q;
+end
 ~~~
 
 唯一一般 latch 的產生方式是顯式要求它。
 
+[clock_gate.cv](../examples/clock_gate.cv#L9-L12)
+
 ~~~verilog
 reg a @(posedge clk.gt(enable));
 reg b @(posedge clk.gt(remote_enable.sync));
+a.d = !a.q;
+b.d = !b.q;
 ~~~
+
+[clock_gate.v](../generated/clock_gate.v#L10-L30)
+
 ~~~verilog
-reg clk_gt_enable_enable_latched;
-always @* if (!clk) clk_gt_enable_enable_latched = enable;
 wire clk_gt_enable;
+reg clk_gt_enable_enable_latched;
+wire clk_gt_remote_enable_sync;
+reg clk_gt_remote_enable_sync_enable_latched;
+(* ASYNC_REG = "TRUE" *) reg remote_enable_sync_1;
+(* ASYNC_REG = "TRUE" *) reg remote_enable_sync_2;
+(* ASYNC_REG = "TRUE" *) reg remote_enable_sync_3;
 assign clk_gt_enable = clk & clk_gt_enable_enable_latched;
+assign clk_gt_remote_enable_sync = clk & clk_gt_remote_enable_sync_enable_latched;
+always @* begin
+    if (!clk) clk_gt_enable_enable_latched = enable;
+end
+always @* begin
+    if (!clk) clk_gt_remote_enable_sync_enable_latched = remote_enable_sync_3;
+end
+always @(posedge clk_gt_enable) begin
+    a <= (!a);
+end
+always @(posedge clk_gt_remote_enable_sync) begin
+    b <= (!b);
+end
 ~~~
 
 remote enable 對**未 gate 的原始 clock** 同步。只允許具名一位元
@@ -310,16 +533,38 @@ timing、scan/test enable 與停鐘 reset。
 
 ## 9. 陣列、綁線與顯式 CDC
 
+[async_fifo.cv](../examples/async_fifo.cv#L100-L105)
+
 ~~~verilog
-reg [7:0] buffer [0:7] @(posedge wr_clk);
-if (wr_take) buffer.d[waddr][7:0] = din;
+reg [7:0] buffer {8} @(posedge wr_clk);
+reg [7:0] rd_data @(posedge rd_clk);
+
+if (wr_take) begin
+    buffer.d[waddr][7:0] = din;
+end
 ~~~
+
+[async_fifo.v](../generated/async_fifo.v#L260-L279)
+
 ~~~verilog
-reg [7:0] buffer_q_word_0; // ... word 7
+reg [7:0] buffer_q_word_0;
+reg [7:0] buffer_q_word_1;
+reg [7:0] buffer_q_word_2;
+reg [7:0] buffer_q_word_3;
+reg [7:0] buffer_q_word_4;
+reg [7:0] buffer_q_word_5;
+reg [7:0] buffer_q_word_6;
+reg [7:0] buffer_q_word_7;
 always @(posedge wr_clk) begin
     if (wr_take) begin
-        if (waddr == 3'd0) buffer_q_word_0 <= din;
-        // ... 其餘 word
+        if (waddr == 3'd0) buffer_q_word_0[7:0] <= din;
+        if (waddr == 3'd1) buffer_q_word_1[7:0] <= din;
+        if (waddr == 3'd2) buffer_q_word_2[7:0] <= din;
+        if (waddr == 3'd3) buffer_q_word_3[7:0] <= din;
+        if (waddr == 3'd4) buffer_q_word_4[7:0] <= din;
+        if (waddr == 3'd5) buffer_q_word_5[7:0] <= din;
+        if (waddr == 3'd6) buffer_q_word_6[7:0] <= din;
+        if (waddr == 3'd7) buffer_q_word_7[7:0] <= din;
     end
 end
 ~~~
@@ -329,16 +574,27 @@ end
 沒有 memory 關鍵字；此版本展開為 DFF banks 及 read mux，
 不保證 RAM inference。動態地址精確位寬、陣列深度為 2 的冪次。
 
+[async_fifo.cv](../examples/async_fifo.cv#L107-L110)
+
 ~~~verilog
-if (rd_rst_busy) rd_data.d = 8'd0;
-else if_cdc (rd_take)
+if (rd_rst_busy)
+    rd_data.d = 8'd0;
+else if_cdc (rd_take) begin
     rd_data.d = buffer.q[raddr][7:0];
 ~~~
+
+[async_fifo.v](../generated/async_fifo.v#L280-L288)
+
 ~~~verilog
-always @(posedge rd_clk)
-    if (rd_rst_busy) rd_data <= 8'd0;
-    else if (rd_take)
-        rd_data <= (raddr == 3'd0 ? buffer_q_word_0 : /* ... */ 8'd0);
+always @(posedge rd_clk) begin
+    if (rd_rst_busy) begin
+        rd_data <= 8'd0;
+    end else begin
+        if (rd_take) begin
+            rd_data <= (raddr == 3'd0 ? buffer_q_word_0[7:0] : (raddr == 3'd1 ? buffer_q_word_1[7:0] : (raddr == 3'd2 ? buffer_q_word_2[7:0] : (raddr == 3'd3 ? buffer_q_word_3[7:0] : (raddr == 3'd4 ? buffer_q_word_4[7:0] : (raddr == 3'd5 ? buffer_q_word_5[7:0] : (raddr == 3'd6 ? buffer_q_word_6[7:0] : (raddr == 3'd7 ? buffer_q_word_7[7:0] : 8'd0))))))));
+        end
+    end
+end
 ~~~
 
 if_cdc / else if_cdc 仍檢查 guard、來源已註冊 .q、
@@ -346,57 +602,103 @@ if_cdc / else if_cdc 仍檢查 guard、來源已註冊 .q、
 其餘分支正常檢查。**不自動證明**資料穩定、握手、Gray code、
 MTBF 或順序。是供 manifest、SDC 與人工審核使用的資訊。
 
+### 整批寫入與錯誤提示
+
+名稱後的 `{N}` 是字數，限一維、深度為 2 到 1024 的二次冪。只允許在寫入端以 `[:]` 選取所有字，必須指定完整位元範圍並提供等寬常數，不能用在 `if_cdc`。整批寫入達 256 位元時會發出 `W_ARRAY_FANOUT`。同一控制區塊可寫入互不重疊的字或位元。動態位址可能與任何字重疊。每個陣列只能有一個驅動來源。
+
+把 [controls.cv](../tutorial/controls.cv) 的 `[:]` 改成 `[*]` 即可重現下列診斷。每則錯誤最多列出三個建議，按優先順序排列。
+
+~~~text
+error[ARRAY_SELECTOR]: invalid index or bit selector
+ --> build/bad-selector.cv:16:14
+  |
+16 |         rf.d[*][7:0] = 8'd0;
+  |              ^
+  = help: use [address][hi:lo] for one array element
+  = help: use .d[:][hi:lo] for all elements on write
+  = help: use [hi:lo] for a packed bit range
+~~~
+
 ## 10. Inout、Instance、外部 Verilog IP
 
+[i2c_master.cv](../examples/i2c_master.cv#L42-L43)
+
 ~~~verilog
-inout sda @(posedge clk);
-sda.o = drive_low.q ? 1'b0 : 1'bz;
-wire idle = local_en & sda.i.sync;
+scl.o = scl_low.q ? 1'b0 : 1'bz;
+sda.o = sda_low.q ? 1'b0 : 1'bz;
 ~~~
+
+[i2c_master.v](../generated/i2c_master.v#L61-L62)
+
 ~~~verilog
-inout wire sda;
-assign sda = drive_low ? 1'b0 : 1'bz;
-// sda 經 clock 同步器後成為 sda_i_sync_3
-assign idle = local_en & sda_i_sync_3;
+assign scl = (scl_low ? 1'b0 : 1'bz);
+assign sda = (sda_low ? 1'b0 : 1'bz);
 ~~~
 
 Named pin 如 Verilog，output 必須在 pin 內接收宣告，input 可使用合法算式。
 
+[instance.cv](../examples/instance.cv#L18-L23)
+
 ~~~verilog
-alu u_alu (
-    .clk(clk_b),
-    .a(data + remote.q.sync(3)),
+child u_alu (
+    .clk(clkb),
+    .a(data + flag.sync(3)),
     .b(16'd1),
     .result(wire [15:0] result)
 );
 ~~~
+
+[instance.v](../generated/instance.v#L20-L28)
+
 ~~~verilog
-wire [15:0] result;
-alu u_alu(.clk(clk_b), .a(data + remote_q_sync_3),
-          .b(16'd1), .result(result));
+(* ASYNC_REG = "TRUE" *) reg flag_sync_1;
+(* ASYNC_REG = "TRUE" *) reg flag_sync_2;
+(* ASYNC_REG = "TRUE" *) reg flag_sync_3;
+child u_alu (.clk(clkb), .a((data + flag_sync_3)), .b(16'd1), .result(result));
+always @(posedge clkb) begin
+    flag_sync_1 <= flag;
+    flag_sync_2 <= flag_sync_1;
+    flag_sync_3 <= flag_sync_2;
+end
 ~~~
 
 Instance 一律檢查方向、位寬和 formal clock 到 actual clock 的映射。
 對外部 IP 使用一份 extern module 的 metadata 宣告，實際 Verilog 另行編譯。
 外部 output 接收線須先標註時脈域，才能作為邏輯運算元。輸入 pad 透過 `.i.sync` 取樣。
 
+[external_ip.cv](../examples/external_ip.cv#L1-L27)
+
 ~~~verilog
-extern module ip(
-    inclk src;
+// Only an interface contract: the Verilog implementation is supplied separately.
+extern module clock_source(
+    inclk source;
     inrst rst;
-    outclk out_clk;
-    outrst out_rst;
+    outclk generated_clk;
+    outrst reset_out;
     output status;
 );
-ip u_ip(
-    .src(clk), .rst(rst),
-    .out_clk(setclk derived),
-    .out_rst(wirerst reset),
-    .status(wire status @(posedge derived))
+
+module external_ip(
+    inclk clk;
+    inrst rst;
+    output ready.q;
 );
+    clock_source u_source (
+        .source(clk),
+        .rst(rst),
+        .generated_clk(setclk slow),
+        .reset_out(wirerst child_rst),
+        .status(wire status @(posedge slow))
+    );
+    reg ready @(posedge slow);
+    if (child_rst.sync(3))
+        ready.d = 1'b0;
+    else
+        ready.d = status;
+endmodule
 ~~~
 
-轉譯得到普通 instance 與 derived/reset/status wire，不生成另一個 ip module。
+轉譯得到普通 instance 與 slow/child_rst/status wire，不生成另一個 ip module。
 setclk 僅接收 clock output pin，不允許由任意 data logic 改動 clock。
 
 ## 11. SDC、manifest、目前限制

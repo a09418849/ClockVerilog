@@ -1,0 +1,38 @@
+module controls(
+    inclk clk;
+    inrst rst_n;
+    input we @(posedge clk);
+    input [1:0] addr @(posedge clk);
+    input [7:0] data @(posedge clk);
+    output value;
+    output flags;
+    output extended;
+    output active;
+    output sampled.q;
+);
+    reg [7:0] rf {4} @(posedge clk);
+    reg sampled @(posedge clk);
+    if (!rst_n.force) begin
+        rf.d[:][7:0] = 8'd0;
+        sampled.d = 1'b0;
+    end else begin
+        if (we) rf.d[addr][7:0] = data;
+        sampled.d = 1'b1;
+    end
+
+    wire [7:0] value = rf.q[addr][7:0];
+    wire [5:0] flags = {|value, &value, ^value, ~|value, ~&value, ~^value};
+    wire [15:0] extended = {{8{value[7]}}, value};
+
+    fsm mode @(posedge clk or negedge rst_n) begin
+        wire active = mode.cur == RUN;
+        statrst !rst_n.force -> IDLE;
+        case IDLE ('b0) begin
+            if (we) -> RUN;
+        end
+        case RUN ('b1) begin
+            if (!we) -> IDLE;
+        end
+        default : IDLE;
+    endfsm
+endmodule

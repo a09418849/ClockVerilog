@@ -352,6 +352,7 @@
 "symbols":[{"module":"reset_logic","name":"clk","width":1,"domain":"","role":"Clock"},{"module":"reset_logic","name":"count","width":8,"domain":"@(posedge clk)","role":"Reg"},{"module":"reset_logic","name":"en","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"reset_logic","name":"reset_a","width":1,"domain":"asynchronous(reset_a)","role":"Reset"},{"module":"reset_logic","name":"reset_b","width":1,"domain":"asynchronous(reset_b)","role":"Reset"},{"module":"reset_logic","name":"rst","width":1,"domain":"asynchronous(rst)","role":"Reset"}],
 "events":[],
 "clock_gates":[],
+"reset_connections":[],
 "externals":[]
 }
 }

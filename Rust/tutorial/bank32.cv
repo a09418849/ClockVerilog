@@ -1,0 +1,13 @@
+module bank32(
+    inclk clk;
+    inrst rst;
+    input we @(posedge clk);
+    input [4:0] addr @(posedge clk);
+    input [31:0] data @(posedge clk);
+    output value;
+);
+    reg [31:0] rf {32} @(posedge clk);
+    if (rst.sync) rf.d[:][31:0] = 32'd0;
+    else if (we) rf.d[addr][31:0] = data;
+    wire [31:0] value = rf.q[addr][31:0];
+endmodule

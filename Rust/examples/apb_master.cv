@@ -23,7 +23,6 @@ module apb_master(
     output error.q;
     output done.q;
 );
-    fsm state_apb @(posedge pclk);
     reg [31:0] PADDR @(posedge pclk);
     reg PWRITE @(posedge pclk);
     reg [31:0] PWDATA @(posedge pclk);
@@ -35,7 +34,7 @@ module apb_master(
     wire [3:0] PSTRB = PWRITE.q ? strb.q : 4'b0000;
     wire [2:0] PPROT = 3'b000;
 
-    state_apb begin
+    fsm state_apb @(posedge pclk) begin
         wire req_ready = (state_apb.cur == IDLE) && !rst.sync(3);
         wire accept = req_valid && req_ready;
         wire PSEL = (state_apb.cur == SETUP) || (state_apb.cur == ACCESS);
@@ -71,5 +70,5 @@ module apb_master(
             end
         end
         default : IDLE;
-    end
+    endfsm
 endmodule

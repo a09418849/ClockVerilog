@@ -1,16 +1,38 @@
 //! Logical timing contract, independent of any synthesis engine.
 //! Physical instance/pin names must be confirmed after mapping.
-use crate::ast::{Diagnostic,Domain,PortKind,Result,Span};
-use crate::compiler::{Metadata,PortInfo};
-use std::collections::{BTreeMap,BTreeSet};
-fn quote(s:&str)->String {
-    let mut v=String::from("\"");
-    for c in s.chars(){match c{'"'=>v.push_str("\\\""),'\\'=>v.push_str("\\\\"),'\n'=>v.push_str("\\n"),'\r'=>v.push_str("\\r"),'\t'=>v.push_str("\\t"),c if c.is_control()=>v.push_str(&format!("\\u{:04x}",c as u32)),_=>v.push(c)}}
-    v.push('"');v
+use crate::ast::{Diagnostic, Domain, PortKind, Result, Span};
+use crate::compiler::{Metadata, PortInfo};
+use std::collections::{BTreeMap, BTreeSet};
+fn quote(s: &str) -> String {
+    let mut v = String::from("\"");
+    for c in s.chars() {
+        match c {
+            '"' => v.push_str("\\\""),
+            '\\' => v.push_str("\\\\"),
+            '\n' => v.push_str("\\n"),
+            '\r' => v.push_str("\\r"),
+            '\t' => v.push_str("\\t"),
+            c if c.is_control() => v.push_str(&format!("\\u{:04x}", c as u32)),
+            _ => v.push(c),
+        }
+    }
+    v.push('"');
+    v
 }
-fn strmap(m:&BTreeMap<String,String>)->String{format!("{{{}}}",m.iter().map(|(k,v)|format!("{}:{}",quote(k),quote(v))).collect::<Vec<_>>().join(","))}
+fn strmap(m: &BTreeMap<String, String>) -> String {
+    format!(
+        "{{{}}}",
+        m.iter()
+            .map(|(k, v)| format!("{}:{}", quote(k), quote(v)))
+            .collect::<Vec<_>>()
+            .join(",")
+    )
+}
 fn list<T>(items: impl IntoIterator<Item = T>, encode: impl Fn(T) -> String) -> String {
-    format!("[{}]", items.into_iter().map(encode).collect::<Vec<_>>().join(","))
+    format!(
+        "[{}]",
+        items.into_iter().map(encode).collect::<Vec<_>>().join(",")
+    )
 }
 
 fn strings(items: &[String]) -> String {
@@ -28,27 +50,51 @@ pub fn yosys_extension(m: &Metadata) -> String {
 
 fn encode(m: &Metadata, yosys: bool) -> String {
     let absent = if yosys { "\"\"" } else { "null" };
-    let flag = |value: bool| if yosys { u8::from(value).to_string() } else { value.to_string() };
-    let domain = |d:&Option<Domain>| {d.as_ref().map(|x|quote(&x.to_string())).unwrap_or_else(||absent.into())};
-    let port = |p: &PortInfo| {
-        format!(
+    let flag = |value: bool| {
+        if yosys {
+            u8::from(value).to_string()
+        } else {
+            value.to_string()
+        }
+    };
+    let domain = |d: &Option<Domain>| {
+        d.as_ref()
+            .map(|x| quote(&x.to_string()))
+            .unwrap_or_else(|| absent.into())
+    };
+    let port =
+        |p: &PortInfo| {
+            format!(
             "{{\"name\":{},\"kind\":{},\"width\":{},\"domain\":{},\"clock_ref\":{},\"opaque\":{}}}",
             quote(&p.name), quote(&format!("{:?}", p.kind)), p.width, domain(&p.domain),
             p.clock_ref.as_deref().map(quote).unwrap_or_else(|| absent.into()), flag(p.opaque)
         )
-    };
-    let ports = m.ports.iter().map(|(name, ports)| {
-        format!("{}:{}", quote(name), list(ports, port))
-    }).collect::<Vec<_>>().join(",\n");
-    let syncs = list(&m.syncs, |s| format!(
-        concat!(
-            "{{\"module\":{},\"source\":{},\"source_net\":{},\"source_domain\":{},",
-            "\"domain\":{},\"prefix\":{},\"stages\":{},\"width\":{},\"cross\":{}}}"
-        ),
-        quote(&s.module), quote(&s.source), quote(&s.source_net), quote(&s.source_domain.to_string()),
-        quote(&s.destination.to_string()), quote(&s.prefix), s.stages, s.width, flag(s.cross)
-    ));
-    let crossings = list(&m.crossings, |c| format!(
+        };
+    let ports = m
+        .ports
+        .iter()
+        .map(|(name, ports)| format!("{}:{}", quote(name), list(ports, port)))
+        .collect::<Vec<_>>()
+        .join(",\n");
+    let syncs = list(&m.syncs, |s| {
+        format!(
+            concat!(
+                "{{\"module\":{},\"source\":{},\"source_net\":{},\"source_domain\":{},",
+                "\"domain\":{},\"prefix\":{},\"stages\":{},\"width\":{},\"cross\":{}}}"
+            ),
+            quote(&s.module),
+            quote(&s.source),
+            quote(&s.source_net),
+            quote(&s.source_domain.to_string()),
+            quote(&s.destination.to_string()),
+            quote(&s.prefix),
+            s.stages,
+            s.width,
+            flag(s.cross)
+        )
+    });
+    let crossings = list(&m.crossings, |c| {
+        format!(
         concat!(
             "{{\"module\":{},\"source\":{},\"source_nets\":{},\"destination\":{},",
             "\"destination_nets\":{},\"from\":{},\"to\":{},\"guards\":{},\"status\":\"DECLARED_UNPROVEN\"}}"
@@ -56,104 +102,265 @@ fn encode(m: &Metadata, yosys: bool) -> String {
         quote(&c.module), quote(&c.source), strings(&c.source_nets),
         quote(&c.destination), strings(&c.destination_nets), quote(&c.from.to_string()),
         quote(&c.to.to_string()), strings(&c.guards)
-    ));
-    let instances = list(&m.instances, |i| format!(
-        "{{\"module\":{},\"instance\":{},\"child\":{},\"clocks\":{},\"pins\":{}}}",
-        quote(&i.module), quote(&i.name), quote(&i.child), strmap(&i.clock_map),
-        list(&i.pins, |p| format!(
-            concat!(
+    )
+    });
+    let instances = list(&m.instances, |i| {
+        format!(
+            "{{\"module\":{},\"instance\":{},\"child\":{},\"clocks\":{},\"pins\":{}}}",
+            quote(&i.module),
+            quote(&i.name),
+            quote(&i.child),
+            strmap(&i.clock_map),
+            list(&i.pins, |p| format!(
+                concat!(
                 "{{\"name\":{},\"kind\":{},\"width\":{},\"connection\":{},\"formal_domain\":{},",
                 "\"mapped_domain\":{},\"actual_domain\":{}}}"
             ),
-            quote(&p.name), quote(&format!("{:?}", p.kind)), p.width, quote(&p.connection),
-            domain(&p.formal_domain), domain(&p.mapped_domain), domain(&p.actual_domain)
-        ))
-    ));
-    let types = list(&m.types, |t| format!(
-        "{{\"module\":{},\"name\":{},\"width\":{},\"domain\":{},\"role\":{}}}",
-        quote(&t.module), quote(&t.name), t.width, domain(&t.domain), quote(&t.role)
-    ));
-    let events = list(&m.events, |e| format!(
-        concat!(
-            "{{\"module\":{},\"fsm\":{},\"source\":{},\"domain\":{},\"mode\":{},",
-            "\"count\":{},\"pulse\":{},\"output\":{},\"states\":{}}}"
-        ),
-        quote(&e.module), quote(&e.fsm), quote(&e.source), quote(&e.domain.to_string()),
-        quote(&e.mode), e.count, e.pulse, quote(&e.output), list(&e.states, |s| quote(s))
-    ));
-    let gates = list(&m.gates, |g| format!(
+                quote(&p.name),
+                quote(&format!("{:?}", p.kind)),
+                p.width,
+                quote(&p.connection),
+                domain(&p.formal_domain),
+                domain(&p.mapped_domain),
+                domain(&p.actual_domain)
+            ))
+        )
+    });
+    let types = list(&m.types, |t| {
+        format!(
+            "{{\"module\":{},\"name\":{},\"width\":{},\"domain\":{},\"role\":{}}}",
+            quote(&t.module),
+            quote(&t.name),
+            t.width,
+            domain(&t.domain),
+            quote(&t.role)
+        )
+    });
+    let events = list(&m.events, |e| {
+        format!(
+            concat!(
+                "{{\"module\":{},\"fsm\":{},\"source\":{},\"domain\":{},\"mode\":{},",
+                "\"count\":{},\"pulse\":{},\"output\":{},\"states\":{}}}"
+            ),
+            quote(&e.module),
+            quote(&e.fsm),
+            quote(&e.source),
+            quote(&e.domain.to_string()),
+            quote(&e.mode),
+            e.count,
+            e.pulse,
+            quote(&e.output),
+            list(&e.states, |s| quote(s))
+        )
+    });
+    let gates = list(&m.gates, |g| {
+        format!(
         "{{\"module\":{},\"source\":{},\"output\":{},\"enable\":{},\"status\":\"REVIEW_GENERATED_CLOCK\"}}",
         quote(&g.module), quote(&g.clock), quote(&g.output), quote(&g.enable)
-    ));
+    )
+    });
+    let resets = list(&m.reset_connections, |r| {
+        format!(
+        concat!("{{\"module\":{},\"source\":{},\"destination\":{},\"domain\":{},",
+                "\"mode\":\"force\",\"stages\":0,\"assertion\":{},\"polarity\":{},\"status\":\"REVIEW_REQUIRED\"}}"),
+        quote(&r.module),quote(&r.source),quote(&r.destination),quote(&r.domain.to_string()),
+        quote(if r.asynchronous{"asynchronous"}else{"synchronous"}),
+        quote(if r.active_low{"active_low"}else{"active_high"}))
+    });
     let externals = list(&m.externals, |s| quote(s));
     format!(
         "{{\n\"ports\":{{{ports}}},\n\"syncs\":{syncs},\n\"if_cdc\":{crossings},\n\
          \"instances\":{instances},\n\"symbols\":{types},\n\"events\":{events},\n\
-         \"clock_gates\":{gates},\n\"externals\":{externals}\n}}\n"
+         \"clock_gates\":{gates},\n\"reset_connections\":{resets},\n\"externals\":{externals}\n}}\n"
     )
 }
-pub fn top(m:&Metadata,requested:Option<&str>)->Result<String>{
-    if let Some(n)=requested{if m.ports.contains_key(n){return Ok(n.into())}return Err(Diagnostic::new("TOP",Span::default(),format!("unknown top {n}")))}
-    let children=m.instances.iter().map(|i|i.child.as_str()).collect::<BTreeSet<_>>();
-    let roots=m.ports.keys().filter(|x|!children.contains(x.as_str()) && !m.externals.contains(x.as_str())).collect::<Vec<_>>();
-    if roots.len()!=1{return Err(Diagnostic::new("TOP",Span::default(),"multiple possible tops; specify --top"))}
+pub fn top(m: &Metadata, requested: Option<&str>) -> Result<String> {
+    if let Some(n) = requested {
+        if m.ports.contains_key(n) {
+            return Ok(n.into());
+        }
+        return Err(Diagnostic::new(
+            "TOP",
+            Span::default(),
+            format!("unknown top {n}"),
+        ));
+    }
+    let children = m
+        .instances
+        .iter()
+        .map(|i| i.child.as_str())
+        .collect::<BTreeSet<_>>();
+    let roots = m
+        .ports
+        .keys()
+        .filter(|x| !children.contains(x.as_str()) && !m.externals.contains(x.as_str()))
+        .collect::<Vec<_>>();
+    if roots.len() != 1 {
+        return Err(Diagnostic::new(
+            "TOP",
+            Span::default(),
+            "multiple possible tops; specify --top",
+        ));
+    }
     Ok((*roots[0]).clone())
 }
-fn join(path:&str,n:&str)->String{if path.is_empty(){n.into()}else{format!("{path}/{n}")}}
-fn physical(d:&Domain,path:&str,clocks:&BTreeMap<String,String>)->Domain{
-    match d{Domain::Clock(e,c)=>Domain::Clock(*e,clocks.get(c).cloned().unwrap_or_else(||join(path,c))),Domain::Async(c)=>Domain::Async(join(path,c))}
+fn join(path: &str, n: &str) -> String {
+    if path.is_empty() {
+        n.into()
+    } else {
+        format!("{path}/{n}")
+    }
+}
+fn physical(d: &Domain, path: &str, clocks: &BTreeMap<String, String>) -> Domain {
+    match d {
+        Domain::Clock(e, c) => {
+            Domain::Clock(*e, clocks.get(c).cloned().unwrap_or_else(|| join(path, c)))
+        }
+        Domain::Async(c) => Domain::Async(join(path, c)),
+    }
 }
 /// Returns SDC/Tcl with deliberate mandatory fields. The caller must fill
 /// clocks and mapped endpoint selectors. False paths are only to stage one.
-pub fn sdc(m:&Metadata,top:&str)->Result<String>{
-    let ports=m.ports.get(top).ok_or_else(||Diagnostic::new("TOP",Span::default(),"missing top"))?;
+pub fn sdc(m: &Metadata, top: &str) -> Result<String> {
+    let ports = m
+        .ports
+        .get(top)
+        .ok_or_else(|| Diagnostic::new("TOP", Span::default(), "missing top"))?;
     let mut setup=vec!["# ClockVerilog SDC template: fill every blank before invoking STA.".to_string(),
         "# Physical names depend on the synthesized netlist. Verify selected pins and path coverage.".into(),
         "# Multicycle and false paths do not establish CDC protocol safety.".into(),
         "# Period units follow the timing tool (commonly ns).".into()];
-    let mut commands=vec![];let mut clocks=BTreeMap::new();
-    for p in ports{if p.kind==PortKind::InClock{
-        let key = format!("CV_PERIOD_{}", p.name);
-        let (tcl_name, value) = if p.name.contains('$') {
-            (format!("{{{key}}}"), format!("${{{key}}}"))
-        } else {
-            (key.clone(), format!("${key}"))
-        };
-        setup.push(format!("set {tcl_name} {{}}"));
-        setup.push(format!(
+    let mut commands = vec![];
+    let mut clocks = BTreeMap::new();
+    for p in ports {
+        if p.kind == PortKind::InClock {
+            let key = format!("CV_PERIOD_{}", p.name);
+            let (tcl_name, value) = if p.name.contains('$') {
+                (format!("{{{key}}}"), format!("${{{key}}}"))
+            } else {
+                (key.clone(), format!("${key}"))
+            };
+            setup.push(format!("set {tcl_name} {{}}"));
+            setup.push(format!(
             "if {{![string is double -strict {value}] || !({value} > 0 && {value} < Inf)}} {{error \"Fill {key} with a finite positive clock period\"}}"
         ));
-        commands.push(format!("create_clock -name {{{}}} -period {value} [get_ports {{{}}}]", p.name, p.name));
-        clocks.insert(p.name.clone(), p.name.clone());
-    }}
-    let mut counter=0usize;
-    fn walk(m:&Metadata,modname:&str,path:&str,clocks:&BTreeMap<String,String>,setup:&mut Vec<String>,commands:&mut Vec<String>,counter:&mut usize){
-        for s in m.syncs.iter().filter(|s|s.module==modname){
-            let a=physical(&s.source_domain,path,clocks);let b=physical(&s.destination,path,clocks);
-            if a==b{commands.push(format!("# {}: same actual domain; no false path",join(path,&s.prefix)));continue}
-            *counter+=1;let key=format!("CV_SYNC_{}_FIRST_D",counter);
-            setup.push(format!("# {} -> {}; logical first-stage register: {}_1 ({} stages)",s.source,b,join(path,&s.prefix),s.stages));
-            setup.push(format!("set {key} {{}}"));setup.push(format!("if {{${key} eq \"\"}} {{error \"Fill {key} with mapped first-stage D pin selector\"}}"));
+            commands.push(format!(
+                "create_clock -name {{{}}} -period {value} [get_ports {{{}}}]",
+                p.name, p.name
+            ));
+            clocks.insert(p.name.clone(), p.name.clone());
+        }
+    }
+    let mut counter = 0usize;
+    fn walk(
+        m: &Metadata,
+        modname: &str,
+        path: &str,
+        clocks: &BTreeMap<String, String>,
+        setup: &mut Vec<String>,
+        commands: &mut Vec<String>,
+        counter: &mut usize,
+    ) {
+        for s in m.syncs.iter().filter(|s| s.module == modname) {
+            let a = physical(&s.source_domain, path, clocks);
+            let b = physical(&s.destination, path, clocks);
+            if a == b {
+                commands.push(format!(
+                    "# {}: same actual domain; no false path",
+                    join(path, &s.prefix)
+                ));
+                continue;
+            }
+            *counter += 1;
+            let key = format!("CV_SYNC_{}_FIRST_D", counter);
+            setup.push(format!(
+                "# {} -> {}; logical first-stage register: {}_1 ({} stages)",
+                s.source,
+                b,
+                join(path, &s.prefix),
+                s.stages
+            ));
+            setup.push(format!("set {key} {{}}"));
+            setup.push(format!("if {{${key} eq \"\"}} {{error \"Fill {key} with mapped first-stage D pin selector\"}}"));
             commands.push(format!("set_false_path -to [get_pins ${key}]"));
         }
-        for c in m.crossings.iter().filter(|c|c.module==modname){
-            if physical(&c.from,path,clocks)==physical(&c.to,path,clocks){continue}
-            *counter+=1;let k=format!("CV_CDC_{}",counter);setup.push(format!("# if_cdc {} -> {}; guards: {}",join(path,&c.source),join(path,&c.destination),c.guards.join(" && ")));
-            for s in ["FROM","TO"]{let key=format!("{k}_{s}");setup.push(format!("set {key} {{}}"));setup.push(format!("if {{${key} eq \"\"}} {{error \"Fill {key} with actual mapped endpoint selector\"}}"));}
-            for (s,min) in [("SETUP",1),("HOLD",0)]{let key=format!("{k}_{s}");setup.push(format!("set {key} {{}}"));setup.push(format!("if {{![string is integer -strict ${key}] || ${key} < {min}}} {{error \"Fill {key} with valid cycles\"}}"));}
+        for r in m.reset_connections.iter().filter(|r| r.module == modname) {
+            let dest = join(path, &r.destination);
+            let source = join(path, &r.source);
+            let domain = physical(&r.domain, path, clocks);
+            let review = if r.asynchronous {
+                "preserve recovery/removal and verify release"
+            } else {
+                "preserve setup/hold and specify source timing"
+            };
+            // No first-stage D pin exists. Fail closed until the integrator reviews the direct path.
+            *counter += 1;
+            let key = format!("CV_FORCE_{}_REVIEWED", counter);
+            setup.push(format!("# REVIEW rst.force: {source} -> {dest} {domain}, {review}. Set {key} to 1 after review."));
+            setup.push(format!("set {key} {{}}"));
+            setup.push(format!(
+                "if {{${key} ne \"1\"}} {{error \"Review {key} before STA\"}}"
+            ));
+        }
+        for c in m.crossings.iter().filter(|c| c.module == modname) {
+            if physical(&c.from, path, clocks) == physical(&c.to, path, clocks) {
+                continue;
+            }
+            *counter += 1;
+            let k = format!("CV_CDC_{}", counter);
+            setup.push(format!(
+                "# if_cdc {} -> {}; guards: {}",
+                join(path, &c.source),
+                join(path, &c.destination),
+                c.guards.join(" && ")
+            ));
+            for s in ["FROM", "TO"] {
+                let key = format!("{k}_{s}");
+                setup.push(format!("set {key} {{}}"));
+                setup.push(format!("if {{${key} eq \"\"}} {{error \"Fill {key} with actual mapped endpoint selector\"}}"));
+            }
+            for (s, min) in [("SETUP", 1), ("HOLD", 0)] {
+                let key = format!("{k}_{s}");
+                setup.push(format!("set {key} {{}}"));
+                setup.push(format!("if {{![string is integer -strict ${key}] || ${key} < {min}}} {{error \"Fill {key} with valid cycles\"}}"));
+            }
             commands.push(format!("set_multicycle_path -setup ${k}_SETUP -from [get_pins ${k}_FROM] -to [get_pins ${k}_TO]"));
             commands.push(format!("set_multicycle_path -hold ${k}_HOLD -from [get_pins ${k}_FROM] -to [get_pins ${k}_TO]"));
         }
         for gate in m.gates.iter().filter(|gate| gate.module == modname) {
-            setup.push(format!("# REVIEW generated clock: {} from {}", join(path, &gate.output),
-                clocks.get(&gate.clock).cloned().unwrap_or_else(|| join(path, &gate.clock))));
+            setup.push(format!(
+                "# REVIEW generated clock: {} from {}",
+                join(path, &gate.output),
+                clocks
+                    .get(&gate.clock)
+                    .cloned()
+                    .unwrap_or_else(|| join(path, &gate.clock))
+            ));
         }
-        for i in m.instances.iter().filter(|i|i.module==modname){
-            let child=i.clock_map.iter().map(|(k,c)|(k.clone(),clocks.get(c).cloned().unwrap_or_else(||join(path,c)))).collect();
-            walk(m,&i.child,&join(path,&i.name),&child,setup,commands,counter);
+        for i in m.instances.iter().filter(|i| i.module == modname) {
+            let child = i
+                .clock_map
+                .iter()
+                .map(|(k, c)| {
+                    (
+                        k.clone(),
+                        clocks.get(c).cloned().unwrap_or_else(|| join(path, c)),
+                    )
+                })
+                .collect();
+            walk(
+                m,
+                &i.child,
+                &join(path, &i.name),
+                &child,
+                setup,
+                commands,
+                counter,
+            );
         }
     }
-    walk(m,top,"",&clocks,&mut setup,&mut commands,&mut counter);
-    setup.push("# Add generated-clock relationships, I/O delay, Gray bus skew and implementation-specific constraints.".into());setup.extend(commands);
-    Ok(setup.join("\n")+"\n")
+    walk(m, top, "", &clocks, &mut setup, &mut commands, &mut counter);
+    setup.push("# Add generated-clock relationships, I/O delay, Gray bus skew and implementation-specific constraints.".into());
+    setup.extend(commands);
+    Ok(setup.join("\n") + "\n")
 }
