@@ -304,8 +304,10 @@ def compare_constraint_classes(expected, actual):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--reference", type=Path, default=REPO / "Python")
+    parser.add_argument("--reference", type=Path, default=REPO / "build" / "reference" / "Python")
     args = parser.parse_args()
+    if not (args.reference / "src" / "clockverilog.py").is_file():
+        parser.error("provide --reference pointing to Python/ from commit 1cac60f (see README)")
     reference = args.reference.resolve()
     BUILD.mkdir(parents=True, exist_ok=True)
     summary = BUILD / "parity.json"

@@ -4,9 +4,9 @@
 
 Version 0.1.0. The short snippets explain lowering rules. For full outputs
 captured from the Rust compiler, see the [counter RTL](../generated/quickstart.v)
-and the asynchronous FIFO [RTL](../generated/async_fifo.v), [CDC manifest](../generated/async_fifo.json),
+and the asynchronous FIFO [RTL](../generated/async_fifo.v), [Yosys JSON](../generated/async_fifo.json),
 and [SDC template](../generated/async_fifo.sdc). Regenerate the
-[complete set](../generated/) with `python3 scripts/verify.py --compile-only`.
+[complete set](../generated/) with `python3 scripts/verify.py`.
 
 ## 1. Modules, wire types and source order
 

@@ -1,4 +1,5 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+   Compiling clockverilog v0.1.0 (Rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.50s
      Running unittests src/lib.rs (target/debug/build/clockverilog/cdbeb7fb8d537a04/out/clockverilog-cdbeb7fb8d537a04)
 
 running 0 tests
@@ -28,7 +29,15 @@ test shared_sync_and_constraints ... ok
 test sync_depth_alias_and_clock ... ok
 test all_examples ... ok
 
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/json_cli.rs (target/debug/build/clockverilog/8389f9169fb1ef50/out/json_cli-8389f9169fb1ef50)
+
+running 2 tests
+test export_requires_yosys_only_for_netlists ... ok
+test rejects_conflicting_json_modes_before_export ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
    Doc-tests clockverilog
 

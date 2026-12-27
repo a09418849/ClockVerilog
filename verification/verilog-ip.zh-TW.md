@@ -2,15 +2,15 @@
 
 [English](verilog-ip.md) · **繁體中文**
 
-Rust 與 Python 版都從 ClockVerilog 的 module 定義及 `extern module` 宣告取得介面。宣告可以放在上層 `.cv` 內，或和上層一起傳入另一份 `.cv`。普通 Verilog 的 `.v` 實作由 Icarus、Yosys 等工具讀取。[Rust module 解析](../Rust/src/parser.rs#L120) · [Python module 解析](../Python/src/clockverilog.py#L338)
+Rust 編譯器從 ClockVerilog 的 module 定義及 `extern module` 宣告取得介面。宣告可以放在上層 `.cv` 內，或和上層一起傳入另一份 `.cv`。普通 Verilog 的 `.v` 實作由 Icarus、Yosys 等工具讀取。[Rust module 解析](../Rust/src/parser.rs#L120)
 
 ## 編譯器行為
 
-1. 解析階層依賴，找到 instance 呼叫的 module。缺少對應的 ClockVerilog 定義或 `extern module` 時，兩版都回報 `INSTANCE_MODULE`。[Rust](../Rust/src/compiler.rs#L119) · [Python](../Python/src/clockverilog.py#L1227)
-2. 依宣告檢查具名腳位是否齊全，以及方向、位寬和時脈域。實例中的 `.ip_clk(clk)` 會把介面的 `@(posedge ip_clk)` 映射成上層的 `@(posedge clk)`。資料輸出用 `.result(wire [7:0] ip_result)` 接收。若介面省略輸出時脈域，則可在實例用 `.result(wire [7:0] ip_result @(posedge clk))` 指定。[Rust](../Rust/src/compiler.rs#L828) · [Python](../Python/src/clockverilog.py#L1073)
-3. 生成 Verilog 保留具名 instance。`extern` 只登記介面，實作由模擬或合成階段連結。Verilog 實作的真實接腳與時脈行為必須由下游工具和測試查驗。[Rust](../Rust/src/compiler.rs#L1015) · [Python](../Python/src/clockverilog.py#L1227)
+1. 解析階層依賴，找到 instance 呼叫的 module。缺少對應的 ClockVerilog 定義或 `extern module` 時，編譯器會回報 `INSTANCE_MODULE`。[Rust](../Rust/src/compiler.rs#L119)
+2. 依宣告檢查具名腳位是否齊全，以及方向、位寬和時脈域。實例中的 `.ip_clk(clk)` 會把介面的 `@(posedge ip_clk)` 映射成上層的 `@(posedge clk)`。資料輸出用 `.result(wire [7:0] ip_result)` 接收。若介面省略輸出時脈域，則可在實例用 `.result(wire [7:0] ip_result @(posedge clk))` 指定。[Rust](../Rust/src/compiler.rs#L828)
+3. 生成 Verilog 保留具名 instance。`extern` 只登記介面，實作由模擬或合成階段連結。Verilog 實作的真實接腳與時脈行為必須由下游工具和測試查驗。[Rust](../Rust/src/compiler.rs#L1015)
 
-時脈和重置輸出可在宣告中使用 `outclk` 和 `outrst`，再透過 `setclk` 和 `wirerst` 接收。[Rust 範例](../Rust/examples/external_ip.cv) · [Python 範例](../Python/examples/external_ip.cv)
+時脈和重置輸出可在宣告中使用 `outclk` 和 `outrst`，再透過 `setclk` 和 `wirerst` 接收。[Rust 範例](../Rust/examples/external_ip.cv)
 
 ## 實例
 
@@ -24,7 +24,7 @@ extern module byte_transform(
 );
 ```
 
-從儲存庫根目錄擇一編譯。兩條命令將產物寫到不同的位置。
+從儲存庫根目錄執行以下指令。
 
 ```sh
 mkdir -p build
@@ -33,13 +33,9 @@ mkdir -p build
 cargo build --manifest-path Rust/Cargo.toml --release --locked --offline
 Rust/target/release/clockverilog verification/verilog-ip/verilog_bridge.cv \
   verification/verilog-ip/byte_transform.cv -o build/rust-bridge.v
-
-# Python
-python3 Python/src/clockverilog.py verification/verilog-ip/verilog_bridge.cv \
-  verification/verilog-ip/byte_transform.cv -o build/python-bridge.v
 ```
 
-從 `build/` 選擇其中一份產物，再和既有 Verilog、測試平台一起 elaboration。以下用 Rust 的產物示範，Python 版使用 `build/python-bridge.v`。
+將輸出的 RTL 與既有的 Verilog 模組、測試平台一起編譯。
 
 ```sh
 iverilog -g2005 -s tb_verilog_bridge -o build/bridge.vvp \
@@ -60,8 +56,8 @@ vvp build/bridge.vvp
 | 實作的輸出由 8 位改成 4 位 | Icarus 在 elaboration 警告並補位，功能測試抓到錯值。 |
 | 實作改用下降緣，介面仍宣告上升緣 | Icarus elaboration 通過，功能測試抓到取樣週期錯誤。 |
 
-重跑全部實驗需 Python 3、Icarus 和所選編譯器的工具鏈。可用 `rust`、`python` 或 `both` 選擇實作。加 `--yosys` 可重跑連結後的結構檢查。[本次結果](verilog-ip-results.json)
+使用 Python 3、Icarus、Rust 與 Yosys 重跑 Rust 測試。[與歷史版本的比較結果](verilog-ip-results.json)
 
 ```sh
-python3 verification/verify_external_ip.py both --yosys
+python3 verification/verify_external_ip.py rust --yosys
 ```

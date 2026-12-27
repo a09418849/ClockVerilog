@@ -4,8 +4,8 @@
 
 版本 0.1.0。以下短程式用來說明轉譯規則。實際 Rust 編譯產物可參考
 [計數器 RTL](../generated/quickstart.v) 與非同步 FIFO 的
-[RTL](../generated/async_fifo.v)、[CDC manifest](../generated/async_fifo.json)、
-[SDC 模板](../generated/async_fifo.sdc)。執行 `python3 scripts/verify.py --compile-only`
+[RTL](../generated/async_fifo.v)、[Yosys JSON](../generated/async_fifo.json)、
+[SDC 模板](../generated/async_fifo.sdc)。執行 `python3 scripts/verify.py`
 可重新產生[全部輸出](../generated/)。
 
 ## 1. Module、Port、組合邏輯

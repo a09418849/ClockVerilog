@@ -110,6 +110,36 @@ def verify_output_digests():
         raise SystemExit(error)
 
 
+def yosys_values(value):
+    if isinstance(value, dict):
+        return {k: yosys_values(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [yosys_values(v) for v in value]
+    if isinstance(value, bool):
+        return int(value)
+    return "" if value is None else value
+
+
+def check_json(name, src, directory):
+    path = RTL / (name + ".json")
+    data = json.loads(path.read_text())
+    native = subprocess.check_output([BIN, src, "--emit", "manifest"], text=True, timeout=30)
+    if data["clockverilog"] != yosys_values(json.loads(native)):
+        raise AssertionError(f"{name}: metadata changed during export")
+    if set(data["modules"]) != set(data["clockverilog"]["ports"]):
+        raise AssertionError(f"{name}: incomplete module set")
+    top = TOP[name]
+    dest = directory / (name + ".v")
+    flow = f"read_json {json.dumps(str(path))}; hierarchy -check -top {top}; check -assert"
+    if name == "external_ip":
+        if "blackbox" not in data["modules"]["clock_source"]["attributes"]:
+            raise AssertionError("external declaration missing blackbox attribute")
+        flow += f'; read_verilog {json.dumps(str(ROOT / "tests/external_stub.v"))}; hierarchy -check -top {top}; check -assert'
+    flow += f"; write_verilog -noattr {json.dumps(str(dest))}"
+    run(["yosys", "-p", flow], log=directory / (name + ".log"))
+    return dest
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--compile-only", action="store_true", help="Rust tests and RTL elaboration only; no behavioral/synthesis claims")
@@ -129,15 +159,20 @@ def main():
     files = {p.stem: p for p in (ROOT/"examples").glob("*.cv")}
     if files.keys() != TOP.keys():
         raise SystemExit("Example/top manifest mismatch: " + str(files.keys() ^ TOP.keys()))
+    with_yosys = not (a.compile_only or a.skip_synthesis)
+    readback = BUILD / "readback"
+    readback.mkdir(parents=True, exist_ok=True)
+    recovered = {}
     latch_counts = {"latch": 1, "clock_gate": 2}
     for name,src in sorted(files.items()):
         rtl = RTL/(name+".v")
         extra = [ROOT/"tests/external_stub.v"] if name=="external_ip" else []
-        run([BIN,src,"--top",TOP[name],"-o",rtl,"--sdc",RTL/(name+".sdc"),"--manifest",RTL/(name+".json")],
+        run([BIN,src,"--top",TOP[name],"-o",rtl,"--sdc",RTL/(name+".sdc"),"--json" if with_yosys else "--manifest",RTL/(name+".json")],
             log=RTL/(name+".clockverilog.log"))
         run(["iverilog","-g2005","-s",TOP[name],"-o",REG/(name+".elab.vvp"),rtl,*extra],
             log=REG/(name+".elab.log"))
-        if not a.compile_only and not a.skip_synthesis:
+        if with_yosys:
+            recovered[name] = check_json(name, src, readback)
             sources = " ".join(json.dumps(str(path)) for path in [rtl, *extra])
             yosys_cmd = f"read_verilog {sources}; hierarchy -check -top {TOP[name]}; proc; opt; check -assert"
             yosys_cmd += "; select -assert-none t:$adlatch"
@@ -151,8 +186,12 @@ def main():
     if not a.compile_only:
         suites = prepare_baseline(REG)
         rtl_paths = {name: RTL/(name+".v") for name in files}
-        tests = list(run_baseline(suites, rtl_paths, REG, REG))
-    summary.write_text(json.dumps({"rust_tests":"passed","rtl_elaboration":"passed",
+        scores = run_baseline(suites, rtl_paths, REG, REG)
+        tests = list(scores)
+        if with_yosys and scores != run_baseline(suites, recovered, readback, REG):
+            raise AssertionError("Yosys JSON readback scoreboards differ from source RTL")
+    summary.write_text(json.dumps({"json_readback": sorted(recovered),
+        "json_behavioral_tests": tests if with_yosys else [], "rust_tests":"passed","rtl_elaboration":"passed",
         "sha256":output_digests(),
         "examples":sorted(files),"behavioral_tests":tests,
         "synthesis":"skipped" if a.skip_synthesis or a.compile_only else "passed",

@@ -2,16 +2,32 @@
 
 **English** · [繁體中文](README.zh-TW.md)
 
-ClockVerilog is an experimental RTL language that checks clock domains and generates Verilog-2001. It tracks signal widths, register ownership and clock edges across module boundaries. You can also export a JSON manifest of clock-domain crossings and an SDC template.
+ClockVerilog is an experimental hardware description language. It checks signal widths, register ownership and clock domains across modules and emits Verilog-2001, SDC templates and Yosys netlists.
 
-## Choose a compiler
+The compiler is written in Rust. Build offline with Rust 1.75+, Cargo and a system linker. It has no third-party crates. RTL, SDC and legacy metadata generation work without Python or Yosys.
 
-Both directories contain a complete compiler, 18 examples, generated outputs, tests and documentation. You can copy either directory into a separate project.
+[CLI and 18 examples](Rust/README.md) · [Language reference](Rust/docs/language.en.md) · [Verification and limitations](Rust/docs/verification.md)
 
-| Compiler | Requirements | Reference |
-| --- | --- | --- |
-| [Rust](Rust/README.md) | Rust 1.75+ and Cargo, standard library only | [Language guide](Rust/docs/language.en.md) |
-| [Python](Python/README.md) | Python 3.9+, standard library only | [Language guide](Python/docs/language.en.md) |
+## Build from source
+
+```sh
+cd Rust
+cargo build --locked --offline --release
+cargo test --locked --offline
+mkdir -p build
+./target/release/clockverilog examples/quickstart.cv -o build/counter.v
+```
+
+## Export a single Yosys JSON file
+
+Install `yosys` on PATH. Run these commands in `Rust/` to export and check one netlist.
+
+```sh
+./target/release/clockverilog examples/quickstart.cv --emit json -o build/counter.json
+yosys -p 'read_json build/counter.json; hierarchy -check -top counter; check -assert'
+```
+
+The [example netlist](Rust/generated/quickstart.json) stores native Yosys data in `modules` and domain information, synchronizers, crossing declarations and instance mappings in `clockverilog`. Preserve the original file because Yosys drops the extension on re-export. See [output options](Rust/README.md) to emit RTL, SDC and one JSON file together.
 
 ## A counter with an enable input
 
@@ -32,38 +48,27 @@ endmodule
 
 The counter samples `enable` on the rising edge of `clk`. The register reads through `.q` and updates through `.d`. When neither branch runs, it holds its value. The compiler generates a synchronizer for `rst.sync`. [Generated Verilog](Rust/generated/quickstart.v)
 
-## Compile the example
-
-Run either block from the repository root. Each compiler writes `build/counter.v` inside its own directory.
-
-### Rust
-
-```sh
-cd Rust
-cargo build --release --locked --offline
-mkdir -p build
-./target/release/clockverilog examples/quickstart.cv -o build/counter.v
-```
-
-### Python
-
-```sh
-cd Python
-mkdir -p build
-python3 src/clockverilog.py examples/quickstart.cv -o build/counter.v
-```
-
 ## Use existing Verilog modules
 
 Declare the port and clock-domain contract with `extern module` in a `.cv` file. The compiler emits a named-port instance. Give the original Verilog implementation and the generated RTL to your simulator or synthesis tool together. [Working example and test results](verification/verilog-ip.md)
 
-## Verification
+## Verification and compatibility
 
-The [Rust tests](Rust/docs/verification.md) and [Python tests](Python/docs/verification.md) run independently. The optional comparison suite exercises both compilers with the same inputs. Run these commands from the repository root with both toolchains, Icarus Verilog and Yosys installed.
+Python is used for testing only. Install Python 3.9+, Icarus Verilog, Tcl and Yosys. Run from the repository root.
 
 ```sh
+python3 Rust/scripts/verify.py
+python3 Rust/scripts/verify_contracts.py
+python3 verification/verify_external_ip.py rust --yosys
+```
+
+To repeat the differential tests, use a Git clone containing the historical commit. These commands extract the frozen Python compiler into the ignored test directory.
+
+```sh
+mkdir -p build/reference
+git archive 1cac60f1dccaf78372be2ca81e77e549bce61999 Python | tar -x -C build/reference
 python3 verification/verify_against_python.py
-python3 verification/verify_behavior.py
+python3 verification/verify_behavior.py --yosys
 python3 verification/verify_external_ip.py both --yosys
 ```
 

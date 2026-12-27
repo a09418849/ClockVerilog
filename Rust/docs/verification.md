@@ -6,7 +6,8 @@
 
 | Check | Recorded result |
 | --- | --- |
-| Native compiler | Offline check, release build and 13 tests passed on stable. All 13 tests also passed on Rust 1.75. [Summary](../results/summary.json) |
+| Native compiler | Offline check, release build and 15 tests passed on stable. All 15 tests also passed on Rust 1.75. [Summary](../results/summary.json) |
+| JSON readback | All 18 designs passed Yosys hierarchy and structural checks. All 9 baseline suites matched the RTL scores after re-emission as Verilog. |
 | Python frontend baseline | 62 original assertion groups passed and all 18 examples reproduced the archived Python outputs byte for byte. [Log](../results/python-reference.log) |
 | Differential frontend | 90/90, comprising 72 actual compiler invocations from the baseline and 18 examples. [Parity](../results/parity.json) |
 | RTL generation, elaboration and structure | 18/18. Yosys found one deliberate latch in `latch` and two in `clock_gate`. The other examples had zero inferred latches. [Structure](../results/rtl-structure.json) |
@@ -21,6 +22,28 @@ timing metadata and observable output. The comparator normalizes declaration
 order, roles and generated names where the two backends represent the same
 logic differently. Rust records event membership and emits binary state constants
 in cases where the Python snapshot represents those details differently.
+
+### JSON readback and reset
+
+All 18 JSON examples passed `synth` and `check -assert` in Yosys 0.52, with the test implementation linked for external IP. The comparison ran 22 simulation suites each on Rust RTL, historical Python RTL and JSON readback. The latch stimulus waits 1 ns between closing the enable and changing the input to avoid a simultaneous transition race.
+
+The pulse fixture uses a three-stage synchronized reset. At samples 1 and 2 the source RTL outputs zero while Yosys outputs X. All three paths agree at samples 3 through 119. Direct Yosys lowering and JSON readback agree on all 120 samples. See `pulse_before_synchronized_reset` in the behavior report. Export uses `proc -noopt` to preserve the FSM state register used for X injection. Later synthesis can change internal names and unknown-state behavior.
+
+## Build and runtime cost
+
+Measured on Linux x86-64 with a two-CPU quota, an 8 GiB memory limit, Rust 1.101.0 and Yosys 0.52. The release executable was 1,446,616 bytes. Wall time includes process startup and is the median for repeated runs. RSS is the largest individual process peak reported by Linux `wait4`. Concurrent processes are counted separately.
+
+| Task | Runs | Wall time | Peak RSS |
+| --- | ---: | ---: | ---: |
+| Offline release build with empty target directory | 1 | 10.76 s | 240 MiB |
+| Unchanged rebuild | 7 | 27.6 ms | 16.4 MiB |
+| Rebuild after touching main.rs only | 1 | 1.19 s | 148 MiB |
+| Counter to Verilog | 21 | 2.19 ms | 1.8 MiB |
+| Asynchronous FIFO to Verilog | 21 | 3.73 ms | 2.0 MiB |
+| Asynchronous FIFO to Yosys JSON | 15 | 26.58 ms | 14.1 MiB |
+| Historical Python FIFO to Verilog | 11 | 153.98 ms | 18.1 MiB |
+
+The clean build consumed 18.23 CPU seconds. Results depend on hardware, toolchain and design size.
 
 ## Reproduce
 

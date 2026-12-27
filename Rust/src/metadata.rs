@@ -8,7 +8,6 @@ fn quote(s:&str)->String {
     for c in s.chars(){match c{'"'=>v.push_str("\\\""),'\\'=>v.push_str("\\\\"),'\n'=>v.push_str("\\n"),'\r'=>v.push_str("\\r"),'\t'=>v.push_str("\\t"),c if c.is_control()=>v.push_str(&format!("\\u{:04x}",c as u32)),_=>v.push(c)}}
     v.push('"');v
 }
-fn domain(d:&Option<Domain>)->String{d.as_ref().map(|x|quote(&x.to_string())).unwrap_or_else(||"null".into())}
 fn strmap(m:&BTreeMap<String,String>)->String{format!("{{{}}}",m.iter().map(|(k,v)|format!("{}:{}",quote(k),quote(v))).collect::<Vec<_>>().join(","))}
 fn list<T>(items: impl IntoIterator<Item = T>, encode: impl Fn(T) -> String) -> String {
     format!("[{}]", items.into_iter().map(encode).collect::<Vec<_>>().join(","))
@@ -18,15 +17,26 @@ fn strings(items: &[String]) -> String {
     list(items, |s| quote(s))
 }
 
-fn port(p: &PortInfo) -> String {
-    format!(
-        "{{\"name\":{},\"kind\":{},\"width\":{},\"domain\":{},\"clock_ref\":{},\"opaque\":{}}}",
-        quote(&p.name), quote(&format!("{:?}", p.kind)), p.width, domain(&p.domain),
-        p.clock_ref.as_deref().map(quote).unwrap_or_else(|| "null".into()), p.opaque
-    )
+pub fn json(m: &Metadata) -> String {
+    encode(m, false)
 }
 
-pub fn json(m: &Metadata) -> String {
+/// The Yosys JSON frontend rejects null and boolean tokens even in extension fields.
+pub fn yosys_extension(m: &Metadata) -> String {
+    encode(m, true)
+}
+
+fn encode(m: &Metadata, yosys: bool) -> String {
+    let absent = if yosys { "\"\"" } else { "null" };
+    let flag = |value: bool| if yosys { u8::from(value).to_string() } else { value.to_string() };
+    let domain = |d:&Option<Domain>| {d.as_ref().map(|x|quote(&x.to_string())).unwrap_or_else(||absent.into())};
+    let port = |p: &PortInfo| {
+        format!(
+            "{{\"name\":{},\"kind\":{},\"width\":{},\"domain\":{},\"clock_ref\":{},\"opaque\":{}}}",
+            quote(&p.name), quote(&format!("{:?}", p.kind)), p.width, domain(&p.domain),
+            p.clock_ref.as_deref().map(quote).unwrap_or_else(|| absent.into()), flag(p.opaque)
+        )
+    };
     let ports = m.ports.iter().map(|(name, ports)| {
         format!("{}:{}", quote(name), list(ports, port))
     }).collect::<Vec<_>>().join(",\n");
@@ -36,7 +46,7 @@ pub fn json(m: &Metadata) -> String {
             "\"domain\":{},\"prefix\":{},\"stages\":{},\"width\":{},\"cross\":{}}}"
         ),
         quote(&s.module), quote(&s.source), quote(&s.source_net), quote(&s.source_domain.to_string()),
-        quote(&s.destination.to_string()), quote(&s.prefix), s.stages, s.width, s.cross
+        quote(&s.destination.to_string()), quote(&s.prefix), s.stages, s.width, flag(s.cross)
     ));
     let crossings = list(&m.crossings, |c| format!(
         concat!(

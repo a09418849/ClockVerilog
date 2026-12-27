@@ -1,10 +1,308 @@
 {
-"ports":{"counter":[{"name":"clk","kind":"InClock","width":1,"domain":null,"clock_ref":null,"opaque":false},{"name":"rst","kind":"InReset","width":1,"domain":"asynchronous(rst)","clock_ref":null,"opaque":false},{"name":"enable","kind":"Input","width":1,"domain":"@(posedge clk)","clock_ref":null,"opaque":false},{"name":"count","kind":"Output","width":8,"domain":"@(posedge clk)","clock_ref":null,"opaque":false}]},
-"syncs":[{"module":"counter","source":"rst","source_net":"rst","source_domain":"asynchronous(rst)","domain":"@(posedge clk)","prefix":"rst_sync","stages":3,"width":1,"cross":true}],
+  "creator": "Yosys 0.52 (git sha1 fee39a3284c90249e1d9684cf6944ffbbcbb8f90)",
+  "modules": {
+    "counter": {
+      "attributes": {
+        "cells_not_processed": "00000000000000000000000000000001",
+        "src": "<stdin>:2.1-25.10"
+      },
+      "ports": {
+        "clk": {
+          "direction": "input",
+          "bits": [ 2 ]
+        },
+        "rst": {
+          "direction": "input",
+          "bits": [ 3 ]
+        },
+        "enable": {
+          "direction": "input",
+          "bits": [ 4 ]
+        },
+        "count": {
+          "direction": "output",
+          "bits": [ 5, 6, 7, 8, 9, 10, 11, 12 ]
+        }
+      },
+      "cells": {
+        "$add$<stdin>:16$2": {
+          "hide_name": 1,
+          "type": "$add",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000001000",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000001000",
+            "Y_WIDTH": "00000000000000000000000000001000"
+          },
+          "attributes": {
+            "src": "<stdin>:16.27-16.39"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 5, 6, 7, 8, 9, 10, 11, 12 ],
+            "B": [ "1", "0", "0", "0", "0", "0", "0", "0" ],
+            "Y": [ 13, 14, 15, 16, 17, 18, 19, 20 ]
+          }
+        },
+        "$procdff$10": {
+          "hide_name": 1,
+          "type": "$dff",
+          "parameters": {
+            "CLK_POLARITY": "1",
+            "WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "<stdin>:20.5-24.8"
+          },
+          "port_directions": {
+            "CLK": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "CLK": [ 2 ],
+            "D": [ 21 ],
+            "Q": [ 22 ]
+          }
+        },
+        "$procdff$11": {
+          "hide_name": 1,
+          "type": "$dff",
+          "parameters": {
+            "CLK_POLARITY": "1",
+            "WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "<stdin>:20.5-24.8"
+          },
+          "port_directions": {
+            "CLK": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "CLK": [ 2 ],
+            "D": [ 22 ],
+            "Q": [ 23 ]
+          }
+        },
+        "$procdff$12": {
+          "hide_name": 1,
+          "type": "$dff",
+          "parameters": {
+            "CLK_POLARITY": "1",
+            "WIDTH": "00000000000000000000000000001000"
+          },
+          "attributes": {
+            "src": "<stdin>:11.5-19.8"
+          },
+          "port_directions": {
+            "CLK": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "CLK": [ 2 ],
+            "D": [ 24, 25, 26, 27, 28, 29, 30, 31 ],
+            "Q": [ 5, 6, 7, 8, 9, 10, 11, 12 ]
+          }
+        },
+        "$procdff$9": {
+          "hide_name": 1,
+          "type": "$dff",
+          "parameters": {
+            "CLK_POLARITY": "1",
+            "WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "<stdin>:20.5-24.8"
+          },
+          "port_directions": {
+            "CLK": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "CLK": [ 2 ],
+            "D": [ 3 ],
+            "Q": [ 21 ]
+          }
+        },
+        "$procmux$4": {
+          "hide_name": 1,
+          "type": "$mux",
+          "parameters": {
+            "WIDTH": "00000000000000000000000000001000"
+          },
+          "attributes": {
+            "src": "<stdin>:15.17-15.23|<stdin>:15.13-17.16"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "S": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 5, 6, 7, 8, 9, 10, 11, 12 ],
+            "B": [ 13, 14, 15, 16, 17, 18, 19, 20 ],
+            "S": [ 4 ],
+            "Y": [ 32, 33, 34, 35, 36, 37, 38, 39 ]
+          }
+        },
+        "$procmux$7": {
+          "hide_name": 1,
+          "type": "$mux",
+          "parameters": {
+            "WIDTH": "00000000000000000000000000001000"
+          },
+          "attributes": {
+            "full_case": "00000000000000000000000000000001",
+            "src": "<stdin>:12.13-12.23|<stdin>:12.9-18.12"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "S": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 32, 33, 34, 35, 36, 37, 38, 39 ],
+            "B": [ "0", "0", "0", "0", "0", "0", "0", "0" ],
+            "S": [ 23 ],
+            "Y": [ 24, 25, 26, 27, 28, 29, 30, 31 ]
+          }
+        }
+      },
+      "netnames": {
+        "$0\\count[7:0]": {
+          "hide_name": 1,
+          "bits": [ 24, 25, 26, 27, 28, 29, 30, 31 ],
+          "attributes": {
+            "src": "<stdin>:11.5-19.8"
+          }
+        },
+        "$0\\rst_sync_1[0:0]": {
+          "hide_name": 1,
+          "bits": [ 3 ],
+          "attributes": {
+            "src": "<stdin>:20.5-24.8"
+          }
+        },
+        "$0\\rst_sync_2[0:0]": {
+          "hide_name": 1,
+          "bits": [ 21 ],
+          "attributes": {
+            "src": "<stdin>:20.5-24.8"
+          }
+        },
+        "$0\\rst_sync_3[0:0]": {
+          "hide_name": 1,
+          "bits": [ 22 ],
+          "attributes": {
+            "src": "<stdin>:20.5-24.8"
+          }
+        },
+        "$add$<stdin>:16$2_Y": {
+          "hide_name": 1,
+          "bits": [ 13, 14, 15, 16, 17, 18, 19, 20 ],
+          "attributes": {
+            "src": "<stdin>:16.27-16.39"
+          }
+        },
+        "$procmux$4_Y": {
+          "hide_name": 1,
+          "bits": [ 32, 33, 34, 35, 36, 37, 38, 39 ],
+          "attributes": {
+          }
+        },
+        "$procmux$5_CMP": {
+          "hide_name": 1,
+          "bits": [ 4 ],
+          "attributes": {
+          }
+        },
+        "$procmux$7_Y": {
+          "hide_name": 1,
+          "bits": [ 24, 25, 26, 27, 28, 29, 30, 31 ],
+          "attributes": {
+          }
+        },
+        "$procmux$8_CMP": {
+          "hide_name": 1,
+          "bits": [ 23 ],
+          "attributes": {
+          }
+        },
+        "clk": {
+          "hide_name": 0,
+          "bits": [ 2 ],
+          "attributes": {
+            "src": "<stdin>:3.16-3.19"
+          }
+        },
+        "count": {
+          "hide_name": 0,
+          "bits": [ 5, 6, 7, 8, 9, 10, 11, 12 ],
+          "attributes": {
+            "src": "<stdin>:6.22-6.27"
+          }
+        },
+        "enable": {
+          "hide_name": 0,
+          "bits": [ 4 ],
+          "attributes": {
+            "src": "<stdin>:5.16-5.22"
+          }
+        },
+        "rst": {
+          "hide_name": 0,
+          "bits": [ 3 ],
+          "attributes": {
+            "src": "<stdin>:4.16-4.19"
+          }
+        },
+        "rst_sync_1": {
+          "hide_name": 0,
+          "bits": [ 21 ],
+          "attributes": {
+            "ASYNC_REG": "TRUE",
+            "src": "<stdin>:8.34-8.44"
+          }
+        },
+        "rst_sync_2": {
+          "hide_name": 0,
+          "bits": [ 22 ],
+          "attributes": {
+            "ASYNC_REG": "TRUE",
+            "src": "<stdin>:9.34-9.44"
+          }
+        },
+        "rst_sync_3": {
+          "hide_name": 0,
+          "bits": [ 23 ],
+          "attributes": {
+            "ASYNC_REG": "TRUE",
+            "src": "<stdin>:10.34-10.44"
+          }
+        }
+      }
+    }
+  }
+,
+  "clockverilog": {
+"ports":{"counter":[{"name":"clk","kind":"InClock","width":1,"domain":"","clock_ref":"","opaque":0},{"name":"rst","kind":"InReset","width":1,"domain":"asynchronous(rst)","clock_ref":"","opaque":0},{"name":"enable","kind":"Input","width":1,"domain":"@(posedge clk)","clock_ref":"","opaque":0},{"name":"count","kind":"Output","width":8,"domain":"@(posedge clk)","clock_ref":"","opaque":0}]},
+"syncs":[{"module":"counter","source":"rst","source_net":"rst","source_domain":"asynchronous(rst)","domain":"@(posedge clk)","prefix":"rst_sync","stages":3,"width":1,"cross":1}],
 "if_cdc":[],
 "instances":[],
-"symbols":[{"module":"counter","name":"clk","width":1,"domain":null,"role":"Clock"},{"module":"counter","name":"count","width":8,"domain":"@(posedge clk)","role":"Reg"},{"module":"counter","name":"enable","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"counter","name":"rst","width":1,"domain":"asynchronous(rst)","role":"Reset"}],
+"symbols":[{"module":"counter","name":"clk","width":1,"domain":"","role":"Clock"},{"module":"counter","name":"count","width":8,"domain":"@(posedge clk)","role":"Reg"},{"module":"counter","name":"enable","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"counter","name":"rst","width":1,"domain":"asynchronous(rst)","role":"Reset"}],
 "events":[],
 "clock_gates":[],
 "externals":[]
+}
 }

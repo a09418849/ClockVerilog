@@ -19,6 +19,11 @@ NUMBER = r"[-+]?\d+(?:\.\d+)?"
 DELAY_PAIR = re.compile(rf"\(({NUMBER})::({NUMBER})\)")
 
 
+def load_metadata(rtl):
+    data = json.loads(rtl.with_suffix(".json").read_text())
+    return data.get("clockverilog", data)
+
+
 def tool_version(argv):
     return subprocess.run(argv, check=True, capture_output=True, text=True, timeout=20).stdout.splitlines()[0]
 
@@ -61,7 +66,7 @@ def synthesize(directory, liberty):
             raise AssertionError(f"unmapped or missing sequential cells in {name}: {sorted(set(used))}")
         if any(not SIMPLE.match(cell) and not cell.startswith("DFF") for cell in used):
             raise AssertionError(f"non-unconditional mapping in {name}")
-        manifest = json.loads(rtl.with_suffix(".json").read_text())
+        manifest = load_metadata(rtl)
         links = verify_mapped_synchronizers(top, manifest, out.with_suffix(".json"))
         netlists[name] = (out, {"rust_rtl_sha256": sha(rtl), "netlist_sha256": sha(out),
                                 "cells": len(used), "cell_types": sorted(set(used)),
@@ -146,7 +151,7 @@ def simulate_mapped_i2c(directory, liberty, model, suite, vectors):
         f"write_verilog -noattr -noexpr {yosys_quote(net)}",
     ]) + "\n")
     run(["yosys", "-Q", "-T", "-s", script], log=directory/(design+".synth.log"))
-    manifest = json.loads(rtl.with_suffix(".json").read_text())
+    manifest = load_metadata(rtl)
     links = verify_mapped_synchronizers(TOP[design], manifest, net_json)
     trace, _ = simulate(name, top, net, tb, directory=directory, models=[model])
     return {"rust_rtl_sha256": sha(rtl), "netlist_sha256": sha(net), "tri_state_cells": 2,
@@ -191,7 +196,7 @@ def verify_sdc_selectors(directory, design, netlist, liberty):
     path_checks = []
     if bundles:
         ((source, destination, key),) = bundles
-        manifest = json.loads(generated.with_suffix(".json").read_text())
+        manifest = load_metadata(generated)
         (crossing,) = manifest["if_cdc"]
         if design != "async_fifo" or (source, destination) != ("u_storage/buffer", "u_storage/rd_data"):
             raise AssertionError(f"unexpected bundled-data crossing in {design}")

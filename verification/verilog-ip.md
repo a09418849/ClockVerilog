@@ -2,15 +2,15 @@
 
 **English** · [繁體中文](verilog-ip.zh-TW.md)
 
-ClockVerilog resolves module names from the `.cv` inputs. Place the external signature in the caller or a separate `.cv` file. Pass the original `.v` implementation to the simulator or synthesis tool. [Rust parser](../Rust/src/parser.rs#L120) · [Python parser](../Python/src/clockverilog.py#L338)
+ClockVerilog resolves module names from the `.cv` inputs. Place the external signature in the caller or a separate `.cv` file. Pass the original `.v` implementation to the simulator or synthesis tool. [Rust parser](../Rust/src/parser.rs#L120)
 
-## How the compilers check the interface
+## How the compiler checks the interface
 
-1. Both compilers look up the child module in the dependency graph. An unresolved name triggers `INSTANCE_MODULE`. [Rust](../Rust/src/compiler.rs#L119) · [Python](../Python/src/clockverilog.py#L1227)
-2. The instance must connect each named port with the declared direction, width and clock domain. Here `.ip_clk(clk)` maps `@(posedge ip_clk)` to the parent’s `@(posedge clk)`. If the external data output has no declared domain, specify it in the binding with `.result(wire [7:0] ip_result @(posedge clk))`. [Rust](../Rust/src/compiler.rs#L828) · [Python](../Python/src/clockverilog.py#L1073)
-3. The compiler records the signature and emits a named-port instance. Downstream tools link the Verilog implementation. [Rust](../Rust/src/compiler.rs#L1015) · [Python](../Python/src/clockverilog.py#L1227)
+1. ClockVerilog looks up the child module in the dependency graph. An unresolved name triggers `INSTANCE_MODULE`. [Rust](../Rust/src/compiler.rs#L119)
+2. The instance must connect each named port with the declared direction, width and clock domain. Here `.ip_clk(clk)` maps `@(posedge ip_clk)` to the parent’s `@(posedge clk)`. If the external data output has no declared domain, specify it in the binding with `.result(wire [7:0] ip_result @(posedge clk))`. [Rust](../Rust/src/compiler.rs#L828)
+3. The compiler records the signature and emits a named-port instance. Downstream tools link the Verilog implementation. [Rust](../Rust/src/compiler.rs#L1015)
 
-For clock and reset outputs, use `outclk` and `outrst` in the signature and receive them with `setclk` and `wirerst` on the instance. [Rust example](../Rust/examples/external_ip.cv) · [Python example](../Python/examples/external_ip.cv)
+For clock and reset outputs, use `outclk` and `outrst` in the signature and receive them with `setclk` and `wirerst` on the instance. [Rust example](../Rust/examples/external_ip.cv)
 
 ## Example
 
@@ -24,7 +24,7 @@ extern module byte_transform(
 );
 ```
 
-Run either compiler from the repository root. Both write to separate files under `build/`.
+Run from the repository root.
 
 ```sh
 mkdir -p build
@@ -33,13 +33,9 @@ mkdir -p build
 cargo build --manifest-path Rust/Cargo.toml --release --locked --offline
 Rust/target/release/clockverilog verification/verilog-ip/verilog_bridge.cv \
   verification/verilog-ip/byte_transform.cv -o build/rust-bridge.v
-
-# Python
-python3 Python/src/clockverilog.py verification/verilog-ip/verilog_bridge.cv \
-  verification/verilog-ip/byte_transform.cv -o build/python-bridge.v
 ```
 
-Link the generated wrapper with the Verilog implementation and testbench. For Python, substitute `build/python-bridge.v` in the following command.
+Link the generated wrapper with the Verilog implementation and testbench.
 
 ```sh
 iverilog -g2005 -s tb_verilog_bridge -o build/bridge.vvp \
@@ -60,8 +56,8 @@ vvp build/bridge.vvp
 | Verilog output narrowed to four bits | Icarus warned and padded the signal. The testbench detected the incorrect value. |
 | Falling-edge implementation with a rising-edge signature | Elaboration succeeded. The testbench detected the incorrect cycle. |
 
-Run with `rust`, `python` or `both`. The runner requires Python, Icarus Verilog and the selected compiler toolchain. Add `--yosys` to check the linked design. [Recorded results](verilog-ip-results.json)
+Run the Rust tests with Python 3, Icarus, Rust and Yosys. [Recorded comparison with the historical reference](verilog-ip-results.json)
 
 ```sh
-python3 verification/verify_external_ip.py both --yosys
+python3 verification/verify_external_ip.py rust --yosys
 ```

@@ -13,9 +13,10 @@ cargo build --release --locked --offline
 mkdir -p build
 ./target/release/clockverilog examples/quickstart.cv -o build/counter.v
 ./target/release/clockverilog examples/async_fifo.cv --check
+# 以下輸出 JSON 的指令需要 PATH 中有 yosys
 ./target/release/clockverilog examples/async_fifo.cv --top async_fifo \
   -o build/async_fifo.v --sdc build/async_fifo.sdc \
-  --manifest build/async_fifo.json
+  --json build/async_fifo.json
 ./target/release/clockverilog --help
 ```
 
@@ -69,9 +70,22 @@ end
 | `--check` | 執行語法與型別檢查 |
 | `--sync-min N` | 設定同步鏈的最少級數，預設為 3 |
 | `--sdc FILE` | 輸出時序約束模板 |
+| `--json FILE` | 以 Yosys 產生含時脈域資訊的單一網表 |
 | `--manifest FILE` | 輸出時脈域與跨域資訊 |
 | `--top MODULE` | 指定產生 SDC 時使用的頂層模組 |
-| `--emit FORMAT` | 選擇 `verilog`、`sdc` 或 `manifest` |
+| `--emit FORMAT` | 選擇 `verilog`、`sdc`、`json` 或 `manifest` |
+
+## 單一 JSON 網表
+
+`--json FILE` 可搭配 Verilog、SDC 輸出。只需 JSON 時使用 `--emit json -o FILE`。編譯器透過標準輸入將 RTL 交給 Yosys 的 `proc -noopt` 與 `write_json`，保留原生的 `creator`、`modules`、元件及連線，並在最外層加入 `clockverilog`。例如，讀取 `clockverilog.syncs` 可取得同步鏈。`extern module` 會成為黑盒子，請另外以 `read_verilog` 載入真實實作。
+
+Yosys 0.52 的讀取器不接受布林值與 `null`。擴充欄位的 `opaque`、`cross` 使用 0 或 1，缺少的時脈域及時脈參照使用空字串。Yosys 會忽略此擴充，重新輸出時會遺失它，請保留原檔。這些欄位描述原始碼的邏輯關係，映射後的腳位仍需核對。
+
+僅需舊版時脈域資料時，可用 `--manifest FILE` 或 `--emit manifest`，不需要 Yosys。每次只能選一種 JSON 輸出。
+
+```sh
+yosys -p 'read_json build/async_fifo.json; hierarchy -check -top async_fifo; check -assert'
+```
 
 ## 測試
 
@@ -81,7 +95,7 @@ end
 
 ## 範例
 
-每個範例都在 [generated/](generated/) 內附有 Verilog、SDC 模板與 JSON 清單。
+每個範例都在 [generated/](generated/) 內附有 Verilog、SDC 模板與含時脈域資訊的 Yosys JSON 網表。
 
 | 原始碼 | 功能 | 輸出 |
 | --- | --- | --- |

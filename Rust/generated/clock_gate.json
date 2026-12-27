@@ -1,10 +1,862 @@
 {
-"ports":{"clock_gate":[{"name":"clk","kind":"InClock","width":1,"domain":null,"clock_ref":null,"opaque":false},{"name":"remote_clk","kind":"InClock","width":1,"domain":null,"clock_ref":null,"opaque":false},{"name":"enable","kind":"Input","width":1,"domain":"@(posedge clk)","clock_ref":null,"opaque":false},{"name":"remote_enable","kind":"Input","width":1,"domain":"@(posedge remote_clk)","clock_ref":null,"opaque":false},{"name":"a","kind":"Output","width":1,"domain":"@(posedge clk_gt_enable)","clock_ref":null,"opaque":false},{"name":"b","kind":"Output","width":1,"domain":"@(posedge clk_gt_remote_enable_sync)","clock_ref":null,"opaque":false}]},
-"syncs":[{"module":"clock_gate","source":"remote_enable","source_net":"remote_enable","source_domain":"@(posedge remote_clk)","domain":"@(posedge clk)","prefix":"remote_enable_sync","stages":3,"width":1,"cross":true}],
+  "creator": "Yosys 0.52 (git sha1 fee39a3284c90249e1d9684cf6944ffbbcbb8f90)",
+  "modules": {
+    "clock_gate": {
+      "attributes": {
+        "cells_not_processed": "00000000000000000000000000000001",
+        "src": "<stdin>:2.1-36.10"
+      },
+      "ports": {
+        "clk": {
+          "direction": "input",
+          "bits": [ 2 ]
+        },
+        "remote_clk": {
+          "direction": "input",
+          "bits": [ 3 ]
+        },
+        "enable": {
+          "direction": "input",
+          "bits": [ 4 ]
+        },
+        "remote_enable": {
+          "direction": "input",
+          "bits": [ 5 ]
+        },
+        "a": {
+          "direction": "output",
+          "bits": [ 6 ]
+        },
+        "b": {
+          "direction": "output",
+          "bits": [ 7 ]
+        }
+      },
+      "cells": {
+        "$and$<stdin>:17$1": {
+          "hide_name": 1,
+          "type": "$and",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000001",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000001",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "<stdin>:17.28-17.62"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 2 ],
+            "B": [ 8 ],
+            "Y": [ 9 ]
+          }
+        },
+        "$and$<stdin>:18$2": {
+          "hide_name": 1,
+          "type": "$and",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000001",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000001",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "<stdin>:18.40-18.86"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 2 ],
+            "B": [ 10 ],
+            "Y": [ 11 ]
+          }
+        },
+        "$auto$proc_dlatch.cc:249:make_hold$18": {
+          "hide_name": 1,
+          "type": "$not",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000001",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "<stdin>:22.5-24.8"
+          },
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 12 ],
+            "Y": [ 13 ]
+          }
+        },
+        "$auto$proc_dlatch.cc:249:make_hold$29": {
+          "hide_name": 1,
+          "type": "$not",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000001",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "<stdin>:19.5-21.8"
+          },
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 14 ],
+            "Y": [ 15 ]
+          }
+        },
+        "$auto$proc_dlatch.cc:258:make_hold$20": {
+          "hide_name": 1,
+          "type": "$reduce_or",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000001",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "<stdin>:22.5-24.8"
+          },
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ "1" ],
+            "Y": [ 16 ]
+          }
+        },
+        "$auto$proc_dlatch.cc:258:make_hold$24": {
+          "hide_name": 1,
+          "type": "$reduce_or",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000001",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "<stdin>:22.5-24.8"
+          },
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 17 ],
+            "Y": [ 18 ]
+          }
+        },
+        "$auto$proc_dlatch.cc:258:make_hold$31": {
+          "hide_name": 1,
+          "type": "$reduce_or",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000001",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "<stdin>:19.5-21.8"
+          },
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ "1" ],
+            "Y": [ 19 ]
+          }
+        },
+        "$auto$proc_dlatch.cc:258:make_hold$35": {
+          "hide_name": 1,
+          "type": "$reduce_or",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000001",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "<stdin>:19.5-21.8"
+          },
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 20 ],
+            "Y": [ 21 ]
+          }
+        },
+        "$auto$proc_dlatch.cc:262:make_hold$22": {
+          "hide_name": 1,
+          "type": "$and",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000001",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000001",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "<stdin>:22.5-24.8"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 13 ],
+            "B": [ 16 ],
+            "Y": [ 17 ]
+          }
+        },
+        "$auto$proc_dlatch.cc:262:make_hold$33": {
+          "hide_name": 1,
+          "type": "$and",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000001",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000001",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "<stdin>:19.5-21.8"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 15 ],
+            "B": [ 19 ],
+            "Y": [ 20 ]
+          }
+        },
+        "$auto$proc_dlatch.cc:432:proc_dlatch$26": {
+          "hide_name": 1,
+          "type": "$not",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000001",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+          },
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 18 ],
+            "Y": [ 22 ]
+          }
+        },
+        "$auto$proc_dlatch.cc:432:proc_dlatch$28": {
+          "hide_name": 1,
+          "type": "$dlatch",
+          "parameters": {
+            "EN_POLARITY": "00000000000000000000000000000001",
+            "WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "<stdin>:22.5-24.8"
+          },
+          "port_directions": {
+            "D": "input",
+            "EN": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "D": [ 23 ],
+            "EN": [ 22 ],
+            "Q": [ 10 ]
+          }
+        },
+        "$auto$proc_dlatch.cc:432:proc_dlatch$37": {
+          "hide_name": 1,
+          "type": "$not",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000001",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+          },
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 21 ],
+            "Y": [ 24 ]
+          }
+        },
+        "$auto$proc_dlatch.cc:432:proc_dlatch$39": {
+          "hide_name": 1,
+          "type": "$dlatch",
+          "parameters": {
+            "EN_POLARITY": "00000000000000000000000000000001",
+            "WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "<stdin>:19.5-21.8"
+          },
+          "port_directions": {
+            "D": "input",
+            "EN": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "D": [ 25 ],
+            "EN": [ 24 ],
+            "Q": [ 8 ]
+          }
+        },
+        "$logic_not$<stdin>:20$4": {
+          "hide_name": 1,
+          "type": "$logic_not",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000001",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "<stdin>:20.13-20.17"
+          },
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 2 ],
+            "Y": [ 14 ]
+          }
+        },
+        "$logic_not$<stdin>:23$6": {
+          "hide_name": 1,
+          "type": "$logic_not",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000001",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "<stdin>:23.13-23.17"
+          },
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 2 ],
+            "Y": [ 12 ]
+          }
+        },
+        "$logic_not$<stdin>:26$8": {
+          "hide_name": 1,
+          "type": "$logic_not",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000001",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "<stdin>:26.15-26.17"
+          },
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 6 ],
+            "Y": [ 26 ]
+          }
+        },
+        "$logic_not$<stdin>:29$10": {
+          "hide_name": 1,
+          "type": "$logic_not",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000001",
+            "Y_WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "<stdin>:29.15-29.17"
+          },
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 7 ],
+            "Y": [ 27 ]
+          }
+        },
+        "$procdff$40": {
+          "hide_name": 1,
+          "type": "$dff",
+          "parameters": {
+            "CLK_POLARITY": "1",
+            "WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "<stdin>:31.5-35.8"
+          },
+          "port_directions": {
+            "CLK": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "CLK": [ 2 ],
+            "D": [ 5 ],
+            "Q": [ 28 ]
+          }
+        },
+        "$procdff$41": {
+          "hide_name": 1,
+          "type": "$dff",
+          "parameters": {
+            "CLK_POLARITY": "1",
+            "WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "<stdin>:31.5-35.8"
+          },
+          "port_directions": {
+            "CLK": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "CLK": [ 2 ],
+            "D": [ 28 ],
+            "Q": [ 29 ]
+          }
+        },
+        "$procdff$42": {
+          "hide_name": 1,
+          "type": "$dff",
+          "parameters": {
+            "CLK_POLARITY": "1",
+            "WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "<stdin>:31.5-35.8"
+          },
+          "port_directions": {
+            "CLK": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "CLK": [ 2 ],
+            "D": [ 29 ],
+            "Q": [ 30 ]
+          }
+        },
+        "$procdff$43": {
+          "hide_name": 1,
+          "type": "$dff",
+          "parameters": {
+            "CLK_POLARITY": "1",
+            "WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "<stdin>:28.5-30.8"
+          },
+          "port_directions": {
+            "CLK": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "CLK": [ 11 ],
+            "D": [ 27 ],
+            "Q": [ 7 ]
+          }
+        },
+        "$procdff$44": {
+          "hide_name": 1,
+          "type": "$dff",
+          "parameters": {
+            "CLK_POLARITY": "1",
+            "WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "src": "<stdin>:25.5-27.8"
+          },
+          "port_directions": {
+            "CLK": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "CLK": [ 9 ],
+            "D": [ 26 ],
+            "Q": [ 6 ]
+          }
+        },
+        "$procmux$13": {
+          "hide_name": 1,
+          "type": "$mux",
+          "parameters": {
+            "WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "full_case": "00000000000000000000000000000001",
+            "src": "<stdin>:23.13-23.17|<stdin>:23.9-23.83"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "S": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 30 ],
+            "B": [ 30 ],
+            "S": [ 12 ],
+            "Y": [ 23 ]
+          }
+        },
+        "$procmux$16": {
+          "hide_name": 1,
+          "type": "$mux",
+          "parameters": {
+            "WIDTH": "00000000000000000000000000000001"
+          },
+          "attributes": {
+            "full_case": "00000000000000000000000000000001",
+            "src": "<stdin>:20.13-20.17|<stdin>:20.9-20.57"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "S": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 4 ],
+            "B": [ 4 ],
+            "S": [ 14 ],
+            "Y": [ 25 ]
+          }
+        }
+      },
+      "netnames": {
+        "$0\\a[0:0]": {
+          "hide_name": 1,
+          "bits": [ 26 ],
+          "attributes": {
+            "src": "<stdin>:25.5-27.8"
+          }
+        },
+        "$0\\b[0:0]": {
+          "hide_name": 1,
+          "bits": [ 27 ],
+          "attributes": {
+            "src": "<stdin>:28.5-30.8"
+          }
+        },
+        "$0\\clk_gt_enable_enable_latched[0:0]": {
+          "hide_name": 1,
+          "bits": [ 25 ],
+          "attributes": {
+            "src": "<stdin>:19.5-21.8"
+          }
+        },
+        "$0\\clk_gt_remote_enable_sync_enable_latched[0:0]": {
+          "hide_name": 1,
+          "bits": [ 23 ],
+          "attributes": {
+            "src": "<stdin>:22.5-24.8"
+          }
+        },
+        "$0\\remote_enable_sync_1[0:0]": {
+          "hide_name": 1,
+          "bits": [ 5 ],
+          "attributes": {
+            "src": "<stdin>:31.5-35.8"
+          }
+        },
+        "$0\\remote_enable_sync_2[0:0]": {
+          "hide_name": 1,
+          "bits": [ 28 ],
+          "attributes": {
+            "src": "<stdin>:31.5-35.8"
+          }
+        },
+        "$0\\remote_enable_sync_3[0:0]": {
+          "hide_name": 1,
+          "bits": [ 29 ],
+          "attributes": {
+            "src": "<stdin>:31.5-35.8"
+          }
+        },
+        "$1\\clk_gt_enable_enable_latched[0:0]": {
+          "hide_name": 1,
+          "bits": [ 25 ],
+          "attributes": {
+            "src": "<stdin>:19.5-21.8"
+          }
+        },
+        "$1\\clk_gt_remote_enable_sync_enable_latched[0:0]": {
+          "hide_name": 1,
+          "bits": [ 23 ],
+          "attributes": {
+            "src": "<stdin>:22.5-24.8"
+          }
+        },
+        "$and$<stdin>:17$1_Y": {
+          "hide_name": 1,
+          "bits": [ 9 ],
+          "attributes": {
+            "src": "<stdin>:17.28-17.62"
+          }
+        },
+        "$and$<stdin>:18$2_Y": {
+          "hide_name": 1,
+          "bits": [ 11 ],
+          "attributes": {
+            "src": "<stdin>:18.40-18.86"
+          }
+        },
+        "$auto$rtlil.cc:2779:Not$19": {
+          "hide_name": 1,
+          "bits": [ 13 ],
+          "attributes": {
+          }
+        },
+        "$auto$rtlil.cc:2779:Not$27": {
+          "hide_name": 1,
+          "bits": [ 22 ],
+          "attributes": {
+          }
+        },
+        "$auto$rtlil.cc:2779:Not$30": {
+          "hide_name": 1,
+          "bits": [ 15 ],
+          "attributes": {
+          }
+        },
+        "$auto$rtlil.cc:2779:Not$38": {
+          "hide_name": 1,
+          "bits": [ 24 ],
+          "attributes": {
+          }
+        },
+        "$auto$rtlil.cc:2783:ReduceOr$21": {
+          "hide_name": 1,
+          "bits": [ 16 ],
+          "attributes": {
+          }
+        },
+        "$auto$rtlil.cc:2783:ReduceOr$25": {
+          "hide_name": 1,
+          "bits": [ 18 ],
+          "attributes": {
+          }
+        },
+        "$auto$rtlil.cc:2783:ReduceOr$32": {
+          "hide_name": 1,
+          "bits": [ 19 ],
+          "attributes": {
+          }
+        },
+        "$auto$rtlil.cc:2783:ReduceOr$36": {
+          "hide_name": 1,
+          "bits": [ 21 ],
+          "attributes": {
+          }
+        },
+        "$auto$rtlil.cc:2826:And$23": {
+          "hide_name": 1,
+          "bits": [ 17 ],
+          "attributes": {
+          }
+        },
+        "$auto$rtlil.cc:2826:And$34": {
+          "hide_name": 1,
+          "bits": [ 20 ],
+          "attributes": {
+          }
+        },
+        "$logic_not$<stdin>:20$4_Y": {
+          "hide_name": 1,
+          "bits": [ 14 ],
+          "attributes": {
+            "src": "<stdin>:20.13-20.17"
+          }
+        },
+        "$logic_not$<stdin>:23$6_Y": {
+          "hide_name": 1,
+          "bits": [ 12 ],
+          "attributes": {
+            "src": "<stdin>:23.13-23.17"
+          }
+        },
+        "$logic_not$<stdin>:26$8_Y": {
+          "hide_name": 1,
+          "bits": [ 26 ],
+          "attributes": {
+            "src": "<stdin>:26.15-26.17"
+          }
+        },
+        "$logic_not$<stdin>:29$10_Y": {
+          "hide_name": 1,
+          "bits": [ 27 ],
+          "attributes": {
+            "src": "<stdin>:29.15-29.17"
+          }
+        },
+        "$procmux$13_Y": {
+          "hide_name": 1,
+          "bits": [ 23 ],
+          "attributes": {
+          }
+        },
+        "$procmux$14_CMP": {
+          "hide_name": 1,
+          "bits": [ 12 ],
+          "attributes": {
+          }
+        },
+        "$procmux$16_Y": {
+          "hide_name": 1,
+          "bits": [ 25 ],
+          "attributes": {
+          }
+        },
+        "$procmux$17_CMP": {
+          "hide_name": 1,
+          "bits": [ 14 ],
+          "attributes": {
+          }
+        },
+        "a": {
+          "hide_name": 0,
+          "bits": [ 6 ],
+          "attributes": {
+            "src": "<stdin>:7.16-7.17"
+          }
+        },
+        "b": {
+          "hide_name": 0,
+          "bits": [ 7 ],
+          "attributes": {
+            "src": "<stdin>:8.16-8.17"
+          }
+        },
+        "clk": {
+          "hide_name": 0,
+          "bits": [ 2 ],
+          "attributes": {
+            "src": "<stdin>:3.16-3.19"
+          }
+        },
+        "clk_gt_enable": {
+          "hide_name": 0,
+          "bits": [ 9 ],
+          "attributes": {
+            "src": "<stdin>:10.10-10.23"
+          }
+        },
+        "clk_gt_enable_enable_latched": {
+          "hide_name": 0,
+          "bits": [ 8 ],
+          "attributes": {
+            "src": "<stdin>:11.9-11.37"
+          }
+        },
+        "clk_gt_remote_enable_sync": {
+          "hide_name": 0,
+          "bits": [ 11 ],
+          "attributes": {
+            "src": "<stdin>:12.10-12.35"
+          }
+        },
+        "clk_gt_remote_enable_sync_enable_latched": {
+          "hide_name": 0,
+          "bits": [ 10 ],
+          "attributes": {
+            "src": "<stdin>:13.9-13.49"
+          }
+        },
+        "enable": {
+          "hide_name": 0,
+          "bits": [ 4 ],
+          "attributes": {
+            "src": "<stdin>:5.16-5.22"
+          }
+        },
+        "remote_clk": {
+          "hide_name": 0,
+          "bits": [ 3 ],
+          "attributes": {
+            "src": "<stdin>:4.16-4.26"
+          }
+        },
+        "remote_enable": {
+          "hide_name": 0,
+          "bits": [ 5 ],
+          "attributes": {
+            "src": "<stdin>:6.16-6.29"
+          }
+        },
+        "remote_enable_sync_1": {
+          "hide_name": 0,
+          "bits": [ 28 ],
+          "attributes": {
+            "ASYNC_REG": "TRUE",
+            "src": "<stdin>:14.34-14.54"
+          }
+        },
+        "remote_enable_sync_2": {
+          "hide_name": 0,
+          "bits": [ 29 ],
+          "attributes": {
+            "ASYNC_REG": "TRUE",
+            "src": "<stdin>:15.34-15.54"
+          }
+        },
+        "remote_enable_sync_3": {
+          "hide_name": 0,
+          "bits": [ 30 ],
+          "attributes": {
+            "ASYNC_REG": "TRUE",
+            "src": "<stdin>:16.34-16.54"
+          }
+        }
+      }
+    }
+  }
+,
+  "clockverilog": {
+"ports":{"clock_gate":[{"name":"clk","kind":"InClock","width":1,"domain":"","clock_ref":"","opaque":0},{"name":"remote_clk","kind":"InClock","width":1,"domain":"","clock_ref":"","opaque":0},{"name":"enable","kind":"Input","width":1,"domain":"@(posedge clk)","clock_ref":"","opaque":0},{"name":"remote_enable","kind":"Input","width":1,"domain":"@(posedge remote_clk)","clock_ref":"","opaque":0},{"name":"a","kind":"Output","width":1,"domain":"@(posedge clk_gt_enable)","clock_ref":"","opaque":0},{"name":"b","kind":"Output","width":1,"domain":"@(posedge clk_gt_remote_enable_sync)","clock_ref":"","opaque":0}]},
+"syncs":[{"module":"clock_gate","source":"remote_enable","source_net":"remote_enable","source_domain":"@(posedge remote_clk)","domain":"@(posedge clk)","prefix":"remote_enable_sync","stages":3,"width":1,"cross":1}],
 "if_cdc":[],
 "instances":[],
-"symbols":[{"module":"clock_gate","name":"a","width":1,"domain":"@(posedge clk_gt_enable)","role":"Reg"},{"module":"clock_gate","name":"b","width":1,"domain":"@(posedge clk_gt_remote_enable_sync)","role":"Reg"},{"module":"clock_gate","name":"clk","width":1,"domain":null,"role":"Clock"},{"module":"clock_gate","name":"enable","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"clock_gate","name":"remote_clk","width":1,"domain":null,"role":"Clock"},{"module":"clock_gate","name":"remote_enable","width":1,"domain":"@(posedge remote_clk)","role":"Wire"}],
+"symbols":[{"module":"clock_gate","name":"a","width":1,"domain":"@(posedge clk_gt_enable)","role":"Reg"},{"module":"clock_gate","name":"b","width":1,"domain":"@(posedge clk_gt_remote_enable_sync)","role":"Reg"},{"module":"clock_gate","name":"clk","width":1,"domain":"","role":"Clock"},{"module":"clock_gate","name":"enable","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"clock_gate","name":"remote_clk","width":1,"domain":"","role":"Clock"},{"module":"clock_gate","name":"remote_enable","width":1,"domain":"@(posedge remote_clk)","role":"Wire"}],
 "events":[],
 "clock_gates":[{"module":"clock_gate","source":"clk","output":"clk_gt_enable","enable":"enable","status":"REVIEW_GENERATED_CLOCK"},{"module":"clock_gate","source":"clk","output":"clk_gt_remote_enable_sync","enable":"remote_enable_sync_3","status":"REVIEW_GENERATED_CLOCK"}],
 "externals":[]
+}
 }

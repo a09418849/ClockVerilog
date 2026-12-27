@@ -283,7 +283,7 @@
           "argv": [
             "python3",
             "-B",
-            "Python/src/clockverilog.py",
+            "build/reference/Python/src/clockverilog.py",
             "verification/verilog-ip/verilog_bridge.cv",
             "verification/verilog-ip/byte_transform.cv",
             "-o",
@@ -322,7 +322,7 @@
           "argv": [
             "python3",
             "-B",
-            "Python/src/clockverilog.py",
+            "build/reference/Python/src/clockverilog.py",
             "build/verilog-ip/python/binding-clock.cv",
             "build/verilog-ip/python/opaque.cv",
             "-o",
@@ -361,7 +361,7 @@
           "argv": [
             "python3",
             "-B",
-            "Python/src/clockverilog.py",
+            "build/reference/Python/src/clockverilog.py",
             "verification/verilog-ip/verilog_bridge.cv",
             "-o",
             "build/verilog-ip/python/absent-interface.v"
@@ -374,7 +374,7 @@
           "argv": [
             "python3",
             "-B",
-            "Python/src/clockverilog.py",
+            "build/reference/Python/src/clockverilog.py",
             "verification/verilog-ip/verilog_bridge.cv",
             "verification/verilog-ip/byte_transform.cv",
             "verification/verilog-ip/byte_transform.v",
@@ -389,7 +389,7 @@
           "argv": [
             "python3",
             "-B",
-            "Python/src/clockverilog.py",
+            "build/reference/Python/src/clockverilog.py",
             "verification/verilog-ip/verilog_bridge.cv",
             "build/verilog-ip/python/opaque.cv",
             "-o",
@@ -403,7 +403,7 @@
           "argv": [
             "python3",
             "-B",
-            "Python/src/clockverilog.py",
+            "build/reference/Python/src/clockverilog.py",
             "build/verilog-ip/python/missing-pin.cv",
             "verification/verilog-ip/byte_transform.cv",
             "-o",
@@ -417,7 +417,7 @@
           "argv": [
             "python3",
             "-B",
-            "Python/src/clockverilog.py",
+            "build/reference/Python/src/clockverilog.py",
             "build/verilog-ip/python/unknown-pin.cv",
             "verification/verilog-ip/byte_transform.cv",
             "-o",
@@ -431,7 +431,7 @@
           "argv": [
             "python3",
             "-B",
-            "Python/src/clockverilog.py",
+            "build/reference/Python/src/clockverilog.py",
             "build/verilog-ip/python/wrong-direction.cv",
             "verification/verilog-ip/byte_transform.cv",
             "-o",
@@ -445,7 +445,7 @@
           "argv": [
             "python3",
             "-B",
-            "Python/src/clockverilog.py",
+            "build/reference/Python/src/clockverilog.py",
             "build/verilog-ip/python/wrong-width.cv",
             "verification/verilog-ip/byte_transform.cv",
             "-o",
@@ -459,7 +459,7 @@
           "argv": [
             "python3",
             "-B",
-            "Python/src/clockverilog.py",
+            "build/reference/Python/src/clockverilog.py",
             "build/verilog-ip/python/wrong-domain.cv",
             "verification/verilog-ip/byte_transform.cv",
             "-o",

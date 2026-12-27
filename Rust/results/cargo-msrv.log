@@ -1,17 +1,18 @@
-    Finished test [unoptimized + debuginfo] target(s) in 0.03s
-     Running unittests src/lib.rs (build/msrv-target/debug/deps/clockverilog-d71767b3b2b47789)
+   Compiling clockverilog v0.1.0 (Rust)
+    Finished test [unoptimized + debuginfo] target(s) in 1.53s
+     Running unittests src/lib.rs (build/msrv/debug/deps/clockverilog-d71767b3b2b47789)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src/main.rs (build/msrv-target/debug/deps/clockverilog-5e66d71bb358c2b4)
+     Running unittests src/main.rs (build/msrv/debug/deps/clockverilog-5e66d71bb358c2b4)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/compiler.rs (build/msrv-target/debug/deps/compiler-6747c2f4f495a40c)
+     Running tests/compiler.rs (build/msrv/debug/deps/compiler-6747c2f4f495a40c)
 
 running 13 tests
 test conditional_domain_and_ownership ... ok
@@ -28,7 +29,15 @@ test shared_sync_and_constraints ... ok
 test sync_depth_alias_and_clock ... ok
 test all_examples ... ok
 
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/json_cli.rs (build/msrv/debug/deps/json_cli-7376e25f681e733c)
+
+running 2 tests
+test rejects_conflicting_json_modes_before_export ... ok
+test export_requires_yosys_only_for_netlists ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
    Doc-tests clockverilog
 

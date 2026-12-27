@@ -24,33 +24,20 @@ jobs:
           name: rust-reports
           path: Rust/build/
 
-  python:
-    name: Python standalone
-    runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: Python
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: Python
-      - run: python3 scripts/test_frontend.py
-      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys
-      - run: python3 scripts/verify.py
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: python-reports
-          path: Python/build/
-
   comparison:
-    name: Compare compilers and test Verilog IP
+    name: Compare with frozen Python reference and test Verilog IP
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y iverilog yosys
+      - uses: actions/checkout@v4
+        with:
+          ref: 1cac60f1dccaf78372be2ca81e77e549bce61999
+          path: build/reference
+          sparse-checkout: Python
+          persist-credentials: false
       - run: python3 verification/verify_against_python.py
-      - run: python3 verification/verify_behavior.py
+      - run: python3 verification/verify_behavior.py --yosys
       - run: python3 verification/verify_external_ip.py both --yosys
       - uses: actions/upload-artifact@v4
         if: always()

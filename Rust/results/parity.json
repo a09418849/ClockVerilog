@@ -2001,7 +2001,7 @@
     "clockverilog.py": "585af6bdce826d69f113b159eb7bba1a7159f31bee215676062c411345d4d5b0",
     "sdcgen.py": "6d6e15c6687b0783f314f8ed113f96acd85f83e5d140176a6113910a30623547"
   },
-  "rust_binary_sha256": "91495e8c75dbf55ba5dc2b7056dfad38714e0b9dc8c1b811fd6ace8789080ba3",
+  "rust_binary_sha256": "ac188cc47b36e82d80c0652ad3669f8b77f1be94bd10bfaf2dd7727c642bea37",
   "rust_source_sha256": {
     "Cargo.lock": "eed05bc7b6c4ab7b6b7ac67ae8a95786c0d83edf96d27c9fc022794c858016c4",
     "Cargo.toml": "7ed0dac242b1e36eddb900dc203e595bc4250e78579fb5dc9e5908b6f1f260ea",
@@ -2010,9 +2010,10 @@
     "src/consteval.rs": "8eee94ba67eb452e71038ca180d43371e381f501b969d5c667c56d21354f60c8",
     "src/lexer.rs": "9e5db9a6df547fee70bf88cb7b692eb21a8cb4f3f862954fa28e6e6154db57df",
     "src/lib.rs": "860b3d616ded5c028a3830fb602b88e465f2781c53ec5ee229a7ea42d11db6d6",
-    "src/main.rs": "23446531bca1de0a8fef3c966a011e9424ac3df740222f48d9a6fc0555da06e5",
-    "src/metadata.rs": "ec5ec9cd3efb072a48f70394bbb8fc8ddcbc49d10eb6eec785e791bfad356b1d",
-    "src/parser.rs": "ec7df00962a44cf3c4f0b0b460f35bd59752861c722d97d9f45b0c786654ba6b"
+    "src/main.rs": "74e0173cc5424ea6dfba2ae027b1c70417640ba3cac11980a6611f605828dc71",
+    "src/metadata.rs": "432f480eaef0a537e9e23dff31170a596b90071770ba5cec96e0eb98f312ba0d",
+    "src/parser.rs": "ec7df00962a44cf3c4f0b0b460f35bd59752861c722d97d9f45b0c786654ba6b",
+    "src/yosys.rs": "4201f6fc04a33e6c929b51a129d5aa61b23e5b69edb93bbdcbe9d2c7117817de"
   },
   "versions": {
     "python": "ClockVerilog Python 0.1.0",

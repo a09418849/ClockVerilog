@@ -1,6 +1,0 @@
-{
-  "passed": true,
-  "output": [
-    "PASS pipeline latency and operand alignment"
-  ]
-}

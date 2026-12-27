@@ -118,9 +118,12 @@ def verify_backend(compiler, directory, use_yosys):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("backend", choices=("rust", "python", "both"), nargs="?", default="both")
+    parser.add_argument("backend", choices=("rust", "python", "both"), nargs="?", default="rust")
+    parser.add_argument("--reference", type=Path, default=ROOT / "build" / "reference" / "Python")
     parser.add_argument("--yosys", action="store_true", help="also check the linked design in Yosys")
     args = parser.parse_args()
+    if getattr(args, "backend", "both") != "rust" and not (args.reference / "src" / "clockverilog.py").is_file():
+        parser.error("provide --reference pointing to Python/ from commit 1cac60f (see README)")
     build = ROOT / "build" / "verilog-ip"
     build.mkdir(parents=True, exist_ok=True)
     summary = build / f"{args.backend}.json"
@@ -140,7 +143,7 @@ def main():
             executable = "clockverilog.exe" if sys.platform == "win32" else "clockverilog"
             compiler = [target / "release" / executable]
         else:
-            compiler = [sys.executable, "-B", ROOT / "Python" / "src" / "clockverilog.py"]
+            compiler = [sys.executable, "-B", args.reference.resolve() / "src" / "clockverilog.py"]
         version = subprocess.check_output([*compiler, "--version"], text=True, timeout=10).strip()
         cases = verify_backend(compiler, build / backend, args.yosys)
         results[backend] = {"version": version, "passed_checks": len(cases), "checks": cases}

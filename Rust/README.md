@@ -13,9 +13,10 @@ cargo build --release --locked --offline
 mkdir -p build
 ./target/release/clockverilog examples/quickstart.cv -o build/counter.v
 ./target/release/clockverilog examples/async_fifo.cv --check
+# The following JSON export needs yosys on PATH
 ./target/release/clockverilog examples/async_fifo.cv --top async_fifo \
   -o build/async_fifo.v --sdc build/async_fifo.sdc \
-  --manifest build/async_fifo.json
+  --json build/async_fifo.json
 ./target/release/clockverilog --help
 ```
 
@@ -69,9 +70,22 @@ Pass one or more `.cv` files. Modules are resolved by dependency. Use `extern mo
 | `--check` | Parse and type-check the source |
 | `--sync-min N` | Set the minimum number of synchronizer stages, default 3 |
 | `--sdc FILE` | Write a timing constraint template |
+| `--json FILE` | Use Yosys to write one netlist including clock metadata |
 | `--manifest FILE` | Write domain and crossing metadata |
 | `--top MODULE` | Select the top module for SDC generation |
-| `--emit FORMAT` | Choose `verilog`, `sdc` or `manifest` |
+| `--emit FORMAT` | Choose `verilog`, `sdc`, `json` or `manifest` |
+
+## Single-file JSON netlist
+
+Use `--json FILE` alongside Verilog and SDC, or `--emit json -o FILE` for JSON alone. The compiler pipes RTL to Yosys for `proc -noopt` and `write_json`. It preserves the native `creator`, `modules`, cells and connections and adds the top-level `clockverilog` object. For example, `clockverilog.syncs` lists synchronizer chains. External declarations become black boxes. Load their implementations separately with `read_verilog`.
+
+The Yosys 0.52 reader rejects booleans and `null`. The extension encodes `opaque` and `cross` as 0 or 1 and absent domains and clock references as empty strings. Keep the original file. Yosys ignores the extension and drops it on re-export. The metadata describes the source design. Check physical pin names after mapping.
+
+Use `--manifest FILE` or `--emit manifest` for legacy metadata alone without Yosys. Select only one JSON output per invocation.
+
+```sh
+yosys -p 'read_json build/async_fifo.json; hierarchy -check -top async_fifo; check -assert'
+```
 
 ## Tests
 
@@ -81,7 +95,7 @@ Run `cargo test --locked --offline` to test the compiler. For RTL simulation and
 
 ## Examples
 
-Each [generated](generated/) design includes a Verilog file, an SDC template and a JSON manifest.
+Each [generated](generated/) design includes a Verilog file, an SDC template and a Yosys JSON netlist with clock metadata.
 
 | Source | Feature | Output |
 | --- | --- | --- |

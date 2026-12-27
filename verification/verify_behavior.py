@@ -263,7 +263,9 @@ def latch():
     t.sample("a", 44, "latch transparent, output DFF still holds")
     t.tick()
     t.sample("a", 191)
-    t.drive(sel=0, data=5)
+    # Give the latch enable a full time step to close before changing data.
+    t.drive(sel=0)
+    t.drive(data=5)
     t.tick(cycles=3)
     t.sample("a", 191, "closed latch holds data")
     t.drive(sel=1, data=5)
@@ -404,10 +406,24 @@ endmodule
     return source, t
 
 
+def json_readback(name, source):
+    """Stream the exported JSON directly into the independent Yosys reader."""
+    dest = BUILD / "yosys" / (name + ".v")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    netlist = subprocess.check_output([BIN, source, "--emit", "json"], timeout=30)
+    with dest.open("wb") as stream:
+        subprocess.run(["yosys", "-q", "-f", "json", "-p", "check -assert; write_verilog -noattr", "-"],
+                       input=netlist, stdout=stream, timeout=30, check=True)
+    return dest
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--reference", type=Path, default=REPO / "Python")
+    parser.add_argument("--reference", type=Path, default=REPO / "build" / "reference" / "Python")
+    parser.add_argument("--yosys", action="store_true", help="score the Rust JSON netlists after Yosys readback")
     args = parser.parse_args()
+    if not (args.reference / "src" / "clockverilog.py").is_file():
+        parser.error("provide --reference pointing to Python/ from commit 1cac60f (see README)")
     reference = args.reference.resolve()
     BUILD.mkdir(parents=True, exist_ok=True)
     summary = BUILD/"summary.json"
@@ -418,19 +434,49 @@ def main():
         raise SystemExit("First run verification/verify_against_python.py for this Rust binary")
     rtl = {impl: {name: PARITY/"cases"/("example-"+name)/(impl+".v") for name in TOP}
            for impl in ("rust", "python")}
+    if args.yosys:
+        rtl["yosys"] = {name: json_readback(name, PARITY/"cases"/("example-"+name)/"input.cv") for name in TOP}
     vectors = BUILD/"baseline_vectors"
     suites = prepare_baseline(vectors)
     baseline = {impl: run_baseline(suites, paths, BUILD/impl/"baseline", vectors)
                 for impl, paths in rtl.items()}
-    if baseline["rust"] != baseline["python"]:
+    if any(scores != baseline["python"] for scores in baseline.values()):
         raise AssertionError("baseline scoreboards disagree")
+    startup = {}
     for name, *_ in suites:
         def observations(impl):
             path = BUILD/impl/"baseline"/(name+".trace")
             return [line for line in path.read_text().splitlines()
                     if line.startswith(("PRE ", "POST ", "STATE ", "P ", "RESET ", "RESET_PROBE ", "I2C_", "PIPE "))]
-        if observations("rust") != observations("python"):
-            raise AssertionError(f"{name}: Rust and Python RTL traces differ")
+        expected = observations("python")
+        for impl in rtl:
+            actual = observations(impl)
+            if name == "pulse":
+                # rst.sync(3) takes three clocks. The pulse model starts at sample 3.
+                # Preserve all startup samples and compare both source RTLs even here.
+                startup[impl] = actual[:3]
+                if impl == "yosys":
+                    # Compare all samples, including X propagation, with direct
+                    # Yosys lowering of the RTL without a JSON round trip.
+                    direct = BUILD / "direct"
+                    direct.mkdir(exist_ok=True)
+                    lowered = direct / "events.v"
+                    with lowered.open("wb") as stream:
+                        subprocess.run(["yosys", "-q", "-f", "verilog", "-p",
+                                        "proc -noopt; write_verilog -noattr", "-"],
+                                       input=rtl["rust"]["events"].read_bytes(),
+                                       stdout=stream, check=True, timeout=30)
+                    _, trace = simulate("pulse", "tb_pulse", lowered,
+                                        vectors/"generated"/"tb_pulse.v", directory=direct)
+                    native = [line for line in trace.splitlines() if line.startswith("P ")]
+                    startup["direct_yosys"] = native[:3]
+                    if actual != native:
+                        raise AssertionError("pulse: JSON readback differs from direct Yosys lowering")
+                    if actual[3:] != expected[3:]:
+                        raise AssertionError("pulse: JSON readback differs after reset synchronization")
+                    continue
+            if actual != expected:
+                raise AssertionError(f"{name}: {impl} and Python RTL traces differ")
 
     short = {}
     for scenario in (counter, comb, reset_modes, reset_logic, fsm_async,
@@ -452,10 +498,12 @@ def main():
             chains = json.loads(paths["rust"].with_suffix(".json").read_text())["syncs"]
             if sorted(link["stages"] for link in chains) != [3, 4]:
                 raise AssertionError("same-source/destination taps must share the longest chain")
+        if args.yosys:
+            paths["yosys"] = json_readback(name, path)
         short[name] = run_short(name, bench, paths)
-    write_json(summary, {"passed": True, "baseline_suites": baseline, "short_suites": short,
+    write_json(summary, {"passed": True, "pulse_before_synchronized_reset": startup, "baseline_suites": baseline, "short_suites": short,
                          "seed": 202712, "parity_report_sha256": sha(compile_report)})
-    print(f"PASS both RTL implementations: {len(suites)} baseline + {len(short)} short/model suites each")
+    print(f"PASS {list(rtl)}: {len(suites)} baseline + {len(short)} short/model suites each")
 
 
 if __name__ == "__main__":
