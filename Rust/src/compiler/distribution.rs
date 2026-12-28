@@ -218,6 +218,57 @@ impl Compiler {
         leaf
     }
 
+    pub(super) fn can_branch(&self, source: &Value, width: usize) -> bool {
+        self.opts.auto_buffer
+            && width > self.opts.branch.min(self.opts.fanout)
+            && source.width == 1
+            && !source.constant
+            && source.kind != Kind::Reset
+            && self.origins(source)[0].is_some()
+    }
+
+    // Repetition is wiring. Defer charging the branch until we know which
+    // bits actually reach an operator or an output (a later slice can narrow it).
+    pub(super) fn split_repeat(&mut self, src: &str, value: &mut Value, span: Span) {
+        let cap = self.opts.branch.min(self.opts.fanout);
+        let mut parts = vec![];
+        let mut lanes = vec![];
+        for lo in (0..value.width).step_by(cap) {
+            let len = (value.width - lo).min(cap);
+            let leaf = self.route(src, 0, span);
+            parts.push(format!("{{{len}{{{leaf}}}}}"));
+            lanes.extend((0..len).map(|_| Some(leaf.clone())));
+        }
+        parts.reverse();
+        value.text = format!("{{{}}}", parts.join(", "));
+        self.dist.lanes.insert(value.text.clone(), lanes);
+    }
+
+    // One mux per slice retains four-state ?: semantics. No new clock edges.
+    fn select_parts(&mut self, src: &str, yes: &str, no: &str, width: usize, span: Span) -> String {
+        let cap = self.opts.branch.min(self.opts.fanout);
+        let mut parts = vec![];
+        for lo in (0..width).step_by(cap) {
+            let hi = (lo + cap).min(width) - 1;
+            let sel = self.route(src, hi - lo + 1, span);
+            parts.push(format!("({sel} ? {yes}[{hi}:{lo}] : {no}[{hi}:{lo}])"));
+        }
+        parts.reverse();
+        format!("{{{}}}", parts.join(", "))
+    }
+
+    pub(super) fn split_select(
+        &mut self,
+        src: &str,
+        yes: &Value,
+        no: &Value,
+        span: Span,
+    ) -> Result<String> {
+        let a = self.materialize(yes, span)?;
+        let b = self.materialize(no, span)?;
+        Ok(self.select_parts(src, &a, &b, yes.width, span))
+    }
+
     pub(super) fn finish_distribution(&mut self, names: &BTreeMap<String, String>) -> Result<()> {
         let cap = self.opts.branch.min(self.opts.fanout);
         for (src, mut leaves) in std::mem::take(&mut self.dist.leaves) {

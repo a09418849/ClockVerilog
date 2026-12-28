@@ -59,6 +59,8 @@ External Yosys 0.52, ABC and Nangate45 typical cells. These are single-flow meas
 - `-B` partitions eligible FSM writes and synchronous reset controls. Try the [example](Rust/tutorial/guard.cv) with `cargo run --locked --offline -- tutorial/guard.cv -B`.
 - Related reset warnings are grouped while SDC retains each endpoint. Module constants can size inputs. Use `outclk PCLK = HCLK;` to forward an input clock in the same domain.
 
+The [synchronizer example](Rust/tutorial/sync_load.cv) uses `-B` for wide selects and repeated masks. In the 64-bit experiment, synthesis removed portable buffers and left 64 loads on Q. Four retained library buffers reduced the Q load to 4 with 16 sinks per branch.
+
 ## CDC branch scope in 0.3.1
 
 Only `if_cdc`, `else if_cdc` and `else_cdc` permit a reviewed cross-domain register read in their own branch. Nested conditions start a new scope. Plain `if`, `else if` and `else` reject unsynchronized foreign data even inside a marked branch. [Example](Rust/tutorial/cdc_branches.cv) · [Branch rules](Rust/docs/language.en.md#cdc-branches)

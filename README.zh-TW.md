@@ -59,6 +59,8 @@ cargo run --locked --offline -- examples/pipeline.cv
 - `-B` 可拆分符合條件的 FSM 寫入及同步重置控制。[試跑範例](Rust/tutorial/guard.cv) 使用 `cargo run --locked --offline -- tutorial/guard.cv -B`。
 - 同一重置來源的同類警告會合併，SDC 仍逐一要求確認。模組常數可決定輸入埠寬，`outclk PCLK = HCLK;` 可轉送同域輸入時脈。
 
+[同步器分支範例](Rust/tutorial/sync_load.cv) 可用 `-B` 拆分寬選擇器與重複遮罩。64 位元實測中，合成器移除通用緩衝器後 Q 端仍有 64 個負載。保留四個外部緩衝元件後，Q 端負載降至 4，每個分支負載 16。
+
 ## 0.3.1 的跨域分支範圍
 
 只有 `if_cdc`、`else if_cdc` 和 `else_cdc` 可在各自的分支內明示跨域讀取暫存器。進入內層條件就重新判定。一般 `if`、`else if`、`else` 即使位於已標記的外層，仍會拒絕未同步的跨域資料。 [可編譯範例](Rust/tutorial/cdc_branches.cv) · [分支規則](Rust/docs/language.zh-TW.md#cdc-branches)

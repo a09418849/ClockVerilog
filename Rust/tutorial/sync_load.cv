@@ -1,0 +1,12 @@
+module sync_load(
+    inclk src;
+    inclk dst;
+    input en @(posedge src);
+    input [64:0] data @(posedge dst);
+    input [64:0] other @(posedge dst);
+    output selected;
+    output masked;
+);
+    wire [64:0] selected @(posedge dst) = en.sync(3) ? data : other;
+    wire [64:0] masked @(posedge dst) = {65{en.sync(3)}} & data;
+endmodule

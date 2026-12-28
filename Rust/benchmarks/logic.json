@@ -14,6 +14,7 @@
   "raw_zero": {
     "driver": "en",
     "sinks": 64,
+    "peak": 64,
     "cells": {
       "AND2_X1": 64
     }
@@ -21,6 +22,7 @@
   "raw_mask": {
     "driver": "en",
     "sinks": 64,
+    "peak": 64,
     "cells": {
       "AND2_X1": 64
     }
@@ -28,6 +30,7 @@
   "raw_mux": {
     "driver": "en",
     "sinks": 64,
+    "peak": 64,
     "cells": {
       "MUX2_X1": 64
     }
@@ -35,35 +38,97 @@
   "raw_equal": {
     "driver": "en",
     "sinks": 0,
+    "peak": 0,
     "cells": {}
   },
   "sync_zero": {
     "driver": "en_sync_3",
     "sinks": 64,
+    "peak": 64,
     "cells": {
       "AND2_X1": 64,
       "DFF_X1": 3
+    }
+  },
+  "sync_zero_auto": {
+    "driver": "en_sync_3",
+    "sinks": 64,
+    "peak": 64,
+    "cells": {
+      "AND2_X1": 64,
+      "DFF_X1": 3
+    }
+  },
+  "sync_zero_cell": {
+    "driver": "en_sync_3",
+    "sinks": 4,
+    "peak": 16,
+    "cells": {
+      "AND2_X1": 64,
+      "DFF_X1": 3,
+      "BUF_X1": 4
     }
   },
   "sync_mask": {
     "driver": "en_sync_3",
     "sinks": 64,
+    "peak": 64,
     "cells": {
       "AND2_X1": 64,
       "DFF_X1": 3
     }
   },
+  "sync_mask_auto": {
+    "driver": "en_sync_3",
+    "sinks": 64,
+    "peak": 64,
+    "cells": {
+      "AND2_X1": 64,
+      "DFF_X1": 3
+    }
+  },
+  "sync_mask_cell": {
+    "driver": "en_sync_3",
+    "sinks": 4,
+    "peak": 16,
+    "cells": {
+      "AND2_X1": 64,
+      "DFF_X1": 3,
+      "BUF_X1": 4
+    }
+  },
   "sync_mux": {
     "driver": "en_sync_3",
     "sinks": 64,
+    "peak": 64,
     "cells": {
       "MUX2_X1": 64,
       "DFF_X1": 3
     }
   },
+  "sync_mux_auto": {
+    "driver": "en_sync_3",
+    "sinks": 64,
+    "peak": 64,
+    "cells": {
+      "MUX2_X1": 64,
+      "DFF_X1": 3
+    }
+  },
+  "sync_mux_cell": {
+    "driver": "en_sync_3",
+    "sinks": 4,
+    "peak": 16,
+    "cells": {
+      "MUX2_X1": 64,
+      "DFF_X1": 3,
+      "BUF_X1": 4
+    }
+  },
   "sync_equal": {
     "driver": "en_sync_3",
     "sinks": 0,
+    "peak": 0,
     "cells": {}
   }
 }

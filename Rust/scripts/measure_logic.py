@@ -37,7 +37,29 @@ def measure(name, top):
     pin = module["netnames"].get(driver, {"bits":[None]})["bits"][0]
     sinks = sum(bits.count(pin) for c in cells for p,bits in c["connections"].items()
                 if c["port_directions"][p] == "input")
-    return dict(driver=driver, sinks=sinks, cells=Counter(c["type"] for c in cells))
+    loads = Counter(b for c in cells for p,bits in c["connections"].items()
+                    if p!="CK" and c["port_directions"][p]=="input"
+                    for b in bits if isinstance(b,int))
+    if name.startswith("sync") and not name.startswith("sync_equal"):
+        stages = [c["connections"] for c in cells if c["type"].startswith("DFF")]
+        prev = module["ports"]["en"]["bits"]
+        if len(stages) != 3:
+            raise AssertionError(f"{name}: changed number of synchronizer stages")
+        for i in range(1,4):
+            stage = next(c for c in stages if c["D"] == prev)
+            if stage["CK"] != module["ports"]["clk"]["bits"]:
+                raise AssertionError(f"{name}: wrong receiving clock")
+            prev = stage["Q"]
+            if i < 3 and loads[prev[0]] != 1:
+                raise AssertionError(f"{name}: unexpected internal Q load")
+        if prev != [pin]:
+            raise AssertionError(f"{name}: driver is not stage 3 Q")
+        if name.endswith("_cell"):
+            leaves = [c["connections"] for c in cells if c["type"]=="BUF_X1"]
+            if len(leaves)!=4 or any(c["A"]!=prev or loads[c["Z"][0]]!=16 for c in leaves):
+                raise AssertionError(f"{name}: unexpected buffer distribution")
+    return dict(driver=driver, sinks=sinks, peak=max(loads.values(), default=0),
+                cells=Counter(c["type"] for c in cells))
 
 
 def main():
@@ -64,6 +86,11 @@ endmodule
 """)
             run(BIN, name+".cv", "-f", "64", "-o", name+".v")
             results[name] = measure(name,name)
+            if mode=="sync" and kind!="equal":
+                for suffix, flags in [("_auto", []), ("_cell", ["--buffer-cell","BUF_X1"])]:
+                    key = name+suffix
+                    run(BIN, name+".cv", "-B", *flags, "-o", key+".v")
+                    results[key] = measure(key,name)
     print(json.dumps(results, indent=2))
     (OUT/"metrics.json").write_text(json.dumps(results,indent=2)+"\n")
 

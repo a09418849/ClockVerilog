@@ -23,6 +23,9 @@ def main():
             run([BIN, *sorted(SRC.glob("*_*.cv")), *flags, "-o", rtl], check=True)
             simulate(folder, "tb_pairs", [rtl])
         tutorial = ROOT / "tutorial"
+        for flags in (["-f","130"], ["-B"], ["-B","-b","7","--no-attributes"]):
+            run([BIN, tutorial/"sync_load.cv", *flags, "-o", rtl], check=True)
+            simulate(folder, "tb_sync_load", [rtl], tutorial)
         baseline = folder / "baseline.v"
         for init in ["", " begin sum.d = 64'd7; end"]:
             design = folder / "guard.cv"

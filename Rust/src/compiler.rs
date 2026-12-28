@@ -1379,7 +1379,13 @@ impl Compiler {
                 let count = self.num(n)?;
                 let value = self.expr(v, d, allow_reset, ctx)?;
                 let lanes = self.origins(&value);
-                let result = replicated(count, value, x.span)?;
+                let split = ctx.is_none() && !allow_reset && self.can_branch(&value, count);
+                let src = value.text.clone();
+                let mut result = replicated(count, value, x.span)?;
+                if split {
+                    self.split_repeat(&src, &mut result, x.span);
+                    return Ok(result);
+                }
                 self.dist.lanes.insert(
                     result.text.clone(),
                     lanes.iter().cycle().take(result.width).cloned().collect(),
@@ -1568,8 +1574,20 @@ impl Compiler {
                 let b = self.expr(t, d.clone(), allow_reset, ctx)?;
                 let z = self.expr(f, d, allow_reset, ctx)?;
                 self.operand(&b, x.span);
+                let mut text = format!("({} ? {} : {})", a.text, b.text, z.text);
                 if b.text != z.text {
-                    if !a.constant {
+                    // Only fixed-width data references/literals can be sliced
+                    // here without changing Verilog's expression sizing.
+                    let fixed = |e: &Expr| matches!(e.ungroup().k, Id(_) | Member(..) | Lit(_));
+                    if ctx.is_none()
+                        && !allow_reset
+                        && b.width == z.width
+                        && fixed(t)
+                        && fixed(f)
+                        && self.can_branch(&a, b.width)
+                    {
+                        text = self.split_select(&a.text, &b, &z, c.span)?;
+                    } else if !a.constant {
                         self.consume(&a.text, b.width.max(z.width), c.span);
                     }
                     self.operand(&z, x.span);
@@ -1581,11 +1599,7 @@ impl Compiler {
                 )?;
                 Ok(Value {
                     constant: a.constant && b.constant && z.constant,
-                    ..Value::data(
-                        format!("({} ? {} : {})", a.text, b.text, z.text),
-                        b.width.max(z.width),
-                        dom,
-                    )
+                    ..Value::data(text, b.width.max(z.width), dom)
                 })
             }
         }

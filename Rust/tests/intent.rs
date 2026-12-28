@@ -205,3 +205,39 @@ fn forwarded_clock_preserves_parent_domain() {
         1
     );
 }
+
+#[test]
+fn wide_select_and_mask_share_one_sync_and_keep_tail_bits() {
+    let src = include_str!("../tutorial/sync_load.cv");
+    let o = compile(
+        src,
+        &Options {
+            auto_buffer: true,
+            ..Options::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(o.metadata.syncs.len(), 1);
+    assert_eq!(o.metadata.syncs[0].stages, 3);
+    assert_eq!(o.metadata.branches.len(), 10);
+    assert_eq!(
+        o.metadata.branches.iter().map(|b| b.loads).sum::<usize>(),
+        130
+    );
+    assert_eq!(
+        o.metadata.branches.iter().filter(|b| b.loads == 1).count(),
+        2
+    );
+    assert!(o
+        .metadata
+        .loads
+        .iter()
+        .any(|x| x.driver == "en_sync_3" && x.count == 10));
+    assert_eq!(
+        metadata::sdc(&o.metadata, "sync_load")
+            .unwrap()
+            .matches("set_false_path")
+            .count(),
+        1
+    );
+}

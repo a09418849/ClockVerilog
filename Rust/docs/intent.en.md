@@ -29,6 +29,18 @@ A logical selection can become many physical gates, one shared expression or no 
 
 The two load columns count sink pins in separate runs. The first three synchronized runs retained three DFFs each. The first and second stages each drive the next D input. The last Q drives the selection. A constant zero allows the mux to simplify to AND. The physical driver of an input port is outside the module. A specific cell, transition, delay or timing violation cannot be inferred from width.
 
+### Branching after the shared synchronizer
+
+The first three cases all compile with `-B` at the default budget. The measurement script traces D, Q and clock connectivity across three DFFs, checks that the first two stages each drive only the next stage, then counts the sinks at the final Q and the branch outputs.
+
+| 64-bit synchronized control | Loads on third Q | Peak fanout | Synchronizer DFFs |
+|---|---:|---:|---:|
+| Original measured with `-f 64` | 64 | 64 | 3 |
+| `-B` with portable buffers removed by synthesis | 64 | 64 | 3 |
+| `-B --buffer-cell BUF_X1` with four retained buffers | 4 | 16 | 3 |
+
+Run `cargo run --locked --offline -- tutorial/sync_load.cv -B` for [two 65-bit paths](../tutorial/sync_load.cv). Each uses four 16-bit slices and one trailing bit. Both share one chain. Splitting supports single-bit repetition and selectors with equal-width simple references or literals. Context-sensitive arithmetic stays intact. Each mux slice keeps the conditional operator to preserve four-state behavior.
+
 `-f 32` rejects estimates above 32. It is a project default across source categories, independent of the technology. Start review with `sync-Q`. A level synchronizer is shared by source and receiving domain. Place branches **after** the selected tap. Duplicating the synchronizer can introduce inconsistent observations. `.group("name")` and `-B` add no cycles. A portable Verilog buffer may disappear. Verify the mapped Q load and every leaf, transitions, capacitance, routing and release timing. Never rely on a net name alone.
 
 The manifest's `rtl_loads` includes synchronization taps with recorded loads and sources with more than one estimated load. `branches` describes buffer inputs and outputs. A vector branch reports the maximum across its bits. An alias, slice or repeated bit carries its origin to a consumer. The estimator tracks static wiring into known child inputs. It does not predict the final Boolean decomposition, black-box internals, sharing between arbitrary expressions or optimization across module boundaries. High fan-in and depth remain warnings.
