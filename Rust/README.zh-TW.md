@@ -20,6 +20,14 @@ mkdir -p build
 ./target/release/clockverilog --help
 ```
 
+## 0.3.1 的跨域分支範圍
+
+只有 `if_cdc`、`else if_cdc` 和 `else_cdc` 可在各自的分支內明示跨域讀取暫存器。進入內層條件就重新判定。一般 `if`、`else if`、`else` 即使位於已標記的外層，仍會拒絕未同步的跨域資料。 [可編譯範例](tutorial/cdc_branches.cv) · [分支規則](docs/language.zh-TW.md#cdc-branches)
+
+```sh
+cargo run --locked --offline -- tutorial/cdc_branches.cv --check
+```
+
 <a id="limits"></a>
 ## 0.3.0 負載限制與分群
 
@@ -64,7 +72,7 @@ module counter(
 endmodule
 ```
 
-透過 `.d` 指定暫存器下一個值，透過 `.q` 讀取目前的值。編譯器會推導組合訊號的時脈域。單一位元的準位訊號跨域時，在使用位置寫出同步鏈，例如 `a.d = data + remote.q.sync(3);`。單純替同步結果設定別名會觸發 `SYNC_ALIAS`。多位元跨域需搭配傳輸協定，`if_cdc` 可記錄受條件控制的跨域傳輸供審查。
+透過 `.d` 指定暫存器下一個值，透過 `.q` 讀取目前的值。編譯器會推導組合訊號的時脈域。單一位元的準位訊號跨域時，在使用位置寫出同步鏈，例如 `a.d = data + remote.q.sync(3);`。單純替同步結果設定別名會觸發 `SYNC_ALIAS`。多位元跨域需搭配傳輸協定，編譯器會記錄明示的跨域傳輸供審查。
 
 ## 明確指定狀態編碼
 

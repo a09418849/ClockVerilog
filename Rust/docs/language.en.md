@@ -2,7 +2,7 @@
 
 **English** · [繁體中文](language.zh-TW.md)
 
-Version 0.3.0. Each code excerpt links to a compiled source file or its generated RTL. For full outputs
+Version 0.3.1. Each code excerpt links to a compiled source file or its generated RTL. For full outputs
 captured from the Rust compiler, see the [counter RTL](../generated/quickstart.v)
 and the asynchronous FIFO [RTL](../generated/async_fifo.v), [Yosys JSON](../generated/async_fifo.json),
 and [SDC template](../generated/async_fifo.sdc). Regenerate the
@@ -664,16 +664,34 @@ always @(posedge rd_clk) begin
 end
 ~~~
 
-`if_cdc` checks the ordinary guard, destination domain and explicit
-registered source, and records the marked crossing. It does **not**
-prove data stability, ordering, Gray-code behavior, handshakes or MTBF.
-Only the marked true branch may cross; other conditions and branches
-continue to be checked normally. For the full hierarchy see
-[async_fifo.cv](../examples/async_fifo.cv).
+<a id="cdc-branches"></a>
+### CDC branch scope in 0.3.1
+
+Only `if_cdc`, `else if_cdc` and `else_cdc` permit a reviewed cross-domain register read in their own branch. Nested conditions start a new scope. Plain `if`, `else if` and `else` reject unsynchronized foreign data even inside a marked branch.
+
+The condition must always be valid in the destination domain. `else_cdc` has no condition. Use `else if_cdc (condition)` for another conditional transfer. The same rule applies after reset conditions and inside FSM transition actions. A marked branch still requires an explicit registered `.q` source, a DFF destination and matching widths.
+
+[cdc_branches.cv](../tutorial/cdc_branches.cv#L20-L28)
+
+~~~verilog
+if_cdc (take) begin
+    a.d = held.q + 8'd1;
+    if (clear) b.d = 8'd0;
+    else b.d = local_data;
+end else if (clear) begin
+    a.d = 8'd0;
+end else_cdc begin
+    a.d = backup.q;
+end
+~~~
+
+The first assignment to `a` may use `held.q`. Replacing `local_data` with `held.q` in the nested `else` gives `error[CDC]`. The last assignment to `a` is permitted under `!(take) && !(clear)`. A previous design relying on inherited permission must mark the actual transfer or synchronize the data using a suitable protocol.
+
+The JSON array retains its `if_cdc` key. Each entry now includes `branch` (`if_cdc` or `else_cdc`) and the complete guard path. The SDC template labels the branch and requests mapped endpoints and cycles. These markers add no synchronizer and do not establish protocol safety, stability, ordering or MTBF. See the [FIFO example](../examples/async_fifo.cv).
 
 ### Broadcast writes and diagnostics
 
-The word count `{N}` is one-dimensional and must be a power of two from 2 through 1024. Use `[:]` only for writes of a full word with an exact-width constant outside `if_cdc`. A broadcast to 256 or more bits triggers `W_ARRAY_FANOUT`. One control root may write disjoint words or bits. A dynamic address potentially overlaps every word. An array still has one owner.
+The word count `{N}` is one-dimensional and must be a power of two from 2 through 1024. Use `[:]` only for writes of a full word with an exact-width constant outside marked CDC branches. A broadcast to 256 or more bits triggers `W_ARRAY_FANOUT`. One control root may write disjoint words or bits. A dynamic address potentially overlaps every word. An array still has one owner.
 
 Replace `[:]` with `[*]` in [controls.cv](../tutorial/controls.cv) to reproduce this diagnostic. The compiler gives up to three suggestions per error in priority order.
 

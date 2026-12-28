@@ -2,6 +2,10 @@
 
 **English** · [繁體中文](verification.zh-TW.md)
 
+## 0.3.1 CDC tests
+
+[Branch tests](../tests/cdc_branches.rs) exercise 256 combinations of nested annotations and foreign operands, mixed chains, reset paths, FSM actions, diagnostics and SDC guards. Run `cargo test --offline --locked --test cdc_branches`. The optional `python3 scripts/verify_showcase.py` also runs [1,024 input vectors](../tutorial/tb_cdc_branches.v) with standard output and again with `-B --no-attributes`. This tests selection and hold behavior under stable data, without modeling metastability.
+
 ## 0.3.0 checks
 
 All 33 native tests passed on Rust 1.75.0 and 1.101.0. With synthesis and timing tools removed from the search path, the 18 examples, 18 SDC templates, 105 invalid inputs, external module checks and historical comparisons passed. The historical random combinational fixture has input load estimates of 42, 51 and 49, all above the new default. A dedicated test requires rejection at 33 loads.

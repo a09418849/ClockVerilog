@@ -20,6 +20,14 @@ mkdir -p build
 ./target/release/clockverilog --help
 ```
 
+## CDC branch scope in 0.3.1
+
+Only `if_cdc`, `else if_cdc` and `else_cdc` permit a reviewed cross-domain register read in their own branch. Nested conditions start a new scope. Plain `if`, `else if` and `else` reject unsynchronized foreign data even inside a marked branch. [Example](tutorial/cdc_branches.cv) · [Branch rules](docs/language.en.md#cdc-branches)
+
+```sh
+cargo run --locked --offline -- tutorial/cdc_branches.cv --check
+```
+
 <a id="limits"></a>
 ## Limits and grouping in 0.3.0
 
@@ -64,7 +72,7 @@ module counter(
 endmodule
 ```
 
-Write a register through `.d` and read it through `.q`. The compiler infers domains for combinational signals. Use a synchronizer at the point where a single-bit level crosses domains, as in `a.d = data + remote.q.sync(3);`. A pure synchronization alias triggers `SYNC_ALIAS`. Multi-bit transfers require a protocol. A guarded `if_cdc` records a crossing for review.
+Write a register through `.d` and read it through `.q`. The compiler infers domains for combinational signals. Use a synchronizer at the point where a single-bit level crosses domains, as in `a.d = data + remote.q.sync(3);`. A pure synchronization alias triggers `SYNC_ALIAS`. Multi-bit transfers require a protocol. Explicit crossings are recorded for review.
 
 ## Explicit state encoding
 

@@ -62,6 +62,7 @@ impl Parser {
                 "if",
                 "if_cdc",
                 "else",
+                "else_cdc",
                 "begin",
                 "end",
                 "module",
@@ -639,7 +640,7 @@ impl Parser {
     fn stmt(&mut self) -> Result<Stmt> {
         let s = self.sp();
         let k = if self.peek() == "if" || self.peek() == "if_cdc" {
-            let cdc = self.take().text == "if_cdc";
+            let yes_cdc = self.take().text == "if_cdc";
             self.need("(")?;
             let cond = self.expr(0)?;
             self.need(")")?;
@@ -651,12 +652,29 @@ impl Parser {
                 ));
             }
             let yes = self.actions()?;
-            let no = if self.eat("else") {
+            let no_cdc = self.eat("else_cdc");
+            if no_cdc && self.peek() == "(" {
+                return Err(
+                    Diagnostic::new("CDC_SYNTAX", self.sp(), "else_cdc has no condition")
+                        .help("use else if_cdc (condition) for a conditional crossing")
+                        .help("use else_cdc begin ... end for the final branch"),
+                );
+            }
+            let no = if no_cdc || self.eat("else") {
                 self.actions()?
             } else {
                 vec![]
             };
-            StmtKind::If { cond, yes, no, cdc }
+            StmtKind::If {
+                cond,
+                yes,
+                no,
+                yes_cdc,
+                no_cdc,
+            }
+        } else if self.peek() == "else_cdc" {
+            return Err(Diagnostic::new("CDC_SYNTAX",s,"else_cdc requires a preceding if or if_cdc")
+                .help("use else_cdc for the final branch or else if_cdc (condition) for another conditional branch"));
         } else if self.eat("->") {
             let target = self.name()?;
             let actions = if self.eat(";") { vec![] } else { self.block()? };

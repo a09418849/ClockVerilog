@@ -97,11 +97,11 @@ fn encode(m: &Metadata, yosys: bool) -> String {
         format!(
         concat!(
             "{{\"module\":{},\"source\":{},\"source_nets\":{},\"destination\":{},",
-            "\"destination_nets\":{},\"from\":{},\"to\":{},\"guards\":{},\"status\":\"DECLARED_UNPROVEN\"}}"
+            "\"destination_nets\":{},\"from\":{},\"to\":{},\"guards\":{},\"branch\":{},\"status\":\"DECLARED_UNPROVEN\"}}"
         ),
         quote(&c.module), quote(&c.source), strings(&c.source_nets),
         quote(&c.destination), strings(&c.destination_nets), quote(&c.from.to_string()),
-        quote(&c.to.to_string()), strings(&c.guards)
+        quote(&c.to.to_string()), strings(&c.guards), quote(c.branch.keyword())
     )
     });
     let instances = list(&m.instances, |i| {
@@ -345,7 +345,8 @@ pub fn sdc_periods(m: &Metadata, top: &str, periods: &BTreeMap<String, f64>) -> 
             *counter += 1;
             let k = format!("CV_CDC_{}", counter);
             setup.push(format!(
-                "# if_cdc {} -> {}; guards: {}",
+                "# {} {} -> {}; guards: {}",
+                c.branch.keyword(),
                 join(path, &c.source),
                 join(path, &c.destination),
                 c.guards.join(" && ")

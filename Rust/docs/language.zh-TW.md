@@ -2,7 +2,7 @@
 
 [English](language.en.md) · **繁體中文**
 
-版本 0.3.0。程式片段均連回已編譯的原始碼或實際輸出的 RTL。實際 Rust 編譯產物可參考
+版本 0.3.1。程式片段均連回已編譯的原始碼或實際輸出的 RTL。實際 Rust 編譯產物可參考
 [計數器 RTL](../generated/quickstart.v) 與非同步 FIFO 的
 [RTL](../generated/async_fifo.v)、[Yosys JSON](../generated/async_fifo.json)、
 [SDC 模板](../generated/async_fifo.sdc)。執行 `python3 scripts/verify.py --with-yosys`
@@ -614,14 +614,34 @@ always @(posedge rd_clk) begin
 end
 ~~~
 
-if_cdc / else if_cdc 仍檢查 guard、來源已註冊 .q、
-目的 DFF、位寬及 domain，只針對該 true branch 標記 crossing，
-其餘分支正常檢查。**不自動證明**資料穩定、握手、Gray code、
-MTBF 或順序。是供 manifest、SDC 與人工審核使用的資訊。
+<a id="cdc-branches"></a>
+### 0.3.1 的跨域分支範圍
+
+只有 `if_cdc`、`else if_cdc` 和 `else_cdc` 可在各自的分支內明示跨域讀取暫存器。進入內層條件就重新判定。一般 `if`、`else if`、`else` 即使位於已標記的外層，仍會拒絕未同步的跨域資料。
+
+條件本身一律依目的時脈域檢查。`else_cdc` 不接條件。若仍有條件，使用 `else if_cdc (條件)`。重置之後的分支與 FSM 轉移動作也遵循同一規則。即使已標記，跨域來源仍須為明示的暫存器 `.q`，目的須為 DFF，且位寬必須相符。
+
+[cdc_branches.cv](../tutorial/cdc_branches.cv#L20-L28)
+
+~~~verilog
+if_cdc (take) begin
+    a.d = held.q + 8'd1;
+    if (clear) b.d = 8'd0;
+    else b.d = local_data;
+end else if (clear) begin
+    a.d = 8'd0;
+end else_cdc begin
+    a.d = backup.q;
+end
+~~~
+
+第一個 `a` 的賦值可以讀取 `held.q`。若把內層 `else` 的 `local_data` 改為 `held.q`，會得到 `error[CDC]`。最後的 `a` 賦值在 `!(take) && !(clear)` 下可跨域。舊版若依賴外層許可，需要在實際傳輸的分支重新標記，或採用合適的同步協定。
+
+JSON 沿用 `if_cdc` 陣列名稱。每筆資料增加 `branch`，其值為 `if_cdc` 或 `else_cdc`，並保留完整條件路徑。SDC 模板會標明分支，需另外填寫映射後的腳位與週期。標記不會插入同步器，也不保證協定安全、資料穩定、順序或 MTBF。另見 [FIFO 範例](../examples/async_fifo.cv)。
 
 ### 整批寫入與錯誤提示
 
-名稱後的 `{N}` 是字數，限一維、深度為 2 到 1024 的二次冪。只允許在寫入端以 `[:]` 選取所有字，必須指定完整位元範圍並提供等寬常數，不能用在 `if_cdc`。整批寫入達 256 位元時會發出 `W_ARRAY_FANOUT`。同一控制區塊可寫入互不重疊的字或位元。動態位址可能與任何字重疊。每個陣列只能有一個驅動來源。
+名稱後的 `{N}` 是字數，限一維、深度為 2 到 1024 的二次冪。只允許在寫入端以 `[:]` 選取所有字，必須指定完整位元範圍並提供等寬常數，不能用在標記跨域的分支。整批寫入達 256 位元時會發出 `W_ARRAY_FANOUT`。同一控制區塊可寫入互不重疊的字或位元。動態位址可能與任何字重疊。每個陣列只能有一個驅動來源。
 
 把 [controls.cv](../tutorial/controls.cv) 的 `[:]` 改成 `[*]` 即可重現下列診斷。每則錯誤最多列出三個建議，按優先順序排列。
 

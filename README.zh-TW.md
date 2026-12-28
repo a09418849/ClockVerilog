@@ -34,6 +34,10 @@ cargo test --locked --offline
 
 表中兩邊都是原創 ClockVerilog 設計。每個版本均在 RTL 與外部 Nangate45 典型條件映射後，通過 4,096 拍行為模型比對。面積差異反映此流程中的演算法選擇，編譯器無法保證自動縮小面積。環形視窗反而變大，因此在這個案例建議保留簡單的索引寫法。
 
+## 0.3.1 的跨域分支範圍
+
+只有 `if_cdc`、`else if_cdc` 和 `else_cdc` 可在各自的分支內明示跨域讀取暫存器。進入內層條件就重新判定。一般 `if`、`else if`、`else` 即使位於已標記的外層，仍會拒絕未同步的跨域資料。 [可編譯範例](Rust/tutorial/cdc_branches.cv) · [分支規則](Rust/docs/language.zh-TW.md#cdc-branches)
+
 ## 0.3.0 更新
 
 - 一個來源或分支的 RTL 估算負載超過 32 時，預設停止編譯。扇入與深度僅警告。診斷列出檔案、行號及群組。請參閱[限制與升級注意事項](Rust/README.zh-TW.md#limits)。

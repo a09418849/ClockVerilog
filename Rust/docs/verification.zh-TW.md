@@ -2,6 +2,10 @@
 
 [English](verification.md) · **繁體中文**
 
+## 0.3.1 跨域分支驗證
+
+[分支測試](../tests/cdc_branches.rs) 涵蓋巢狀標記與跨域資料的 256 種組合、混合條件鏈、重置分支、FSM 轉移、診斷與 SDC 條件。執行 `cargo test --offline --locked --test cdc_branches` 即可重跑。選用的 `python3 scripts/verify_showcase.py` 會對預設及 `-B --no-attributes` 兩種輸出各跑 [1,024 組輸入](../tutorial/tb_cdc_branches.v)，檢查穩定資料下的選擇與保持行為，沒有模擬亞穩態。
+
 ## 0.3.0 驗證
 
 本版在 Rust 1.75.0 和 1.101.0 均通過 33 項原生測試。在搜尋路徑中移除合成器與時序工具後，18 個範例、18 份 SDC 模板、105 個非法輸入、外部模組及歷史參考版比對均通過。舊版隨機組合電路的三個輸入估算負載分別為 42、51、49，會觸發新預設限制。另有獨立測試鎖定負載 33 時預設拒絕的行為。

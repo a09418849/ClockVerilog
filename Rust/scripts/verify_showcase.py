@@ -8,9 +8,9 @@ SRC = ROOT / "showcase"
 BIN = ROOT / "target/debug/clockverilog"
 
 
-def simulate(folder, tb, files):
+def simulate(folder, tb, files, src=SRC):
     out = folder / "sim"
-    run(["iverilog", "-g2005", "-s", tb, "-o", out, SRC / (tb + ".v"), *files], check=True)
+    run(["iverilog", "-g2005", "-s", tb, "-o", out, src / (tb + ".v"), *files], check=True)
     run(["vvp", out], check=True)
 
 
@@ -22,6 +22,10 @@ def main():
         for flags in ([], ["--no-attributes"], ["-B", "-b", "4"]):
             run([BIN, *sorted(SRC.glob("*_*.cv")), *flags, "-o", rtl], check=True)
             simulate(folder, "tb_pairs", [rtl])
+        tutorial = ROOT / "tutorial"
+        for flags in ([], ["-B", "--no-attributes"]):
+            run([BIN, tutorial/"cdc_branches.cv", *flags, "-o", rtl], check=True)
+            simulate(folder, "tb_cdc_branches", [rtl], tutorial)
         model = folder / "cell.v"
         model.write_text("module USER_BUF(input A,output Z); assign Z=A; endmodule\n")
         for flags in (["-f", "64"], ["-B", "--no-attributes"],

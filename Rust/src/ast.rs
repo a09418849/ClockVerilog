@@ -267,7 +267,8 @@ pub enum StmtKind {
         cond: Expr,
         yes: Vec<Stmt>,
         no: Vec<Stmt>,
-        cdc: bool,
+        yes_cdc: bool,
+        no_cdc: bool,
     },
     Arrow {
         target: String,

@@ -93,8 +93,23 @@ pub struct SyncInfo {
     pub cross: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CdcBranch {
+    If,
+    Else,
+}
+impl CdcBranch {
+    pub fn keyword(self) -> &'static str {
+        match self {
+            Self::If => "if_cdc",
+            Self::Else => "else_cdc",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CdcInfo {
+    pub branch: CdcBranch,
     pub module: String,
     pub source: String,
     pub source_nets: Vec<String>,
@@ -402,6 +417,7 @@ struct FsmDesc {
 }
 #[derive(Debug, Clone)]
 struct CrossCtx {
+    branch: CdcBranch,
     dest: String,
     nets: Vec<String>,
     guards: Vec<String>,
@@ -494,7 +510,7 @@ fn stem(s: &str) -> String {
 fn merge_domain(a: Option<Domain>, b: Option<Domain>, sp: Span) -> Result<Option<Domain>> {
     if let (Some(x), Some(y)) = (&a, &b) {
         if x != y {
-            return Err(Diagnostic::new("CDC",sp,format!("clock domain mismatch: found {x}, expected {y}")).help("synchronize a single-bit level explicitly, or use if_cdc for a reviewed registered data crossing"));
+            return Err(Diagnostic::new("CDC",sp,format!("clock domain mismatch: found {x}, expected {y}")).help("synchronize a single-bit level explicitly, or mark only the accepting branch with if_cdc or else_cdc for a reviewed registered data crossing"));
         }
     }
     Ok(a.or(b))
@@ -992,6 +1008,7 @@ impl Compiler {
                     if let Some(src) = v.source.clone() {
                         if matches!(a, Domain::Clock(_, _)) && matches!(b, Domain::Clock(_, _)) {
                             let info = CdcInfo {
+                                branch: c.branch,
                                 module: self.m.name.clone(),
                                 source_nets: Self::register_bits(
                                     &self.syms[&src.name],
@@ -1009,8 +1026,8 @@ impl Compiler {
                             };
                             if !self.crossings.contains(&info) {
                                 self.warnings.push(format!(
-                                "warning[W_CDC_DECLARED]: {} -> {} ({a} -> {b}); protocol not proven",
-                                info.source, info.destination
+                                "warning[W_CDC_DECLARED]: {} -> {} ({a} -> {b}) via {} under {}. Protocol not proven",
+                                info.source, info.destination, info.branch.keyword(), info.guards.join(" && ")
                             ));
                                 self.crossings.push(info);
                             }
@@ -1018,7 +1035,7 @@ impl Compiler {
                             return Ok(v);
                         }
                     }
-                    return Err(Diagnostic::new("CDC_SOURCE",sp,"if_cdc only waives a crossing from explicit registered .q to a DFF data input"));
+                    return Err(Diagnostic::new("CDC_SOURCE",sp,format!("{} only permits a crossing from an explicit registered .q to a DFF data input",c.branch.keyword())));
                 }
                 merge_domain(v.domain.clone(), d, sp)?;
             }
@@ -2124,7 +2141,8 @@ impl Compiler {
         target: &Target,
         r: &Expr,
         d: &Domain,
-        ctx: Option<&CrossCtx>,
+        branch: Option<CdcBranch>,
+        guards: &[String],
     ) -> Result<Vec<String>> {
         if pure_sync(r) {
             return Err(Diagnostic::new(
@@ -2139,11 +2157,11 @@ impl Compiler {
             k: ExprKind::All, ..
         }) = target.addr.as_ref()
         {
-            if ctx.is_some() || target.lo != 0 || target.hi + 1 != s.width {
+            if branch.is_some() || target.lo != 0 || target.hi + 1 != s.width {
                 return Err(Diagnostic::new(
                     "ARRAY_BROADCAST",
                     r.span,
-                    "broadcast requires a full word outside if_cdc",
+                    "broadcast requires a full word outside if_cdc and else_cdc",
                 )
                 .help(format!(
                     "use {}.d[:][{}:0] under a synchronous condition",
@@ -2181,15 +2199,16 @@ impl Compiler {
             .map(|a| self.addr(a, &s, Some(d.clone())))
             .transpose()?;
         let word = target.addr.as_ref().and_then(|a| self.num(a).ok());
-        let crossing = ctx.map(|c| CrossCtx {
+        let crossing = branch.map(|branch| CrossCtx {
+            branch,
             dest: target.name.clone(),
             nets: Self::register_bits(&s, &target.name, target.lo, target.hi, word),
-            guards: c.guards.clone(),
+            guards: guards.to_vec(),
         });
         let v = self.expr(r, Some(d.clone()), false, crossing.as_ref())?;
         let w = target.hi - target.lo + 1;
-        if (ctx.is_some() || idx.is_some()) && v.width != w {
-            if ctx.is_none() && idx.is_some() {
+        if (branch.is_some() || idx.is_some()) && v.width != w {
+            if branch.is_none() && idx.is_some() {
                 return Err(Diagnostic::new(
                     "WIDTH",
                     r.span,
@@ -2198,7 +2217,11 @@ impl Compiler {
                 .related(self.array_decls[&s.net], "array declared here")
                 .help("use a sized literal, explicit slice or concatenation"));
             }
-            let code = if ctx.is_some() { "CDC_WIDTH" } else { "WIDTH" };
+            let code = if branch.is_some() {
+                "CDC_WIDTH"
+            } else {
+                "WIDTH"
+            };
             return Err(Diagnostic::new(
                 code,
                 r.span,
@@ -2242,7 +2265,7 @@ impl Compiler {
         ss: &[Stmt],
         targets: &BTreeSet<String>,
         d: &Domain,
-        crossing_allowed: bool,
+        branch: Option<CdcBranch>,
         guards: Vec<String>,
     ) -> Result<Vec<String>> {
         let mut out = vec![];
@@ -2253,37 +2276,24 @@ impl Compiler {
             match &s.k {
                 StmtKind::Assign(l, r) => {
                     let t = self.target(l)?;
-                    let crossing = crossing_allowed.then(|| CrossCtx {
-                        dest: t.name.clone(),
-                        nets: vec![],
-                        guards: guards.clone(),
-                    });
-                    out.extend(self.assign_target(&t, r, d, crossing.as_ref())?);
+                    out.extend(self.assign_target(&t, r, d, branch, &guards)?);
                 }
-                StmtKind::If { cond, yes, no, cdc } => {
+                StmtKind::If {
+                    cond,
+                    yes,
+                    no,
+                    yes_cdc,
+                    no_cdc,
+                } => {
                     let g = self.guard(cond, d)?;
                     let mut yg = guards.clone();
                     yg.push(g.clone());
                     let mut ng = guards.clone();
                     ng.push(format!("!({g})"));
-                    let prior = self.crossings.len();
-                    let yy = self.body(yes, targets, d, crossing_allowed || *cdc, yg)?;
-                    if *cdc {
-                        let mut affected = BTreeSet::new();
-                        for action in yes {
-                            affected.extend(self.targets(action)?);
-                        }
-                        for target in affected.intersection(targets) {
-                            if target != &self.state_target()
-                                && !self.crossings[prior..]
-                                    .iter()
-                                    .any(|c| &c.destination == target)
-                            {
-                                self.warnings.push(format!("warning[W_CDC_UNUSED]: if_cdc ({g}) produced no new declared crossing for {target}"));
-                            }
-                        }
-                    }
-                    let nn = self.body(no, targets, d, crossing_allowed, ng)?;
+                    // Keep the complete path for timing review, but each arm
+                    // gets permission only from its own keyword.
+                    let yy = self.body(yes, targets, d, yes_cdc.then_some(CdcBranch::If), yg)?;
+                    let nn = self.body(no, targets, d, no_cdc.then_some(CdcBranch::Else), ng)?;
                     if !yy.is_empty() || !nn.is_empty() {
                         if let Some(split) = self.route_guard(
                             s,
@@ -2292,7 +2302,7 @@ impl Compiler {
                             cond.span,
                             &yy,
                             &nn,
-                            *cdc || crossing_allowed,
+                            *yes_cdc || *no_cdc,
                         )? {
                             out.extend(split);
                             continue;
@@ -2331,7 +2341,29 @@ impl Compiler {
                     if targets.contains(&self.state_target()) {
                         out.push(format!("{scope}_cur <= {};", state_label(&scope, state)))
                     }
-                    out.extend(self.body(actions, targets, d, crossing_allowed, guards.clone())?);
+                    out.extend(self.body(actions, targets, d, branch, guards.clone())?);
+                }
+            }
+        }
+        if let Some(mark) = branch {
+            // A nested, independently marked branch cannot use this annotation.
+            let mut direct = BTreeSet::new();
+            for stmt in ss {
+                if let StmtKind::Assign(lhs, _) = &stmt.k {
+                    direct.insert(self.target(lhs)?.name);
+                }
+            }
+            for target in direct.intersection(targets) {
+                if !self
+                    .crossings
+                    .iter()
+                    .any(|c| c.branch == mark && c.guards == guards && &c.destination == target)
+                {
+                    self.warnings.push(format!(
+                        "warning[W_CDC_UNUSED]: {} under {} has no declared crossing for {target}",
+                        mark.keyword(),
+                        guards.join(" && ")
+                    ));
                 }
             }
         }
@@ -2494,11 +2526,12 @@ impl Compiler {
                     cond,
                     yes,
                     no,
-                    cdc: false,
-                } if force_parts(cond).is_some() => Some((cond, yes, no)),
+                    yes_cdc: false,
+                    no_cdc,
+                } if force_parts(cond).is_some() => Some((cond, yes, no, no_cdc)),
                 _ => None,
             };
-            let lines = if let Some((cond, yes, no)) = direct {
+            let lines = if let Some((cond, yes, no, no_cdc)) = direct {
                 if yes.iter().any(|a| !matches!(a.k, StmtKind::Assign(..))) {
                     return Err(Diagnostic::new(
                         "RESET_VALUE",
@@ -2534,7 +2567,7 @@ impl Compiler {
                     yes,
                     &BTreeSet::from([n.clone()]),
                     &ev.domain,
-                    false,
+                    None,
                     vec![g.clone()],
                 )?));
                 out.push("end else begin".into());
@@ -2542,20 +2575,21 @@ impl Compiler {
                     no,
                     &BTreeSet::from([n.clone()]),
                     &ev.domain,
-                    false,
+                    no_cdc.then_some(CdcBranch::Else),
                     vec![format!("!({g})")],
                 )?));
                 out.push("end".into());
                 out
             } else if let Some((p, _)) = &ev.reset {
-                let (c, yes, no) = if let StmtKind::If {
+                let (c, yes, no, no_cdc) = if let StmtKind::If {
                     cond,
                     yes,
                     no,
-                    cdc: false,
+                    yes_cdc: false,
+                    no_cdc,
                 } = &s.k
                 {
-                    (cond, yes, no)
+                    (cond, yes, no, no_cdc)
                 } else {
                     return Err(Diagnostic::new(
                         "ASYNC_RESET_UNUSED",
@@ -2577,7 +2611,7 @@ impl Compiler {
                     yes,
                     &BTreeSet::from([n.clone()]),
                     &ev.domain,
-                    false,
+                    None,
                     vec![],
                 )?));
                 lines.push("end else begin".into());
@@ -2585,8 +2619,8 @@ impl Compiler {
                     no,
                     &BTreeSet::from([n.clone()]),
                     &ev.domain,
-                    false,
-                    vec![],
+                    no_cdc.then_some(CdcBranch::Else),
+                    vec![format!("!({cond})")],
                 )?));
                 lines.push("end".into());
                 lines
@@ -2595,7 +2629,7 @@ impl Compiler {
                     std::slice::from_ref(s),
                     &BTreeSet::from([n.clone()]),
                     &ev.domain,
-                    false,
+                    None,
                     vec![],
                 )?
             };
@@ -2993,7 +3027,7 @@ impl Compiler {
                 for target in &group {
                     self.writes(reset, target)?;
                 }
-                reset_lines = self.body(reset, &group, d, false, vec![])?;
+                reset_lines = self.body(reset, &group, d, None, vec![])?;
             }
             let mut cases = vec![format!("case ({cur})")];
             for state in &f.cases {
@@ -3006,7 +3040,7 @@ impl Compiler {
                     &state.stmts,
                     &group,
                     d,
-                    false,
+                    None,
                     vec![format!("{cur} == {label}")],
                 )?;
                 // Empty named arms must suppress the default on a hold.
@@ -3025,7 +3059,7 @@ impl Compiler {
                     for target in &group {
                         self.writes(ss, target)?;
                     }
-                    self.body(ss, &group, d, false, vec!["default".into()])?
+                    self.body(ss, &group, d, None, vec!["default".into()])?
                 }
                 _ => vec![],
             };

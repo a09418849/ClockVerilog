@@ -34,6 +34,10 @@ No Python, synthesis tool or timing analyzer is needed for these commands. Edit 
 
 Both sides are original ClockVerilog designs. Each passed 4,096 cycles against a behavioral model at RTL and after external mapping with Nangate45 typical cells. These are algorithm changes measured in one flow. The compiler does not promise automatic area savings. The circular window grew, so the simpler indexed version is preferable here.
 
+## CDC branch scope in 0.3.1
+
+Only `if_cdc`, `else if_cdc` and `else_cdc` permit a reviewed cross-domain register read in their own branch. Nested conditions start a new scope. Plain `if`, `else if` and `else` reject unsynchronized foreign data even inside a marked branch. [Example](Rust/tutorial/cdc_branches.cv) · [Branch rules](Rust/docs/language.en.md#cdc-branches)
+
 ## New in 0.3.0
 
 - Exceeding 32 estimated RTL loads per source or branch stops compilation. Fan-in and depth produce warnings. Diagnostics show affected files, lines and groups. Review the [limits and migration notes](Rust/README.md#limits).
