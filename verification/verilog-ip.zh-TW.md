@@ -56,8 +56,8 @@ vvp build/bridge.vvp
 | 實作的輸出由 8 位改成 4 位 | Icarus 在 elaboration 警告並補位，功能測試抓到錯值。 |
 | 實作改用下降緣，介面仍宣告上升緣 | Icarus elaboration 通過，功能測試抓到取樣週期錯誤。 |
 
-使用 Python 3、Icarus、Rust 與 Yosys 重跑 Rust 測試。[與歷史版本的比較結果](verilog-ip-results.json)
+使用 Python 3、Icarus 和 Rust 重跑測試。只有選用外部結構檢查時才需加上 `--yosys`。[與歷史版本的比較結果](verilog-ip-results.json)
 
 ```sh
-python3 verification/verify_external_ip.py rust --yosys
+python3 verification/verify_external_ip.py rust
 ```

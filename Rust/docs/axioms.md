@@ -25,3 +25,4 @@ These rules describe how ClockVerilog represents hardware and checks timing inte
 19. **Keep ternary expressions flat**. Use clocked branches to express priority.
 20. **Share transition guards**. State and data updates with the same event share a control branch. Distinct events use separate processes.
 21. **Preserve operand rules**. Reductions, concatenation and replication require legal right-hand operands and compatible domains.
+22. **Keep distribution explicit.** Group a signal after synchronization. Check physical loads after mapping. [Examples](optimization.en.md)

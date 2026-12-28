@@ -14,7 +14,14 @@ fn wrap(body: &str) -> String {
 }
 #[test]
 fn reset_contract() {
-    let o = run(SRC);
+    let o = compile(
+        SRC,
+        &Options {
+            fanout: 64,
+            ..Options::default()
+        },
+    )
+    .unwrap();
     assert!(o.verilog.contains("rf_q_word_3[7:0] <= 8'd0;"));
     assert_eq!(o.metadata.reset_connections.len(), 3);
     assert_eq!(
@@ -67,7 +74,15 @@ fn scoped_labels_and_merged_cases() {
     for guard in ["start", "cancel", "finish"] {
         assert_eq!(v.matches(&format!("if ({guard})")).count(), 1);
     }
-    let v = run(include_str!("../examples/apb_master.cv")).verilog;
+    let v = compile(
+        include_str!("../examples/apb_master.cv"),
+        &Options {
+            fanout: 256,
+            ..Options::default()
+        },
+    )
+    .unwrap()
+    .verilog;
     assert_eq!(v.matches("case (state_apb_cur)").count(), 1);
 }
 #[test]

@@ -14,7 +14,13 @@ fn all_examples() {
         let path=entry.unwrap().path();
         if path.extension().and_then(|s|s.to_str())!=Some("cv"){continue;}
         let source=std::fs::read_to_string(&path).unwrap();
-        let output=ok(&source);
+        let output=match path.file_stem().unwrap().to_str().unwrap() {
+            "apb_master" | "apb_onehot" | "i2c_master" => {
+                bad(&source, "FANOUT");
+                compile(&source,&Options{fanout:256,..Options::default()}).unwrap()
+            }
+            _ => ok(&source),
+        };
         assert!(output.verilog.contains("endmodule"),"{}",path.display());
         assert!(output.verilog.contains("`default_nettype none"));
         assert!(!metadata::json(&output.metadata).is_empty());
@@ -35,7 +41,7 @@ fn sync_depth_alias_and_clock() {
     let src2=src.replace("reg z", "wire tmp @(posedge b) = x.sync(3); reg z");
     bad(&src2,"SYNC_ALIAS");
     let src3=src.replace("x.sync(3)", "x.sync");
-    let o=compile(&src3,&Options{sync_min:5}).unwrap();
+    let o=compile(&src3,&Options{sync_min:5,..Options::default()}).unwrap();
     assert_eq!(o.metadata.syncs[0].stages,5);
 }
 #[test]

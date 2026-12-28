@@ -18,6 +18,7 @@ pub struct Diagnostic {
     pub message: String,
     pub span: Span,
     pub help: Option<String>,
+    pub additional: Vec<(Span, String)>,
     pub related: Option<(Span, String)>,
 }
 pub type Result<T> = std::result::Result<T, Diagnostic>;
@@ -28,6 +29,7 @@ impl Diagnostic {
             span,
             message: message.into(),
             help: None,
+            additional: vec![],
             related: None,
         }
     }
@@ -96,6 +98,10 @@ impl Diagnostic {
                 " ".repeat(pos - begin),
                 "-".repeat(span.end.min(end).saturating_sub(pos).max(1))
             ));
+        }
+        for (span, text) in &self.additional {
+            msg.push('\n');
+            msg.push_str(&Self::new(self.code, *span, text).render(file, source));
         }
         if let Some(h) = &self.help {
             for tip in h.lines().take(3) {

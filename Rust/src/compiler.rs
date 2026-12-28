@@ -1,5 +1,8 @@
 use crate::ast::*;
 use crate::consteval;
+mod distribution;
+pub use distribution::Branch;
+use distribution::Distribution;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -161,6 +164,9 @@ pub struct DirectReset {
 }
 #[derive(Debug, Clone, Default)]
 pub struct Metadata {
+    pub branches: Vec<Branch>,
+    pub fanout: usize,
+    pub sdc_fanout: bool,
     pub reset_connections: Vec<DirectReset>,
     pub ports: BTreeMap<String, Vec<PortInfo>>,
     pub syncs: Vec<SyncInfo>,
@@ -180,10 +186,30 @@ pub struct Output {
 #[derive(Debug, Clone)]
 pub struct Options {
     pub sync_min: usize,
+    pub fanout: usize,
+    pub fanin: usize,
+    pub mux_depth: usize,
+    pub logic_depth: usize,
+    pub auto_buffer: bool,
+    pub branch: usize,
+    pub buffer_cell: Option<String>,
+    pub attributes: bool,
+    pub sdc_fanout: bool,
 }
 impl Default for Options {
     fn default() -> Self {
-        Self { sync_min: 3 }
+        Self {
+            sync_min: 3,
+            fanout: 32,
+            fanin: 32,
+            mux_depth: 3,
+            logic_depth: 32,
+            auto_buffer: false,
+            branch: 16,
+            buffer_cell: None,
+            attributes: true,
+            sdc_fanout: false,
+        }
     }
 }
 
@@ -194,6 +220,36 @@ pub fn compile(modules: Vec<Module>, options: &Options) -> Result<Output> {
             Span::default(),
             "project minimum must be 2..64",
         ));
+    }
+    if [
+        options.fanin,
+        options.fanout,
+        options.logic_depth,
+        options.mux_depth,
+    ]
+    .contains(&0)
+        || options.branch < 2
+        || (options.auto_buffer && options.fanout < 2)
+    {
+        return Err(Diagnostic::new(
+            "LIMIT",
+            Span::default(),
+            "limits must be positive and branching must be at least two",
+        ));
+    }
+    if let Some(cell) = &options.buffer_cell {
+        if !cell
+            .as_bytes()
+            .first()
+            .is_some_and(|c| c.is_ascii_alphabetic() || *c == b'_')
+            || !cell.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
+        {
+            return Err(Diagnostic::new(
+                "BUFFER_CELL",
+                Span::default(),
+                "expected a simple Verilog cell identifier",
+            ));
+        }
     }
     let mut names = BTreeMap::new();
     let mut order = vec![];
@@ -210,16 +266,24 @@ pub fn compile(modules: Vec<Module>, options: &Options) -> Result<Output> {
     }
     let mut out = Output {
         verilog: "`default_nettype none\n".into(),
-        metadata: Metadata::default(),
+        metadata: Metadata {
+            fanout: options.fanout,
+            sdc_fanout: options.sdc_fanout,
+            ..Metadata::default()
+        },
         warnings: vec![],
     };
     let mut visiting = BTreeSet::new();
+    let mut summaries = BTreeMap::new();
+    let mut failures = Vec::new();
     fn visit(
         n: &str,
         names: &BTreeMap<String, Module>,
         opts: &Options,
         visiting: &mut BTreeSet<String>,
         out: &mut Output,
+        summaries: &mut BTreeMap<String, Distribution>,
+        failures: &mut Vec<(Span, String)>,
     ) -> Result<()> {
         if out.metadata.ports.contains_key(n) {
             return Ok(());
@@ -240,11 +304,40 @@ pub fn compile(modules: Vec<Module>, options: &Options) -> Result<Output> {
         }
         for item in &m.body {
             if let Item::Instance(i) = item {
-                visit(&i.module, names, opts, visiting, out)?
+                visit(&i.module, names, opts, visiting, out, summaries, failures)?
             }
         }
         let mut c = Compiler::new(m.clone(), opts.clone(), out.metadata.ports.clone());
+        for item in &m.body {
+            if let Item::Instance(i) = item {
+                for (pin, _) in &i.pins {
+                    if let Some(loads) = summaries[&i.module].loads.get(pin) {
+                        c.child_loads
+                            .insert((i.name.clone(), pin.clone()), loads.clone());
+                    }
+                }
+            }
+        }
         let (rtl, ports) = c.lower()?;
+        for (src, uses) in &c.dist.loads {
+            let count: usize = uses.iter().map(|a| a.0).sum();
+            if count > opts.fanout {
+                let group = c
+                    .dist
+                    .groups
+                    .iter()
+                    .find(|g| g.name == *src)
+                    .map_or("default", |g| g.label.as_str());
+                let mut seen = BTreeSet::new();
+                for &(_, span) in uses {
+                    if seen.insert(span.start) {
+                        failures.push((span,format!("{n}.{src} (group {group}): {count} estimated RTL loads exceed limit {}",opts.fanout)));
+                    }
+                }
+            }
+        }
+        out.metadata.branches.append(&mut c.dist.groups);
+        summaries.insert(n.into(), c.dist);
         out.verilog.push_str(&rtl);
         out.metadata.ports.insert(n.to_string(), ports);
         out.metadata
@@ -273,7 +366,24 @@ pub fn compile(modules: Vec<Module>, options: &Options) -> Result<Output> {
         Ok(())
     }
     for n in order {
-        visit(&n, &names, options, &mut visiting, &mut out)?
+        visit(
+            &n,
+            &names,
+            options,
+            &mut visiting,
+            &mut out,
+            &mut summaries,
+            &mut failures,
+        )?
+    }
+    if !failures.is_empty() {
+        let (span, msg) = failures.remove(0);
+        let mut error=Diagnostic::new("FANOUT",span,msg)
+            .help("split consumers by function with .group(\"name\") or reduce the number of cleared bits")
+            .help("try -B for simple synchronous guards, then verify the mapped loads")
+            .help("review the target technology before changing the limit with -f N");
+        error.additional = failures;
+        return Err(error);
     }
     out.verilog.push_str("`default_nettype wire\n");
     Ok(out)
@@ -331,7 +441,7 @@ struct Compiler {
     fsms: BTreeMap<String, FsmDesc>,
     declared: BTreeSet<String>,
     generated: BTreeSet<String>,
-    owners: BTreeSet<String>,
+    owners: BTreeMap<String, Span>,
     state_scope: Option<String>,
     dec: Vec<String>,
     assign: Vec<String>,
@@ -347,6 +457,9 @@ struct Compiler {
     state_case: Option<String>,
     direct: Vec<DirectReset>,
     array_decls: BTreeMap<String, Span>,
+    dist: Distribution,
+    child_loads: BTreeMap<(String, String), Vec<(usize, Span)>>,
+    branches: BTreeMap<(String, String), String>,
     mux_paths: BTreeMap<String, Vec<String>>,
     event_info: Vec<EventInfo>,
     gate_info: Vec<GateInfo>,
@@ -388,7 +501,7 @@ fn merge_domain(a: Option<Domain>, b: Option<Domain>, sp: Span) -> Result<Option
 }
 fn pure_sync(e: &Expr) -> bool {
     match &e.ungroup().k {
-        ExprKind::Method(_, m, _) => m == "sync",
+        ExprKind::Method(src, m, _) => m == "sync" || (m == "group" && pure_sync(src)),
         ExprKind::Index(x, _) | ExprKind::Slice(x, _, _) => pure_sync(x),
         _ => false,
     }
@@ -456,6 +569,9 @@ impl Compiler {
         Self {
             direct: Vec::new(),
             array_decls: BTreeMap::new(),
+            dist: Distribution::default(),
+            child_loads: BTreeMap::new(),
+            branches: BTreeMap::new(),
             mux_paths: BTreeMap::new(),
             m,
             opts,
@@ -465,7 +581,7 @@ impl Compiler {
             fsms: BTreeMap::new(),
             declared: BTreeSet::new(),
             generated: BTreeSet::new(),
-            owners: BTreeSet::new(),
+            owners: BTreeMap::new(),
             state_scope: None,
             dec: vec![],
             assign: vec![],
@@ -938,6 +1054,7 @@ impl Compiler {
                     }
                 }
             }
+            Method(src, m, _) if m == "group" => self.anchors(src, out, allow_reset)?,
             Method(_, m, _) if m == "sync" => {}
             Method(_, m, _) if m == "force" => return Err(bad_force(x.span)),
             Method(_, _, _) => {
@@ -1181,15 +1298,19 @@ impl Compiler {
                 Self::bank(&n, i, hi, lo, s.width)
             } else {
                 let aw = a.width;
-                let mut text = format!("{w}'d0");
-                for i in (0..s.depth).rev() {
-                    text = format!(
-                        "({} == {aw}'d{i} ? {} : {text})",
-                        a.text,
-                        Self::bank(&n, i, hi, lo, s.width)
-                    );
+                // Power-of-two banks and exact-width addresses guarantee complete coverage.
+                // Pair adjacent words first, reducing the selection depth to log2(depth).
+                let mut layer: Vec<_> = (0..s.depth)
+                    .map(|i| Self::bank(&n, i, hi, lo, s.width))
+                    .collect();
+                for bit in 0..aw {
+                    let sel = format!("(({} & {aw}'d{}) != {aw}'d0)", a.text, 1usize << bit);
+                    layer = layer
+                        .chunks_exact(2)
+                        .map(|pair| format!("({sel} ? {} : {})", pair[1], pair[0]))
+                        .collect();
                 }
-                text
+                layer.remove(0)
             };
             let mut v = Value::data(text, w, s.domain.clone());
             v.source = Some(RegisterRead {
@@ -1239,6 +1360,52 @@ impl Compiler {
                 v.text = format!("({})", v.text);
                 Ok(v)
             }
+            Method(src, m, args) if m == "group" => {
+                let label = args
+                    .first()
+                    .and_then(Expr::id)
+                    .ok_or_else(|| Diagnostic::new("GROUP_NAME", x.span, "missing group label"))?;
+                let base = src.ungroup();
+                fn named(e: &Expr) -> bool {
+                    match &e.ungroup().k {
+                        Id(_) => true,
+                        Member(a, _) | Index(a, _) | Slice(a, _, _) => named(a),
+                        Method(_, name, _) => name == "sync",
+                        _ => false,
+                    }
+                }
+                if !named(base) {
+                    return Err(Diagnostic::new(
+                        "GROUP_SOURCE",
+                        src.span,
+                        "group needs a named RHS source, slice or synchronization tap",
+                    )
+                    .help("give the combinational result a named wire first"));
+                }
+                let v = self.expr(base, d, false, ctx)?;
+                if v.constant
+                    || v.domain.is_none()
+                    || matches!(v.kind, Kind::Reset | Kind::Clock)
+                    || v.text.contains('?')
+                    || v.text.contains('(')
+                {
+                    return Err(Diagnostic::new(
+                        "GROUP_SOURCE",
+                        src.span,
+                        "use a clocked data reference or a synchronized control",
+                    ));
+                }
+                let key = (v.text.clone(), label.to_owned());
+                let branch = if let Some(old) = self.branches.get(&key) {
+                    old.clone()
+                } else {
+                    let name = format!("{}_{}", stem(&base.repr()), label);
+                    self.buffer(&v.text, &name, v.width, label, x.span)?;
+                    self.branches.insert(key, name.clone());
+                    name
+                };
+                Ok(Value::data(branch, v.width, v.domain))
+            }
             Method(src, m, args) if m == "sync" => self.expression_sync(x, src, args, d),
             Method(_, m, _) if m == "force" => Err(bad_force(x.span)),
             Method(_, m, _) => Err(Diagnostic::new(
@@ -1261,6 +1428,12 @@ impl Compiler {
             Unary(op, a) => {
                 let v = self.expr(a, d, allow_reset, ctx)?;
                 let w = unary_width(op, v.width);
+                if w == 1 && !v.constant {
+                    self.check_fanin(op, v.width);
+                }
+                if op != "!" && op != "~" {
+                    self.operand(&v, a.span);
+                }
                 Ok(Value {
                     constant: v.constant,
                     ..Value::data(format!("({op}{})", v.text), w, v.domain)
@@ -1281,6 +1454,15 @@ impl Compiler {
                 };
                 let dom = merge_domain(ad, bd, x.span)?;
                 let w = bin_width(op, left.width, right.width);
+                self.operand(&left, a.span);
+                self.operand(&right, b.span);
+                if w == 1 {
+                    self.check_fanin(
+                        op,
+                        usize::from(!left.constant) * left.width
+                            + usize::from(!right.constant) * right.width,
+                    );
+                }
                 Ok(Value {
                     constant: left.constant && right.constant,
                     ..Value::data(format!("({} {op} {})", left.text, right.text), w, dom)
@@ -1293,6 +1475,7 @@ impl Compiler {
                 let mut constant = true;
                 for e in xs {
                     let v = self.expr(e, d.clone(), allow_reset, ctx)?;
+                    self.operand(&v, e.span);
                     width += v.width;
                     dom = merge_domain(dom, v.domain, e.span)?;
                     parts.push(v.text);
@@ -1321,6 +1504,11 @@ impl Compiler {
                 }
                 let b = self.expr(t, d.clone(), allow_reset, ctx)?;
                 let z = self.expr(f, d, allow_reset, ctx)?;
+                if !a.constant {
+                    self.consume(&a.text, b.width.max(z.width), c.span);
+                }
+                self.operand(&b, x.span);
+                self.operand(&z, x.span);
                 let dom = merge_domain(
                     merge_domain(a.domain.clone(), b.domain.clone(), x.span)?,
                     z.domain.clone(),
@@ -1370,7 +1558,7 @@ impl Compiler {
             let mut path = longest(rhs, &self.mux_paths);
             if path.last().is_some_and(String::is_empty) {
                 *path.last_mut().unwrap() = d.name.clone();
-                if path.len() >= 3 {
+                if path.len() >= self.opts.mux_depth {
                     self.warnings.push(format!("warning[W_MUX_DEPTH]: {} serial selections: {}; review timing or independent decoding",path.len(),path.join(" -> ")))
                 }
             }
@@ -1381,6 +1569,7 @@ impl Compiler {
     }
     fn decl(&mut self, d: &Decl) -> Result<()> {
         self.mux_chain(d);
+        self.logic_depth(d);
         let width = self.width(&d.width)?;
         if matches!(d.kind, DeclKind::Parameter | DeclKind::Localparam) {
             if d.event.is_some() {
@@ -1530,6 +1719,7 @@ impl Compiler {
         if !reset && v.width > width {
             self.width_warning(&d.name, v.width, width)
         }
+        self.operand(&v, rhs.span);
         let dom = if reset {
             Some(Domain::Async(d.name.clone()))
         } else {
@@ -1645,7 +1835,7 @@ impl Compiler {
     // Union the possible writes of exclusive arms. Only sequential siblings
     // can collide. Unknown addresses conservatively reserve the entire array.
     fn writes(&self, ss: &[Stmt], name: &str) -> Result<Vec<(Option<usize>, usize, usize, Span)>> {
-        let mut prior = Vec::new();
+        let mut prior: Vec<(Option<usize>, usize, usize, Span)> = Vec::new();
         for stmt in ss {
             let next = match &stmt.k {
                 StmtKind::Assign(lhs, _) => {
@@ -1684,15 +1874,28 @@ impl Compiler {
             };
             for &(word, lo, hi, span) in &next {
                 for &(other, a, b, first) in &prior {
-                    if (word.is_none() || other == None || word == other) && lo <= b && a <= hi {
+                    if (word.is_none() || other.is_none() || word == other) && lo <= b && a <= hi {
+                        if name.starts_with("@state:") {
+                            return Err(Diagnostic::new(
+                                "MULTIDRIVER",
+                                span,
+                                "two transitions may update the same FSM state on one edge",
+                            )
+                            .related(first, "first possible transition here")
+                            .help("use if / else if to make the transition priority explicit")
+                            .help(
+                                "combine the guards when both transitions enter the same state",
+                            ));
+                        }
                         return Err(Diagnostic::new(
                             "MULTIDRIVER",
                             span,
-                            format!("overlapping writes to {name} on one executable path"),
+                            format!("overlapping writes to {name} on one executable path (bits {}..{}). The compiler cannot prove the two writes are disjoint.{}",
+                                lo.max(a),hi.min(b).min(self.syms[name].width-1),if self.syms[name].depth>0 {" A dynamic index may select the same word. Source order does not define priority."}else{""}),
                         )
                         .related(first, "first possible write here")
-                        .help("put mutually exclusive writes in if / else branches")
-                        .help("use disjoint constant indices or non-overlapping slices")
+                        .help(if self.syms[name].depth>0 {"for two ports, decode EACH word: if (we_b && b == k) ... else if (we_a && a == k) ... with constant k"}else{"put mutually exclusive writes in if / else branches"})
+                        .help(if self.syms[name].depth>0 {"a global if / else drops one of two simultaneous writes to different addresses; use it only for a single write port"}else{"use disjoint constant indices or non-overlapping slices"})
                         .help("keep broadcast and dynamic writes on separate paths"));
                     }
                 }
@@ -1759,12 +1962,15 @@ impl Compiler {
         Ok(())
     }
     fn owner(&mut self, n: &str, sp: Span) -> Result<()> {
-        if !self.owners.insert(n.into()) {
+        if let Some(first) = self.owners.insert(n.into(), sp) {
             Err(Diagnostic::new(
                 "MULTIDRIVER",
                 sp,
                 format!("{n} has more than one driver/conditional root"),
-            ))
+            ).related(first,"first update block owns this register")
+            .help("collect all writes under one conditional root, including reset")
+            .help("for independent ports decode each constant word inside that root")
+            .help("define same-word arbitration explicitly; a global else may lose a concurrent write"))
         } else {
             Ok(())
         }
@@ -2002,6 +2208,7 @@ impl Compiler {
                 ),
             ));
         }
+        self.operand(&v, r.span);
         self.width_warning(&target.name, v.width, w);
         if let Some(idx) = idx {
             if let Some(i) = word {
@@ -2078,6 +2285,18 @@ impl Compiler {
                     }
                     let nn = self.body(no, targets, d, crossing_allowed, ng)?;
                     if !yy.is_empty() || !nn.is_empty() {
+                        if let Some(split) = self.route_guard(
+                            s,
+                            targets,
+                            &g,
+                            cond.span,
+                            &yy,
+                            &nn,
+                            *cdc || crossing_allowed,
+                        )? {
+                            out.extend(split);
+                            continue;
+                        }
                         out.push(format!("if ({g}) begin"));
                         out.extend(indent(yy));
                         out.push("end".into());
@@ -2292,6 +2511,7 @@ impl Compiler {
                     return Err(Diagnostic::new("RESET_VALUE",cond.span,format!("direct reset needs an unconditional assignment to {n}")))
                 }
                 let g = self.record_direct(cond, &ev, &n)?;
+                self.consume(&g, sym.width * sym.depth.max(1), cond.span);
                 for a in yes {
                     if let StmtKind::Assign(l, r) = &a.k {
                         if self.target(l)?.name == n
@@ -2345,6 +2565,7 @@ impl Compiler {
                 };
                 self.reset_assignment(yes, &n)?;
                 let pin = self.reset_condition(c, &ev)?;
+                self.consume(&pin, sym.width * sym.depth.max(1), c.span);
                 sensitivity.push_str(&format!(" or {p} {pin}"));
                 let cond = if *p == Edge::Neg {
                     format!("!{pin}")
@@ -2566,7 +2787,12 @@ impl Compiler {
         let cur = format!("{}_cur", f.name);
         self.gen(&cur, f.span)?;
         self.dec.push(format!(
-            "(* fsm_encoding = \"none\" *) reg {}{cur};",
+            "{}reg {}{cur};",
+            if self.opts.attributes {
+                "(* fsm_encoding = \"none\" *) "
+            } else {
+                ""
+            },
             bits(width)
         ));
         self.fsms.insert(
@@ -2808,6 +3034,19 @@ impl Compiler {
             cases.push("    end".into());
             cases.push("endcase".into());
             let lines = if let Some(c) = &reset_guard {
+                if let Some((r, _)) = &f.reset {
+                    let count: usize = group
+                        .iter()
+                        .map(|t| {
+                            if t == &self.state_target() {
+                                width
+                            } else {
+                                self.syms[t].width * self.syms[t].depth.max(1)
+                            }
+                        })
+                        .sum();
+                    self.consume(c, count, r.span);
+                }
                 let mut lines = vec![format!("if ({c}) begin")];
                 lines.extend(indent(reset_lines));
                 lines.push("end else begin".into());
@@ -3211,6 +3450,20 @@ impl Compiler {
                             ),
                         ));
                     }
+                    if !v.constant {
+                        if let Some(child) = self
+                            .child_loads
+                            .get(&(i.name.clone(), p.name.clone()))
+                            .cloned()
+                        {
+                            self.consume(&v.text, 0, x.span);
+                            for (count, sp) in child {
+                                self.consume(&v.text, count, sp);
+                            }
+                        } else {
+                            self.consume(&v.text, 1, x.span);
+                        }
+                    }
                     domains.insert(p.name.clone(), (d, v.domain));
                     con.insert(p.name.clone(), v.text);
                 }
@@ -3438,7 +3691,7 @@ impl Compiler {
                 names.insert(old.clone(), new.clone());
                 self.dec.push(format!(
                     "{}reg {}{old};",
-                    if ch.info.cross {
+                    if self.opts.attributes && ch.info.cross {
                         "(* ASYNC_REG = \"TRUE\" *) "
                     } else {
                         ""
@@ -3614,7 +3867,7 @@ impl Compiler {
             }
         }
         for (n, s) in &self.syms {
-            if s.kind == Kind::Reg && !self.owners.contains(n) {
+            if s.kind == Kind::Reg && !self.owners.contains_key(n) {
                 return Err(Diagnostic::new(
                     "UNDRIVEN_REG",
                     self.m.span,
@@ -3713,6 +3966,7 @@ impl Compiler {
         }
         let mut names = self.emit_syncs()?;
         self.emit_events(&mut names)?;
+        self.finish_distribution(&names)?;
         for chain in self.syncs.values_mut() {
             chain.info.source_net = replace_identifiers(&chain.info.source_net, &names);
         }

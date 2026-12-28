@@ -333,6 +333,7 @@
   }
 ,
   "clockverilog": {
+"fanout_limit":32,"branches":[],
 "ports":{"clock_source":[{"name":"source","kind":"InClock","width":1,"domain":"","clock_ref":"","opaque":0},{"name":"rst","kind":"InReset","width":1,"domain":"asynchronous(rst)","clock_ref":"","opaque":0},{"name":"generated_clk","kind":"OutClock","width":1,"domain":"","clock_ref":"generated_clk","opaque":0},{"name":"reset_out","kind":"OutReset","width":1,"domain":"asynchronous(reset_out)","clock_ref":"","opaque":0},{"name":"status","kind":"Output","width":1,"domain":"","clock_ref":"","opaque":1}],
 "external_ip":[{"name":"clk","kind":"InClock","width":1,"domain":"","clock_ref":"","opaque":0},{"name":"rst","kind":"InReset","width":1,"domain":"asynchronous(rst)","clock_ref":"","opaque":0},{"name":"ready","kind":"Output","width":1,"domain":"@(posedge slow)","clock_ref":"","opaque":0}]},
 "syncs":[{"module":"external_ip","source":"child_rst","source_net":"child_rst","source_domain":"asynchronous(child_rst)","domain":"@(posedge slow)","prefix":"child_rst_sync","stages":3,"width":1,"cross":1}],

@@ -410,6 +410,7 @@
   }
 ,
   "clockverilog": {
+"fanout_limit":32,"branches":[],
 "ports":{"fsm_async":[{"name":"clk","kind":"InClock","width":1,"domain":"","clock_ref":"","opaque":0},{"name":"rst","kind":"InReset","width":1,"domain":"asynchronous(rst)","clock_ref":"","opaque":0},{"name":"go","kind":"Input","width":1,"domain":"@(posedge clk)","clock_ref":"","opaque":0},{"name":"done","kind":"Input","width":1,"domain":"@(posedge clk)","clock_ref":"","opaque":0},{"name":"busy","kind":"Output","width":1,"domain":"@(posedge clk)","clock_ref":"","opaque":0}]},
 "syncs":[{"module":"fsm_async","source":"rst","source_net":"rst","source_domain":"asynchronous(rst)","domain":"@(posedge clk)","prefix":"rst_sync","stages":3,"width":1,"cross":1}],
 "if_cdc":[],

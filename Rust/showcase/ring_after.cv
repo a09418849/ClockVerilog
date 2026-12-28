@@ -1,0 +1,14 @@
+module ring_after(
+    inclk clk;
+    input clear @(posedge clk);
+    input [1:0] addr @(posedge clk);
+    input [7:0] data @(posedge clk);
+    output window;
+);
+    reg [7:0] samples {4} @(posedge clk);
+    if (clear) samples.d[:][7:0] = 8'd0;
+    else samples.d[addr][7:0] = data;
+    wire [31:0] packed_data = {samples.q[3][7:0], samples.q[2][7:0], samples.q[1][7:0], samples.q[0][7:0]};
+    wire [63:0] rotated = {packed_data, packed_data} >> {addr, 3'd0};
+    wire [23:0] window = rotated[23:0];
+endmodule

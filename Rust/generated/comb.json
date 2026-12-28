@@ -222,6 +222,7 @@
   }
 ,
   "clockverilog": {
+"fanout_limit":32,"branches":[],
 "ports":{"comb":[{"name":"clk","kind":"InClock","width":1,"domain":"","clock_ref":"","opaque":0},{"name":"a","kind":"Input","width":8,"domain":"@(posedge clk)","clock_ref":"","opaque":0},{"name":"b","kind":"Input","width":16,"domain":"@(posedge clk)","clock_ref":"","opaque":0},{"name":"sel","kind":"Input","width":1,"domain":"@(posedge clk)","clock_ref":"","opaque":0},{"name":"sum","kind":"Output","width":17,"domain":"@(posedge clk)","clock_ref":"","opaque":0},{"name":"packed_data","kind":"Output","width":24,"domain":"@(posedge clk)","clock_ref":"","opaque":0},{"name":"nibble","kind":"Output","width":4,"domain":"@(posedge clk)","clock_ref":"","opaque":0},{"name":"eq","kind":"Output","width":1,"domain":"@(posedge clk)","clock_ref":"","opaque":0}]},
 "syncs":[],
 "if_cdc":[],

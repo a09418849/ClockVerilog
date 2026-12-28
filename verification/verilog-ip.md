@@ -56,8 +56,8 @@ vvp build/bridge.vvp
 | Verilog output narrowed to four bits | Icarus warned and padded the signal. The testbench detected the incorrect value. |
 | Falling-edge implementation with a rising-edge signature | Elaboration succeeded. The testbench detected the incorrect cycle. |
 
-Run the Rust tests with Python 3, Icarus, Rust and Yosys. [Recorded comparison with the historical reference](verilog-ip-results.json)
+Run the Rust tests with Python 3, Icarus and Rust. Add `--yosys` only for optional external structure checks. [Recorded comparison with the historical reference](verilog-ip-results.json)
 
 ```sh
-python3 verification/verify_external_ip.py rust --yosys
+python3 verification/verify_external_ip.py rust
 ```

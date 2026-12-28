@@ -9,16 +9,43 @@ Rust 版編譯器會檢查 ClockVerilog 原始碼，並輸出 Verilog-2001、SDC
 請安裝 Rust 1.75 以上與 Cargo。編譯器僅使用標準函式庫，可離線建置。Windows 的執行檔為 `target/release/clockverilog.exe`。在本目錄執行以下指令。
 
 ```sh
+cargo run --locked --offline -- --demo
 cargo build --release --locked --offline
 mkdir -p build
 ./target/release/clockverilog examples/quickstart.cv -o build/counter.v
 ./target/release/clockverilog examples/async_fifo.cv --check
-# 以下輸出 JSON 的指令需要 PATH 中有 yosys
 ./target/release/clockverilog examples/async_fifo.cv --top async_fifo \
   -o build/async_fifo.v --sdc build/async_fifo.sdc \
-  --json build/async_fifo.json
+  --manifest build/async_fifo.json
 ./target/release/clockverilog --help
 ```
+
+<a id="limits"></a>
+## 0.3.0 負載限制與分群
+
+[五組原創電路前後對照與實測](docs/optimization.zh-TW.md) · [分群語意及可攜性](docs/language.zh-TW.md#distribution)
+
+第一條指令刻意觸發錯誤，指出 `leaf.cv` 中的 64 位元控制條件及 `top.cv` 中的兩個群組。第二條會拆分更新範圍並產生 RTL。SDC 模板會列出各階層的審核資訊。
+
+```sh
+./target/release/clockverilog showcase/leaf.cv showcase/top.cv --check
+./target/release/clockverilog showcase/leaf.cv showcase/top.cv -B -b 16 --top top -p clk=10 -o build/top.v --sdc build/top.sdc --manifest build/top.json
+```
+
+| 選項 | 用途 |
+|---|---|
+| `--demo` | 不需輸入檔即可編譯內建計數器 |
+| `-f N` | 估算負載超過 N 時停止編譯，預設 32 |
+| `-i N` | 縮減與比較運算的運算元位數達 N 時警告，預設 32 |
+| `-d N` / `-l N` | 線路連續選擇層數／相依運算層數達 N 時警告，預設 3／32 |
+| `-s N` | 同步鏈最少級數，範圍 2–64，預設 3 |
+| `-B` / `-b N` | 嘗試拆分簡單控制條件，每支目標 16，最少 2 |
+| `--buffer-cell NAME` | 指定外部非反相緩衝元件，腳位 A/Z，需自備元件庫 |
+| `--no-attributes` | 移除 RTL 中的 FSM 與同步器屬性 |
+| `-p CLOCK=PERIOD` | 在 SDC 填入頂層時脈正週期，多個時脈可重複指定 |
+| `--sdc-fanout` | 僅在支援時輸出全設計 `set_max_fanout` |
+
+重現舊版測試時，`apb_master`、`apb_onehot`、`i2c_master` 使用 `-f 256`，`tutorial/controls.cv` 使用 `-f 64`，`tutorial/bank32.cv` 使用 `-f 1024`。這些較寬的範例預設會觸發錯誤。調整限制不會修復電路，請先檢查實際負載。
 
 ## 時脈域與暫存器
 
@@ -143,8 +170,8 @@ endmodule
 ```
 
 ```sh
-./target/release/clockverilog tutorial/controls.cv -o build/controls.v \
-  --json build/controls.json --sdc build/controls.sdc
+./target/release/clockverilog tutorial/controls.cv -f 64 -o build/controls.v \
+  --manifest build/controls.json --sdc build/controls.sdc
 python3 scripts/verify_controls.py
 ```
 
@@ -169,15 +196,16 @@ python3 scripts/verify_controls.py
 
 Yosys 0.52 的讀取器不接受布林值與 `null`。擴充欄位的 `opaque`、`cross` 使用 0 或 1，缺少的時脈域及時脈參照使用空字串。Yosys 會忽略此擴充，重新輸出時會遺失它，請保留原檔。這些欄位描述原始碼的邏輯關係，映射後的腳位仍需核對。
 
-僅需舊版時脈域資料時，可用 `--manifest FILE` 或 `--emit manifest`，不需要 Yosys。每次只能選一種 JSON 輸出。
+僅需原生時脈域資料時，可用 `--manifest FILE` 或 `--emit manifest`，不需要 Yosys。每次只能選一種 JSON 輸出。
 
 ```sh
-yosys -p 'read_json build/async_fifo.json; hierarchy -check -top async_fifo; check -assert'
+./target/release/clockverilog examples/async_fifo.cv --json build/netlist.json -o build/async_fifo.v
+yosys -p 'read_json build/netlist.json; hierarchy -check -top async_fifo; check -assert'
 ```
 
 ## 測試
 
-執行 `cargo test --locked --offline` 可測試編譯器。如需 RTL 模擬及結構檢查，請安裝 Python 3.9 以上、Icarus Verilog 與 Yosys，然後執行 `python3 scripts/verify.py`。新產物會寫入 `build/rtl/`。
+執行 `cargo test --locked --offline` 即可測試編譯器。`python3 scripts/verify.py` 的 RTL 模擬需要 Python 3.9 以上和 Icarus Verilog。原創電路對照使用 `python3 scripts/verify_showcase.py`。只有要測試外部網表時才需在 `verify.py` 加上 `--with-yosys`。
 
 [語法參考](docs/language.zh-TW.md) · [設計原則](docs/axioms.zh-TW.md) · [驗證與限制](docs/verification.zh-TW.md)
 

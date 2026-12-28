@@ -1,6 +1,7 @@
 """Run after verify.py and verify_controls.py. Check both translations against fresh RTL."""
 from pathlib import Path
 import re
+import sys
 from textwrap import dedent
 
 from verify import BIN, ROOT, BUILD, run
@@ -11,11 +12,12 @@ def main():
     directory.mkdir(parents=True, exist_ok=True)
     bank = ROOT / "tutorial/bank32.cv"
     rtl = directory / "bank32.v"
-    messages = run([BIN, bank, "-o", rtl, "--json", directory / "bank32.json",
+    mapped = "--with-yosys" in sys.argv
+    messages = run([BIN, bank, "-f", "1024", "-o", rtl, "--json" if mapped else "--manifest", directory / "bank32.json",
                     "--sdc", directory / "bank32.sdc"])
     if "W_ARRAY_FANOUT" not in messages or rtl.read_text().count("[31:0] <= 32'd0;") != 32:
         raise AssertionError("expected all 32 words to be cleared and a fanout warning")
-    run(["yosys", "-p", "read_json bank32.json; hierarchy -check -top bank32; "
+    if mapped: run(["yosys", "-p", "read_json bank32.json; hierarchy -check -top bank32; "
          "synth -top bank32; check -assert"], cwd=directory, log=directory / "bank32.log")
 
     for source in (ROOT / "examples").glob("*.cv"):
@@ -38,7 +40,21 @@ def main():
             lines = (ROOT / path).read_text().splitlines()[int(first)-1:int(last)]
             if dedent("\n".join(lines)) != snippet:
                 raise AssertionError(f"stale {language} excerpt from {path}:{first}-{last}")
-        print(f"PASS {language} README and {len(excerpts)} language excerpts")
+        pairs = (ROOT / f"docs/optimization.{language}.md").read_text()
+        blocks = re.findall(r"\(\.\./showcase/([a-z_]+\.cv)\)\n\n```verilog\n(.*?)```", pairs, re.S)
+        if sorted(f for f, _ in blocks) != sorted(f.name for f in (ROOT/"showcase").glob("*_*.cv")):
+            raise AssertionError(f"incomplete design pairs in {language}")
+        for name, snippet in blocks:
+            source = (ROOT / "showcase" / name).read_text()
+            if dedent(source.split(");\n",1)[1].split("endmodule")[0]) != snippet:
+                raise AssertionError(f"stale {language} example {name}")
+        top = ROOT.parent / f"README{suffix}.md"
+        if top.exists():
+            if (ROOT / sources[0]).read_text() not in top.read_text():
+                raise AssertionError(f"stale top-level example in {language}")
+            if pairs.split("\n\n")[4] not in top.read_text():
+                raise AssertionError(f"stale results table in {language}")
+        print(f"PASS {language} README, {len(excerpts)} language excerpts and {len(blocks)} design snippets")
 
 
 if __name__ == "__main__":

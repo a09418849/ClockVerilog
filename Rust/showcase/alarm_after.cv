@@ -1,0 +1,11 @@
+module alarm_after(
+    inclk clk;
+    input clear @(posedge clk);
+    input [15:0] faults @(posedge clk);
+    output alarm;
+);
+    reg sticky @(posedge clk);
+    if (clear) sticky.d = 1'b0;
+    else sticky.d = sticky.q | (|faults);
+    wire alarm = sticky.q;
+endmodule

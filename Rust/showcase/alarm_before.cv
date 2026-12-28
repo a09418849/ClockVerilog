@@ -1,0 +1,11 @@
+module alarm_before(
+    inclk clk;
+    input clear @(posedge clk);
+    input [15:0] faults @(posedge clk);
+    output alarm;
+);
+    reg [15:0] seen @(posedge clk);
+    if (clear) seen.d = 16'd0;
+    else seen.d = seen.q | faults;
+    wire alarm = |seen.q;
+endmodule

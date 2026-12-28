@@ -1,0 +1,14 @@
+module ring_before(
+    inclk clk;
+    input clear @(posedge clk);
+    input [1:0] addr @(posedge clk);
+    input [7:0] data @(posedge clk);
+    output window;
+);
+    reg [7:0] samples {4} @(posedge clk);
+    if (clear) samples.d[:][7:0] = 8'd0;
+    else samples.d[addr][7:0] = data;
+    wire [1:0] next_addr = addr + 2'd1;
+    wire [1:0] last_addr = addr + 2'd2;
+    wire [23:0] window = {samples.q[last_addr][7:0], samples.q[next_addr][7:0], samples.q[addr][7:0]};
+endmodule

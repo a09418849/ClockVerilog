@@ -1,0 +1,10 @@
+module leaf(
+    inclk clk;
+    input clear @(posedge clk);
+    input [63:0] d @(posedge clk);
+    output q.q;
+);
+    reg [63:0] q @(posedge clk);
+    if (clear) q.d = 64'd0;
+    else q.d = d;
+endmodule

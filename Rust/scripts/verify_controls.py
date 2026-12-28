@@ -1,5 +1,6 @@
 """Exercise direct resets, array broadcast, bit operations and FSM lowering."""
 import json
+import sys
 from pathlib import Path
 import re
 import subprocess
@@ -15,8 +16,10 @@ def main():
     netlist = directory / "controls.json"
     rtl = directory / "controls.v"
     sdc = directory / "controls.sdc"
-    messages = run([BIN, source, "-o", rtl, "--json", netlist, "--sdc", sdc])
-    records = json.loads(netlist.read_text())["clockverilog"]["reset_connections"]
+    mapped = "--with-yosys" in sys.argv
+    messages = run([BIN, source, "-f", "64", "-o", rtl, "--json" if mapped else "--manifest", netlist, "--sdc", sdc])
+    data = json.loads(netlist.read_text())
+    records = (data["clockverilog"] if mapped else data)["reset_connections"]
     if messages.count("warning[W_RESET_FORCE]") != 3 or len(records) != 3:
         raise AssertionError("expected one direct reset warning and record per target")
     if {r["destination"]: r["assertion"] for r in records} != {
@@ -39,12 +42,12 @@ def main():
         elif proc.returncode or proc.stdout.strip() != "CREATE_CLOCK":
             raise AssertionError(proc)
     flow = "read_json controls.json; hierarchy -check -top controls; check -assert; write_verilog -noattr recovered.v; synth -top controls; check -assert"
-    run(["yosys", "-p", flow], cwd=directory, log=directory/"synth.log")
-    for design in [rtl, directory/"recovered.v"]:
+    if mapped: run(["yosys", "-p", flow], cwd=directory, log=directory/"synth.log")
+    for design in ([rtl, directory/"recovered.v"] if mapped else [rtl]):
         _, trace = simulate(design.stem, "tb_controls", design, ROOT/"tests/tb_controls.v", directory=directory)
         if "PASS controls 256 values" not in trace:
             raise AssertionError(design)
-    print("PASS controls RTL and JSON readback, reset records, Tcl review guards and synthesis")
+    print("PASS controls RTL, reset records and Tcl review guards" + (" with JSON readback and synthesis" if mapped else ""))
 
 
 if __name__ == "__main__":

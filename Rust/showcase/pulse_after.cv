@@ -1,0 +1,20 @@
+module pulse_after(
+    inclk clk;
+    input clear @(posedge clk);
+    input start @(posedge clk);
+    output busy;
+);
+    reg [3:0] left @(posedge clk);
+    reg active @(posedge clk);
+    if (clear) begin
+        active.d = 1'b0;
+        left.d = 4'd0;
+    end else if (start) begin
+        active.d = 1'b1;
+        left.d = 4'd15;
+    end else if (active.q) begin
+        active.d = left.q != 4'd0;
+        left.d = left.q - 4'd1;
+    end
+    wire busy = active.q;
+endmodule

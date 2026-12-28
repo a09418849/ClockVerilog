@@ -2,11 +2,28 @@
 
 **English** · [繁體中文](language.zh-TW.md)
 
-Version 0.2.0. Each code excerpt links to a compiled source file or its generated RTL. For full outputs
+Version 0.3.0. Each code excerpt links to a compiled source file or its generated RTL. For full outputs
 captured from the Rust compiler, see the [counter RTL](../generated/quickstart.v)
 and the asynchronous FIFO [RTL](../generated/async_fifo.v), [Yosys JSON](../generated/async_fifo.json),
 and [SDC template](../generated/async_fifo.sdc). Regenerate the
-[complete set](../generated/) with `python3 scripts/verify.py`.
+[complete set](../generated/) with `python3 scripts/verify.py --with-yosys`.
+
+<a id="distribution"></a>
+## Distribution and tool portability
+
+See [limits and short options](../README.md#limits) and [measured trade-offs](optimization.en.md). All thresholds are compiler arguments. The illustrative defaults are independent of any cell library.
+
+- A quoted group name is a simple identifier other than `default`. Omission leaves the source ungrouped. A named data input, wire, `.q`, static slice or synchronizer tap can feed a branch. Bind computed expressions to a wire first. Grouping cannot waive CDC rules or minimum synchronization depth. Do not branch a raw clock or direct reset with this method.
+- Equal sources and labels in a module reuse one branch. Different groups share the original synchronization chain and add no sequential latency. See [two instances](../showcase/top.cv) and [data branches](../showcase/rhs.cv). A source name ending in `_gp12` identifies the branch for `.group("gp12")`.
+- The budget counts RTL sinks per named source or expression. A control guarding a vector update counts its written bits across both arms once per destination. A broadcast counts all bits, a dynamic store estimates one enable per word, and direct vector data connections count per bus use. Child input costs propagate across known instances. Black boxes, aliases, overlapping slices, generated decode logic, optimization and cell capacitance limit accuracy. Passing the check does not bound mapped fanout. Logic and mux depth are structural warnings on wire expressions, without path delays.
+- `-B` partitions eligible full-width conditional updates after sizing the RHS, then builds a branch tree. Unsplit guards above `-f` still fail. Review FSM, explicit CDC, async reset and complex updates manually. A `MULTIDRIVER` report points to both writes. Use one priority chain for mutually exclusive operations. For two simultaneous array writers, decode each word separately and resolve same-address collisions locally. A global priority chain could drop a different-address write.
+- The SDC template records branch names and estimates per instance. `--sdc-fanout` adds one design-wide limit. Support and fanout units vary. No new false paths are added for branches. `-p` fills clock periods only. Resolve first-stage pins on the mapped netlist and check Gray-bus skew, maximum delay, reset release and any `if_cdc` protocol independently.
+
+### Verilog attributes
+
+`(* ... *)` is Verilog-2001 attribute syntax. Tools can ignore specific attributes or assign different semantics. Normal output keeps the existing `ASYNC_REG="TRUE"` on crossing stages and `fsm_encoding="none"` on state registers. Grouping uses standard `buf` primitives with no new attributes or vendor cells by default. No `keep` or `dont_touch` is required. Use `--no-attributes` for a restricted frontend and reapply synchronizer placement and state encoding constraints in the target flow. Check that reset and invalid-state behavior survives mapping.
+
+Tested with Icarus `-g2001` and Yosys 0.52 `synth_xilinx -family xc7` and `synth_ice40`, each on the grouped two-leaf design with `-B` and the one-hot controller, both with and without attributes. These checks cover parsing and synthesis only. Vendor tools, timing closure and FPGA hardware were not tested. `--buffer-cell` requires a matching non-inverting A/Z cell supplied separately. Use `--manifest` in this mode.
 
 ## 1. Modules, wire types and source order
 
@@ -641,7 +658,7 @@ always @(posedge rd_clk) begin
         rd_data <= 8'd0;
     end else begin
         if (rd_take) begin
-            rd_data <= (raddr == 3'd0 ? buffer_q_word_0[7:0] : (raddr == 3'd1 ? buffer_q_word_1[7:0] : (raddr == 3'd2 ? buffer_q_word_2[7:0] : (raddr == 3'd3 ? buffer_q_word_3[7:0] : (raddr == 3'd4 ? buffer_q_word_4[7:0] : (raddr == 3'd5 ? buffer_q_word_5[7:0] : (raddr == 3'd6 ? buffer_q_word_6[7:0] : (raddr == 3'd7 ? buffer_q_word_7[7:0] : 8'd0))))))));
+            rd_data <= (((raddr & 3'd4) != 3'd0) ? (((raddr & 3'd2) != 3'd0) ? (((raddr & 3'd1) != 3'd0) ? buffer_q_word_7[7:0] : buffer_q_word_6[7:0]) : (((raddr & 3'd1) != 3'd0) ? buffer_q_word_5[7:0] : buffer_q_word_4[7:0])) : (((raddr & 3'd2) != 3'd0) ? (((raddr & 3'd1) != 3'd0) ? buffer_q_word_3[7:0] : buffer_q_word_2[7:0]) : (((raddr & 3'd1) != 3'd0) ? buffer_q_word_1[7:0] : buffer_q_word_0[7:0])));
         end
     end
 end

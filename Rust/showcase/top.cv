@@ -1,0 +1,21 @@
+module top(
+    inclk clk;
+    inrst rst;
+    input [63:0] a @(posedge clk);
+    input [63:0] b @(posedge clk);
+    output x;
+    output y;
+);
+    leaf gp12 (
+        .clk(clk),
+        .clear(rst.sync(3).group("gp12")),
+        .d(a),
+        .q(wire [63:0] x)
+    );
+    leaf gp13 (
+        .clk(clk),
+        .clear(rst.sync(3).group("gp13")),
+        .d(b),
+        .q(wire [63:0] y)
+    );
+endmodule

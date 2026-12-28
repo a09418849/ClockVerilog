@@ -1,0 +1,12 @@
+module lanes_after(
+    inclk clk;
+    input clear @(posedge clk);
+    input [1:0] addr @(posedge clk);
+    input [7:0] delta @(posedge clk);
+    output value;
+);
+    reg [7:0] sums {4} @(posedge clk);
+    wire [7:0] value = sums.q[addr][7:0];
+    if (clear) sums.d[:][7:0] = 8'd0;
+    else sums.d[addr][7:0] = value + delta;
+endmodule

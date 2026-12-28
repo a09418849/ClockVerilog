@@ -282,7 +282,7 @@ module fifo_storage(
             rd_data <= 8'd0;
         end else begin
             if (rd_take) begin
-                rd_data <= (raddr == 3'd0 ? buffer_q_word_0[7:0] : (raddr == 3'd1 ? buffer_q_word_1[7:0] : (raddr == 3'd2 ? buffer_q_word_2[7:0] : (raddr == 3'd3 ? buffer_q_word_3[7:0] : (raddr == 3'd4 ? buffer_q_word_4[7:0] : (raddr == 3'd5 ? buffer_q_word_5[7:0] : (raddr == 3'd6 ? buffer_q_word_6[7:0] : (raddr == 3'd7 ? buffer_q_word_7[7:0] : 8'd0))))))));
+                rd_data <= (((raddr & 3'd4) != 3'd0) ? (((raddr & 3'd2) != 3'd0) ? (((raddr & 3'd1) != 3'd0) ? buffer_q_word_7[7:0] : buffer_q_word_6[7:0]) : (((raddr & 3'd1) != 3'd0) ? buffer_q_word_5[7:0] : buffer_q_word_4[7:0])) : (((raddr & 3'd2) != 3'd0) ? (((raddr & 3'd1) != 3'd0) ? buffer_q_word_3[7:0] : buffer_q_word_2[7:0]) : (((raddr & 3'd1) != 3'd0) ? buffer_q_word_1[7:0] : buffer_q_word_0[7:0])));
             end
         end
     end

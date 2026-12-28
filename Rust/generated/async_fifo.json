@@ -960,7 +960,7 @@
             "Y": [ 8 ]
           }
         },
-        "$procdff$184": {
+        "$procdff$189": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -981,7 +981,7 @@
             "Q": [ 86 ]
           }
         },
-        "$procdff$185": {
+        "$procdff$190": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1002,7 +1002,7 @@
             "Q": [ 87 ]
           }
         },
-        "$procdff$186": {
+        "$procdff$191": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1023,7 +1023,7 @@
             "Q": [ 62 ]
           }
         },
-        "$procdff$187": {
+        "$procdff$192": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1044,7 +1044,7 @@
             "Q": [ 89 ]
           }
         },
-        "$procdff$188": {
+        "$procdff$193": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1065,7 +1065,7 @@
             "Q": [ 90 ]
           }
         },
-        "$procdff$189": {
+        "$procdff$194": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1086,7 +1086,7 @@
             "Q": [ 61 ]
           }
         },
-        "$procdff$190": {
+        "$procdff$195": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1107,7 +1107,7 @@
             "Q": [ 92 ]
           }
         },
-        "$procdff$191": {
+        "$procdff$196": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1128,7 +1128,7 @@
             "Q": [ 93 ]
           }
         },
-        "$procdff$192": {
+        "$procdff$197": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1149,7 +1149,7 @@
             "Q": [ 60 ]
           }
         },
-        "$procdff$193": {
+        "$procdff$198": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1170,7 +1170,7 @@
             "Q": [ 95 ]
           }
         },
-        "$procdff$194": {
+        "$procdff$199": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1191,7 +1191,7 @@
             "Q": [ 96 ]
           }
         },
-        "$procdff$195": {
+        "$procdff$200": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1212,7 +1212,7 @@
             "Q": [ 59 ]
           }
         },
-        "$procdff$196": {
+        "$procdff$201": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1233,7 +1233,7 @@
             "Q": [ 97 ]
           }
         },
-        "$procdff$197": {
+        "$procdff$202": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1254,7 +1254,7 @@
             "Q": [ 98 ]
           }
         },
-        "$procdff$198": {
+        "$procdff$203": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1275,7 +1275,7 @@
             "Q": [ 76 ]
           }
         },
-        "$procdff$199": {
+        "$procdff$204": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1296,7 +1296,7 @@
             "Q": [ 99 ]
           }
         },
-        "$procdff$200": {
+        "$procdff$205": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1317,7 +1317,7 @@
             "Q": [ 100 ]
           }
         },
-        "$procdff$201": {
+        "$procdff$206": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1338,7 +1338,7 @@
             "Q": [ 79 ]
           }
         },
-        "$procdff$202": {
+        "$procdff$207": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1359,7 +1359,7 @@
             "Q": [ 101 ]
           }
         },
-        "$procdff$203": {
+        "$procdff$208": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1380,7 +1380,7 @@
             "Q": [ 102 ]
           }
         },
-        "$procdff$204": {
+        "$procdff$209": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1401,7 +1401,7 @@
             "Q": [ 81 ]
           }
         },
-        "$procdff$205": {
+        "$procdff$210": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1422,7 +1422,7 @@
             "Q": [ 104 ]
           }
         },
-        "$procdff$206": {
+        "$procdff$211": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1443,7 +1443,7 @@
             "Q": [ 105 ]
           }
         },
-        "$procdff$207": {
+        "$procdff$212": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1464,7 +1464,7 @@
             "Q": [ 106 ]
           }
         },
-        "$procdff$208": {
+        "$procdff$213": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1485,7 +1485,7 @@
             "Q": [ 108 ]
           }
         },
-        "$procdff$209": {
+        "$procdff$214": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1506,7 +1506,7 @@
             "Q": [ 109 ]
           }
         },
-        "$procdff$210": {
+        "$procdff$215": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1527,7 +1527,7 @@
             "Q": [ 110 ]
           }
         },
-        "$procdff$211": {
+        "$procdff$216": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1548,7 +1548,7 @@
             "Q": [ 112 ]
           }
         },
-        "$procdff$212": {
+        "$procdff$217": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1569,7 +1569,7 @@
             "Q": [ 113 ]
           }
         },
-        "$procdff$213": {
+        "$procdff$218": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1590,7 +1590,7 @@
             "Q": [ 114 ]
           }
         },
-        "$procdff$214": {
+        "$procdff$219": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1611,7 +1611,7 @@
             "Q": [ 116 ]
           }
         },
-        "$procdff$215": {
+        "$procdff$220": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1632,7 +1632,7 @@
             "Q": [ 117 ]
           }
         },
-        "$procdff$216": {
+        "$procdff$221": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1653,7 +1653,7 @@
             "Q": [ 118 ]
           }
         },
-        "$procdff$217": {
+        "$procdff$222": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1674,7 +1674,7 @@
             "Q": [ 119 ]
           }
         },
-        "$procdff$218": {
+        "$procdff$223": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1695,7 +1695,7 @@
             "Q": [ 120 ]
           }
         },
-        "$procdff$219": {
+        "$procdff$224": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1716,7 +1716,7 @@
             "Q": [ 73 ]
           }
         },
-        "$procdff$220": {
+        "$procdff$225": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1737,7 +1737,7 @@
             "Q": [ 18, 19, 20, 32 ]
           }
         },
-        "$procdff$221": {
+        "$procdff$226": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1758,7 +1758,7 @@
             "Q": [ 115, 111, 107, 103 ]
           }
         },
-        "$procdff$222": {
+        "$procdff$227": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1779,7 +1779,7 @@
             "Q": [ 84 ]
           }
         },
-        "$procdff$223": {
+        "$procdff$228": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1800,7 +1800,7 @@
             "Q": [ 12 ]
           }
         },
-        "$procdff$224": {
+        "$procdff$229": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1821,7 +1821,7 @@
             "Q": [ 11 ]
           }
         },
-        "$procdff$225": {
+        "$procdff$230": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1842,7 +1842,7 @@
             "Q": [ 15, 16, 17, 27 ]
           }
         },
-        "$procdff$226": {
+        "$procdff$231": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1863,7 +1863,7 @@
             "Q": [ 94, 91, 88, 85 ]
           }
         },
-        "$procdff$227": {
+        "$procdff$232": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1884,7 +1884,7 @@
             "Q": [ 83 ]
           }
         },
-        "$procdff$228": {
+        "$procdff$233": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1905,7 +1905,7 @@
             "Q": [ 69 ]
           }
         },
-        "$procdff$229": {
+        "$procdff$234": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1926,7 +1926,7 @@
             "Q": [ 21, 22, 23 ]
           }
         },
-        "$procdff$230": {
+        "$procdff$235": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1947,7 +1947,7 @@
             "Q": [ 67 ]
           }
         },
-        "$procdff$231": {
+        "$procdff$236": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -1968,7 +1968,7 @@
             "Q": [ 37, 38, 39 ]
           }
         },
-        "$procmux$122": {
+        "$procmux$127": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -1991,7 +1991,7 @@
             "Y": [ 121, 122, 123, 124 ]
           }
         },
-        "$procmux$125": {
+        "$procmux$130": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -2014,7 +2014,7 @@
             "Y": [ 125, 126, 127, 128 ]
           }
         },
-        "$procmux$128": {
+        "$procmux$133": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -2037,7 +2037,7 @@
             "Y": [ 129 ]
           }
         },
-        "$procmux$131": {
+        "$procmux$136": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -2060,7 +2060,7 @@
             "Y": [ 130 ]
           }
         },
-        "$procmux$134": {
+        "$procmux$139": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -2083,7 +2083,7 @@
             "Y": [ 131 ]
           }
         },
-        "$procmux$137": {
+        "$procmux$142": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -2106,7 +2106,7 @@
             "Y": [ 132, 133, 134, 135 ]
           }
         },
-        "$procmux$140": {
+        "$procmux$145": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -2129,7 +2129,7 @@
             "Y": [ 136, 137, 138, 139 ]
           }
         },
-        "$procmux$143": {
+        "$procmux$148": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -2152,7 +2152,7 @@
             "Y": [ 140 ]
           }
         },
-        "$procmux$145": {
+        "$procmux$150": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -2174,7 +2174,7 @@
             "Y": [ 149 ]
           }
         },
-        "$procmux$147": {
+        "$procmux$152": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -2196,7 +2196,7 @@
             "Y": [ 150 ]
           }
         },
-        "$procmux$150": {
+        "$procmux$155": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -2219,7 +2219,7 @@
             "Y": [ 141 ]
           }
         },
-        "$procmux$153": {
+        "$procmux$158": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -2242,7 +2242,7 @@
             "Y": [ 151, 152, 153 ]
           }
         },
-        "$procmux$155": {
+        "$procmux$160": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -2264,7 +2264,7 @@
             "Y": [ 154, 155, 156 ]
           }
         },
-        "$procmux$158": {
+        "$procmux$163": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -2287,7 +2287,7 @@
             "Y": [ 142, 143, 144 ]
           }
         },
-        "$procmux$160": {
+        "$procmux$165": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -2309,7 +2309,7 @@
             "Y": [ 157 ]
           }
         },
-        "$procmux$162": {
+        "$procmux$167": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -2331,7 +2331,7 @@
             "Y": [ 158 ]
           }
         },
-        "$procmux$165": {
+        "$procmux$170": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -2354,7 +2354,7 @@
             "Y": [ 145 ]
           }
         },
-        "$procmux$168": {
+        "$procmux$173": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -2377,7 +2377,7 @@
             "Y": [ 159, 160, 161 ]
           }
         },
-        "$procmux$170": {
+        "$procmux$175": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -2399,7 +2399,7 @@
             "Y": [ 162, 163, 164 ]
           }
         },
-        "$procmux$173": {
+        "$procmux$178": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -3076,97 +3076,73 @@
             "src": "<stdin>:74.21-74.42"
           }
         },
-        "$procmux$122_Y": {
+        "$procmux$127_Y": {
           "hide_name": 1,
           "bits": [ 121, 122, 123, 124 ],
           "attributes": {
           }
         },
-        "$procmux$123_CMP": {
+        "$procmux$128_CMP": {
           "hide_name": 1,
           "bits": [ 81 ],
           "attributes": {
           }
         },
-        "$procmux$125_Y": {
+        "$procmux$130_Y": {
           "hide_name": 1,
           "bits": [ 125, 126, 127, 128 ],
           "attributes": {
           }
         },
-        "$procmux$126_CMP": {
+        "$procmux$131_CMP": {
           "hide_name": 1,
           "bits": [ 81 ],
           "attributes": {
           }
         },
-        "$procmux$128_Y": {
+        "$procmux$133_Y": {
           "hide_name": 1,
           "bits": [ 129 ],
           "attributes": {
           }
         },
-        "$procmux$129_CMP": {
+        "$procmux$134_CMP": {
           "hide_name": 1,
           "bits": [ 81 ],
           "attributes": {
           }
         },
-        "$procmux$131_Y": {
+        "$procmux$136_Y": {
           "hide_name": 1,
           "bits": [ 130 ],
           "attributes": {
           }
         },
-        "$procmux$132_CMP": {
+        "$procmux$137_CMP": {
           "hide_name": 1,
           "bits": [ 81 ],
           "attributes": {
           }
         },
-        "$procmux$134_Y": {
+        "$procmux$139_Y": {
           "hide_name": 1,
           "bits": [ 131 ],
           "attributes": {
           }
         },
-        "$procmux$135_CMP": {
+        "$procmux$140_CMP": {
           "hide_name": 1,
           "bits": [ 79 ],
           "attributes": {
           }
         },
-        "$procmux$137_Y": {
+        "$procmux$142_Y": {
           "hide_name": 1,
           "bits": [ 132, 133, 134, 135 ],
           "attributes": {
           }
         },
-        "$procmux$138_CMP": {
-          "hide_name": 1,
-          "bits": [ 79 ],
-          "attributes": {
-          }
-        },
-        "$procmux$140_Y": {
-          "hide_name": 1,
-          "bits": [ 136, 137, 138, 139 ],
-          "attributes": {
-          }
-        },
-        "$procmux$141_CMP": {
-          "hide_name": 1,
-          "bits": [ 79 ],
-          "attributes": {
-          }
-        },
-        "$procmux$143_Y": {
-          "hide_name": 1,
-          "bits": [ 140 ],
-          "attributes": {
-          }
-        },
-        "$procmux$144_CMP": {
+        "$procmux$143_CMP": {
           "hide_name": 1,
           "bits": [ 79 ],
           "attributes": {
@@ -3174,143 +3150,167 @@
         },
         "$procmux$145_Y": {
           "hide_name": 1,
-          "bits": [ 149 ],
+          "bits": [ 136, 137, 138, 139 ],
           "attributes": {
           }
         },
         "$procmux$146_CMP": {
           "hide_name": 1,
-          "bits": [ 45 ],
+          "bits": [ 79 ],
           "attributes": {
           }
         },
-        "$procmux$147_Y": {
+        "$procmux$148_Y": {
           "hide_name": 1,
-          "bits": [ 150 ],
+          "bits": [ 140 ],
           "attributes": {
           }
         },
-        "$procmux$148_CMP": {
-          "hide_name": 1,
-          "bits": [ 71 ],
-          "attributes": {
-          }
-        },
-        "$procmux$150_Y": {
-          "hide_name": 1,
-          "bits": [ 141 ],
-          "attributes": {
-          }
-        },
-        "$procmux$151_CMP": {
-          "hide_name": 1,
-          "bits": [ 81 ],
-          "attributes": {
-          }
-        },
-        "$procmux$153_Y": {
-          "hide_name": 1,
-          "bits": [ 151, 152, 153 ],
-          "attributes": {
-          }
-        },
-        "$procmux$154_CMP": {
-          "hide_name": 1,
-          "bits": [ 44 ],
-          "attributes": {
-          }
-        },
-        "$procmux$155_Y": {
-          "hide_name": 1,
-          "bits": [ 154, 155, 156 ],
-          "attributes": {
-          }
-        },
-        "$procmux$156_CMP": {
-          "hide_name": 1,
-          "bits": [ 70 ],
-          "attributes": {
-          }
-        },
-        "$procmux$158_Y": {
-          "hide_name": 1,
-          "bits": [ 142, 143, 144 ],
-          "attributes": {
-          }
-        },
-        "$procmux$159_CMP": {
-          "hide_name": 1,
-          "bits": [ 81 ],
-          "attributes": {
-          }
-        },
-        "$procmux$160_Y": {
-          "hide_name": 1,
-          "bits": [ 157 ],
-          "attributes": {
-          }
-        },
-        "$procmux$161_CMP": {
-          "hide_name": 1,
-          "bits": [ 43 ],
-          "attributes": {
-          }
-        },
-        "$procmux$162_Y": {
-          "hide_name": 1,
-          "bits": [ 158 ],
-          "attributes": {
-          }
-        },
-        "$procmux$163_CMP": {
-          "hide_name": 1,
-          "bits": [ 68 ],
-          "attributes": {
-          }
-        },
-        "$procmux$165_Y": {
-          "hide_name": 1,
-          "bits": [ 145 ],
-          "attributes": {
-          }
-        },
-        "$procmux$166_CMP": {
+        "$procmux$149_CMP": {
           "hide_name": 1,
           "bits": [ 79 ],
           "attributes": {
           }
         },
-        "$procmux$168_Y": {
+        "$procmux$150_Y": {
           "hide_name": 1,
-          "bits": [ 159, 160, 161 ],
+          "bits": [ 149 ],
           "attributes": {
           }
         },
-        "$procmux$169_CMP": {
+        "$procmux$151_CMP": {
           "hide_name": 1,
-          "bits": [ 64 ],
+          "bits": [ 45 ],
+          "attributes": {
+          }
+        },
+        "$procmux$152_Y": {
+          "hide_name": 1,
+          "bits": [ 150 ],
+          "attributes": {
+          }
+        },
+        "$procmux$153_CMP": {
+          "hide_name": 1,
+          "bits": [ 71 ],
+          "attributes": {
+          }
+        },
+        "$procmux$155_Y": {
+          "hide_name": 1,
+          "bits": [ 141 ],
+          "attributes": {
+          }
+        },
+        "$procmux$156_CMP": {
+          "hide_name": 1,
+          "bits": [ 81 ],
+          "attributes": {
+          }
+        },
+        "$procmux$158_Y": {
+          "hide_name": 1,
+          "bits": [ 151, 152, 153 ],
+          "attributes": {
+          }
+        },
+        "$procmux$159_CMP": {
+          "hide_name": 1,
+          "bits": [ 44 ],
+          "attributes": {
+          }
+        },
+        "$procmux$160_Y": {
+          "hide_name": 1,
+          "bits": [ 154, 155, 156 ],
+          "attributes": {
+          }
+        },
+        "$procmux$161_CMP": {
+          "hide_name": 1,
+          "bits": [ 70 ],
+          "attributes": {
+          }
+        },
+        "$procmux$163_Y": {
+          "hide_name": 1,
+          "bits": [ 142, 143, 144 ],
+          "attributes": {
+          }
+        },
+        "$procmux$164_CMP": {
+          "hide_name": 1,
+          "bits": [ 81 ],
+          "attributes": {
+          }
+        },
+        "$procmux$165_Y": {
+          "hide_name": 1,
+          "bits": [ 157 ],
+          "attributes": {
+          }
+        },
+        "$procmux$166_CMP": {
+          "hide_name": 1,
+          "bits": [ 43 ],
+          "attributes": {
+          }
+        },
+        "$procmux$167_Y": {
+          "hide_name": 1,
+          "bits": [ 158 ],
+          "attributes": {
+          }
+        },
+        "$procmux$168_CMP": {
+          "hide_name": 1,
+          "bits": [ 68 ],
           "attributes": {
           }
         },
         "$procmux$170_Y": {
           "hide_name": 1,
-          "bits": [ 162, 163, 164 ],
+          "bits": [ 145 ],
           "attributes": {
           }
         },
         "$procmux$171_CMP": {
           "hide_name": 1,
-          "bits": [ 78 ],
+          "bits": [ 79 ],
           "attributes": {
           }
         },
         "$procmux$173_Y": {
           "hide_name": 1,
-          "bits": [ 146, 147, 148 ],
+          "bits": [ 159, 160, 161 ],
           "attributes": {
           }
         },
         "$procmux$174_CMP": {
+          "hide_name": 1,
+          "bits": [ 64 ],
+          "attributes": {
+          }
+        },
+        "$procmux$175_Y": {
+          "hide_name": 1,
+          "bits": [ 162, 163, 164 ],
+          "attributes": {
+          }
+        },
+        "$procmux$176_CMP": {
+          "hide_name": 1,
+          "bits": [ 78 ],
+          "attributes": {
+          }
+        },
+        "$procmux$178_Y": {
+          "hide_name": 1,
+          "bits": [ 146, 147, 148 ],
+          "attributes": {
+          }
+        },
+        "$procmux$179_CMP": {
           "hide_name": 1,
           "bits": [ 79 ],
           "attributes": {
@@ -3902,6 +3902,174 @@
         }
       },
       "cells": {
+        "$and$<stdin>:285$68": {
+          "hide_name": 1,
+          "type": "$and",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000011",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000011",
+            "Y_WIDTH": "00000000000000000000000000000011"
+          },
+          "attributes": {
+            "src": "<stdin>:285.31-285.43"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 10, 11, 12 ],
+            "B": [ "0", "0", "1" ],
+            "Y": [ 29, 30, 31 ]
+          }
+        },
+        "$and$<stdin>:285$70": {
+          "hide_name": 1,
+          "type": "$and",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000011",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000011",
+            "Y_WIDTH": "00000000000000000000000000000011"
+          },
+          "attributes": {
+            "src": "<stdin>:285.59-285.71"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 10, 11, 12 ],
+            "B": [ "0", "1", "0" ],
+            "Y": [ 32, 33, 34 ]
+          }
+        },
+        "$and$<stdin>:285$72": {
+          "hide_name": 1,
+          "type": "$and",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000011",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000011",
+            "Y_WIDTH": "00000000000000000000000000000011"
+          },
+          "attributes": {
+            "src": "<stdin>:285.87-285.99"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 10, 11, 12 ],
+            "B": [ "1", "0", "0" ],
+            "Y": [ 35, 36, 37 ]
+          }
+        },
+        "$and$<stdin>:285$75": {
+          "hide_name": 1,
+          "type": "$and",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000011",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000011",
+            "Y_WIDTH": "00000000000000000000000000000011"
+          },
+          "attributes": {
+            "src": "<stdin>:285.162-285.174"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 10, 11, 12 ],
+            "B": [ "1", "0", "0" ],
+            "Y": [ 38, 39, 40 ]
+          }
+        },
+        "$and$<stdin>:285$79": {
+          "hide_name": 1,
+          "type": "$and",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000011",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000011",
+            "Y_WIDTH": "00000000000000000000000000000011"
+          },
+          "attributes": {
+            "src": "<stdin>:285.238-285.250"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 10, 11, 12 ],
+            "B": [ "0", "1", "0" ],
+            "Y": [ 41, 42, 43 ]
+          }
+        },
+        "$and$<stdin>:285$81": {
+          "hide_name": 1,
+          "type": "$and",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000011",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000011",
+            "Y_WIDTH": "00000000000000000000000000000011"
+          },
+          "attributes": {
+            "src": "<stdin>:285.266-285.278"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 10, 11, 12 ],
+            "B": [ "1", "0", "0" ],
+            "Y": [ 44, 45, 46 ]
+          }
+        },
+        "$and$<stdin>:285$84": {
+          "hide_name": 1,
+          "type": "$and",
+          "parameters": {
+            "A_SIGNED": "00000000000000000000000000000000",
+            "A_WIDTH": "00000000000000000000000000000011",
+            "B_SIGNED": "00000000000000000000000000000000",
+            "B_WIDTH": "00000000000000000000000000000011",
+            "Y_WIDTH": "00000000000000000000000000000011"
+          },
+          "attributes": {
+            "src": "<stdin>:285.341-285.353"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 10, 11, 12 ],
+            "B": [ "1", "0", "0" ],
+            "Y": [ 47, 48, 49 ]
+          }
+        },
         "$eq$<stdin>:270$59": {
           "hide_name": 1,
           "type": "$eq",
@@ -3923,7 +4091,7 @@
           "connections": {
             "A": [ 7, 8, 9 ],
             "B": [ "0", "0", "0" ],
-            "Y": [ 29 ]
+            "Y": [ 50 ]
           }
         },
         "$eq$<stdin>:271$60": {
@@ -3947,7 +4115,7 @@
           "connections": {
             "A": [ 7, 8, 9 ],
             "B": [ "1", "0", "0" ],
-            "Y": [ 30 ]
+            "Y": [ 51 ]
           }
         },
         "$eq$<stdin>:272$61": {
@@ -3971,7 +4139,7 @@
           "connections": {
             "A": [ 7, 8, 9 ],
             "B": [ "0", "1", "0" ],
-            "Y": [ 31 ]
+            "Y": [ 52 ]
           }
         },
         "$eq$<stdin>:273$62": {
@@ -3995,7 +4163,7 @@
           "connections": {
             "A": [ 7, 8, 9 ],
             "B": [ "1", "1", "0" ],
-            "Y": [ 32 ]
+            "Y": [ 53 ]
           }
         },
         "$eq$<stdin>:274$63": {
@@ -4019,7 +4187,7 @@
           "connections": {
             "A": [ 7, 8, 9 ],
             "B": [ "0", "0", "1" ],
-            "Y": [ 33 ]
+            "Y": [ 54 ]
           }
         },
         "$eq$<stdin>:275$64": {
@@ -4043,7 +4211,7 @@
           "connections": {
             "A": [ 7, 8, 9 ],
             "B": [ "1", "0", "1" ],
-            "Y": [ 34 ]
+            "Y": [ 55 ]
           }
         },
         "$eq$<stdin>:276$65": {
@@ -4067,7 +4235,7 @@
           "connections": {
             "A": [ 7, 8, 9 ],
             "B": [ "0", "1", "1" ],
-            "Y": [ 35 ]
+            "Y": [ 56 ]
           }
         },
         "$eq$<stdin>:277$66": {
@@ -4091,12 +4259,12 @@
           "connections": {
             "A": [ 7, 8, 9 ],
             "B": [ "1", "1", "1" ],
-            "Y": [ 36 ]
+            "Y": [ 57 ]
           }
         },
-        "$eq$<stdin>:285$68": {
+        "$ne$<stdin>:285$69": {
           "hide_name": 1,
-          "type": "$eq",
+          "type": "$ne",
           "parameters": {
             "A_SIGNED": "00000000000000000000000000000000",
             "A_WIDTH": "00000000000000000000000000000011",
@@ -4105,7 +4273,7 @@
             "Y_WIDTH": "00000000000000000000000000000001"
           },
           "attributes": {
-            "src": "<stdin>:285.29-285.42"
+            "src": "<stdin>:285.30-285.52"
           },
           "port_directions": {
             "A": "input",
@@ -4113,14 +4281,14 @@
             "Y": "output"
           },
           "connections": {
-            "A": [ 10, 11, 12 ],
+            "A": [ 29, 30, 31 ],
             "B": [ "0", "0", "0" ],
-            "Y": [ 37 ]
+            "Y": [ 58 ]
           }
         },
-        "$eq$<stdin>:285$69": {
+        "$ne$<stdin>:285$71": {
           "hide_name": 1,
-          "type": "$eq",
+          "type": "$ne",
           "parameters": {
             "A_SIGNED": "00000000000000000000000000000000",
             "A_WIDTH": "00000000000000000000000000000011",
@@ -4129,7 +4297,7 @@
             "Y_WIDTH": "00000000000000000000000000000001"
           },
           "attributes": {
-            "src": "<stdin>:285.69-285.82"
+            "src": "<stdin>:285.58-285.80"
           },
           "port_directions": {
             "A": "input",
@@ -4137,14 +4305,14 @@
             "Y": "output"
           },
           "connections": {
-            "A": [ 10, 11, 12 ],
-            "B": [ "1", "0", "0" ],
-            "Y": [ 38 ]
+            "A": [ 32, 33, 34 ],
+            "B": [ "0", "0", "0" ],
+            "Y": [ 59 ]
           }
         },
-        "$eq$<stdin>:285$70": {
+        "$ne$<stdin>:285$73": {
           "hide_name": 1,
-          "type": "$eq",
+          "type": "$ne",
           "parameters": {
             "A_SIGNED": "00000000000000000000000000000000",
             "A_WIDTH": "00000000000000000000000000000011",
@@ -4153,7 +4321,7 @@
             "Y_WIDTH": "00000000000000000000000000000001"
           },
           "attributes": {
-            "src": "<stdin>:285.109-285.122"
+            "src": "<stdin>:285.86-285.108"
           },
           "port_directions": {
             "A": "input",
@@ -4161,14 +4329,14 @@
             "Y": "output"
           },
           "connections": {
-            "A": [ 10, 11, 12 ],
-            "B": [ "0", "1", "0" ],
-            "Y": [ 39 ]
+            "A": [ 35, 36, 37 ],
+            "B": [ "0", "0", "0" ],
+            "Y": [ 60 ]
           }
         },
-        "$eq$<stdin>:285$71": {
+        "$ne$<stdin>:285$76": {
           "hide_name": 1,
-          "type": "$eq",
+          "type": "$ne",
           "parameters": {
             "A_SIGNED": "00000000000000000000000000000000",
             "A_WIDTH": "00000000000000000000000000000011",
@@ -4177,7 +4345,7 @@
             "Y_WIDTH": "00000000000000000000000000000001"
           },
           "attributes": {
-            "src": "<stdin>:285.149-285.162"
+            "src": "<stdin>:285.161-285.183"
           },
           "port_directions": {
             "A": "input",
@@ -4185,14 +4353,14 @@
             "Y": "output"
           },
           "connections": {
-            "A": [ 10, 11, 12 ],
-            "B": [ "1", "1", "0" ],
-            "Y": [ 40 ]
+            "A": [ 38, 39, 40 ],
+            "B": [ "0", "0", "0" ],
+            "Y": [ 61 ]
           }
         },
-        "$eq$<stdin>:285$72": {
+        "$ne$<stdin>:285$80": {
           "hide_name": 1,
-          "type": "$eq",
+          "type": "$ne",
           "parameters": {
             "A_SIGNED": "00000000000000000000000000000000",
             "A_WIDTH": "00000000000000000000000000000011",
@@ -4201,7 +4369,7 @@
             "Y_WIDTH": "00000000000000000000000000000001"
           },
           "attributes": {
-            "src": "<stdin>:285.189-285.202"
+            "src": "<stdin>:285.237-285.259"
           },
           "port_directions": {
             "A": "input",
@@ -4209,14 +4377,14 @@
             "Y": "output"
           },
           "connections": {
-            "A": [ 10, 11, 12 ],
-            "B": [ "0", "0", "1" ],
-            "Y": [ 41 ]
+            "A": [ 41, 42, 43 ],
+            "B": [ "0", "0", "0" ],
+            "Y": [ 62 ]
           }
         },
-        "$eq$<stdin>:285$73": {
+        "$ne$<stdin>:285$82": {
           "hide_name": 1,
-          "type": "$eq",
+          "type": "$ne",
           "parameters": {
             "A_SIGNED": "00000000000000000000000000000000",
             "A_WIDTH": "00000000000000000000000000000011",
@@ -4225,7 +4393,7 @@
             "Y_WIDTH": "00000000000000000000000000000001"
           },
           "attributes": {
-            "src": "<stdin>:285.229-285.242"
+            "src": "<stdin>:285.265-285.287"
           },
           "port_directions": {
             "A": "input",
@@ -4233,14 +4401,14 @@
             "Y": "output"
           },
           "connections": {
-            "A": [ 10, 11, 12 ],
-            "B": [ "1", "0", "1" ],
-            "Y": [ 42 ]
+            "A": [ 44, 45, 46 ],
+            "B": [ "0", "0", "0" ],
+            "Y": [ 63 ]
           }
         },
-        "$eq$<stdin>:285$74": {
+        "$ne$<stdin>:285$85": {
           "hide_name": 1,
-          "type": "$eq",
+          "type": "$ne",
           "parameters": {
             "A_SIGNED": "00000000000000000000000000000000",
             "A_WIDTH": "00000000000000000000000000000011",
@@ -4249,7 +4417,7 @@
             "Y_WIDTH": "00000000000000000000000000000001"
           },
           "attributes": {
-            "src": "<stdin>:285.269-285.282"
+            "src": "<stdin>:285.340-285.362"
           },
           "port_directions": {
             "A": "input",
@@ -4257,36 +4425,12 @@
             "Y": "output"
           },
           "connections": {
-            "A": [ 10, 11, 12 ],
-            "B": [ "0", "1", "1" ],
-            "Y": [ 43 ]
+            "A": [ 47, 48, 49 ],
+            "B": [ "0", "0", "0" ],
+            "Y": [ 64 ]
           }
         },
-        "$eq$<stdin>:285$75": {
-          "hide_name": 1,
-          "type": "$eq",
-          "parameters": {
-            "A_SIGNED": "00000000000000000000000000000000",
-            "A_WIDTH": "00000000000000000000000000000011",
-            "B_SIGNED": "00000000000000000000000000000000",
-            "B_WIDTH": "00000000000000000000000000000011",
-            "Y_WIDTH": "00000000000000000000000000000001"
-          },
-          "attributes": {
-            "src": "<stdin>:285.309-285.322"
-          },
-          "port_directions": {
-            "A": "input",
-            "B": "input",
-            "Y": "output"
-          },
-          "connections": {
-            "A": [ 10, 11, 12 ],
-            "B": [ "1", "1", "1" ],
-            "Y": [ 44 ]
-          }
-        },
-        "$procdff$175": {
+        "$procdff$180": {
           "hide_name": 1,
           "type": "$dff",
           "parameters": {
@@ -4303,113 +4447,8 @@
           },
           "connections": {
             "CLK": [ 3 ],
-            "D": [ 45, 46, 47, 48, 49, 50, 51, 52 ],
+            "D": [ 65, 66, 67, 68, 69, 70, 71, 72 ],
             "Q": [ 21, 22, 23, 24, 25, 26, 27, 28 ]
-          }
-        },
-        "$procdff$176": {
-          "hide_name": 1,
-          "type": "$dff",
-          "parameters": {
-            "CLK_POLARITY": "1",
-            "WIDTH": "00000000000000000000000000001000"
-          },
-          "attributes": {
-            "src": "<stdin>:268.5-279.8"
-          },
-          "port_directions": {
-            "CLK": "input",
-            "D": "input",
-            "Q": "output"
-          },
-          "connections": {
-            "CLK": [ 2 ],
-            "D": [ 53, 54, 55, 56, 57, 58, 59, 60 ],
-            "Q": [ 61, 62, 63, 64, 65, 66, 67, 68 ]
-          }
-        },
-        "$procdff$177": {
-          "hide_name": 1,
-          "type": "$dff",
-          "parameters": {
-            "CLK_POLARITY": "1",
-            "WIDTH": "00000000000000000000000000001000"
-          },
-          "attributes": {
-            "src": "<stdin>:268.5-279.8"
-          },
-          "port_directions": {
-            "CLK": "input",
-            "D": "input",
-            "Q": "output"
-          },
-          "connections": {
-            "CLK": [ 2 ],
-            "D": [ 69, 70, 71, 72, 73, 74, 75, 76 ],
-            "Q": [ 77, 78, 79, 80, 81, 82, 83, 84 ]
-          }
-        },
-        "$procdff$178": {
-          "hide_name": 1,
-          "type": "$dff",
-          "parameters": {
-            "CLK_POLARITY": "1",
-            "WIDTH": "00000000000000000000000000001000"
-          },
-          "attributes": {
-            "src": "<stdin>:268.5-279.8"
-          },
-          "port_directions": {
-            "CLK": "input",
-            "D": "input",
-            "Q": "output"
-          },
-          "connections": {
-            "CLK": [ 2 ],
-            "D": [ 85, 86, 87, 88, 89, 90, 91, 92 ],
-            "Q": [ 93, 94, 95, 96, 97, 98, 99, 100 ]
-          }
-        },
-        "$procdff$179": {
-          "hide_name": 1,
-          "type": "$dff",
-          "parameters": {
-            "CLK_POLARITY": "1",
-            "WIDTH": "00000000000000000000000000001000"
-          },
-          "attributes": {
-            "src": "<stdin>:268.5-279.8"
-          },
-          "port_directions": {
-            "CLK": "input",
-            "D": "input",
-            "Q": "output"
-          },
-          "connections": {
-            "CLK": [ 2 ],
-            "D": [ 101, 102, 103, 104, 105, 106, 107, 108 ],
-            "Q": [ 109, 110, 111, 112, 113, 114, 115, 116 ]
-          }
-        },
-        "$procdff$180": {
-          "hide_name": 1,
-          "type": "$dff",
-          "parameters": {
-            "CLK_POLARITY": "1",
-            "WIDTH": "00000000000000000000000000001000"
-          },
-          "attributes": {
-            "src": "<stdin>:268.5-279.8"
-          },
-          "port_directions": {
-            "CLK": "input",
-            "D": "input",
-            "Q": "output"
-          },
-          "connections": {
-            "CLK": [ 2 ],
-            "D": [ 117, 118, 119, 120, 121, 122, 123, 124 ],
-            "Q": [ 125, 126, 127, 128, 129, 130, 131, 132 ]
           }
         },
         "$procdff$181": {
@@ -4429,8 +4468,8 @@
           },
           "connections": {
             "CLK": [ 2 ],
-            "D": [ 133, 134, 135, 136, 137, 138, 139, 140 ],
-            "Q": [ 141, 142, 143, 144, 145, 146, 147, 148 ]
+            "D": [ 73, 74, 75, 76, 77, 78, 79, 80 ],
+            "Q": [ 81, 82, 83, 84, 85, 86, 87, 88 ]
           }
         },
         "$procdff$182": {
@@ -4450,8 +4489,8 @@
           },
           "connections": {
             "CLK": [ 2 ],
-            "D": [ 149, 150, 151, 152, 153, 154, 155, 156 ],
-            "Q": [ 157, 158, 159, 160, 161, 162, 163, 164 ]
+            "D": [ 89, 90, 91, 92, 93, 94, 95, 96 ],
+            "Q": [ 97, 98, 99, 100, 101, 102, 103, 104 ]
           }
         },
         "$procdff$183": {
@@ -4471,11 +4510,182 @@
           },
           "connections": {
             "CLK": [ 2 ],
-            "D": [ 165, 166, 167, 168, 169, 170, 171, 172 ],
-            "Q": [ 173, 174, 175, 176, 177, 178, 179, 180 ]
+            "D": [ 105, 106, 107, 108, 109, 110, 111, 112 ],
+            "Q": [ 113, 114, 115, 116, 117, 118, 119, 120 ]
           }
         },
-        "$procmux$101": {
+        "$procdff$184": {
+          "hide_name": 1,
+          "type": "$dff",
+          "parameters": {
+            "CLK_POLARITY": "1",
+            "WIDTH": "00000000000000000000000000001000"
+          },
+          "attributes": {
+            "src": "<stdin>:268.5-279.8"
+          },
+          "port_directions": {
+            "CLK": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "CLK": [ 2 ],
+            "D": [ 121, 122, 123, 124, 125, 126, 127, 128 ],
+            "Q": [ 129, 130, 131, 132, 133, 134, 135, 136 ]
+          }
+        },
+        "$procdff$185": {
+          "hide_name": 1,
+          "type": "$dff",
+          "parameters": {
+            "CLK_POLARITY": "1",
+            "WIDTH": "00000000000000000000000000001000"
+          },
+          "attributes": {
+            "src": "<stdin>:268.5-279.8"
+          },
+          "port_directions": {
+            "CLK": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "CLK": [ 2 ],
+            "D": [ 137, 138, 139, 140, 141, 142, 143, 144 ],
+            "Q": [ 145, 146, 147, 148, 149, 150, 151, 152 ]
+          }
+        },
+        "$procdff$186": {
+          "hide_name": 1,
+          "type": "$dff",
+          "parameters": {
+            "CLK_POLARITY": "1",
+            "WIDTH": "00000000000000000000000000001000"
+          },
+          "attributes": {
+            "src": "<stdin>:268.5-279.8"
+          },
+          "port_directions": {
+            "CLK": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "CLK": [ 2 ],
+            "D": [ 153, 154, 155, 156, 157, 158, 159, 160 ],
+            "Q": [ 161, 162, 163, 164, 165, 166, 167, 168 ]
+          }
+        },
+        "$procdff$187": {
+          "hide_name": 1,
+          "type": "$dff",
+          "parameters": {
+            "CLK_POLARITY": "1",
+            "WIDTH": "00000000000000000000000000001000"
+          },
+          "attributes": {
+            "src": "<stdin>:268.5-279.8"
+          },
+          "port_directions": {
+            "CLK": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "CLK": [ 2 ],
+            "D": [ 169, 170, 171, 172, 173, 174, 175, 176 ],
+            "Q": [ 177, 178, 179, 180, 181, 182, 183, 184 ]
+          }
+        },
+        "$procdff$188": {
+          "hide_name": 1,
+          "type": "$dff",
+          "parameters": {
+            "CLK_POLARITY": "1",
+            "WIDTH": "00000000000000000000000000001000"
+          },
+          "attributes": {
+            "src": "<stdin>:268.5-279.8"
+          },
+          "port_directions": {
+            "CLK": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "CLK": [ 2 ],
+            "D": [ 185, 186, 187, 188, 189, 190, 191, 192 ],
+            "Q": [ 193, 194, 195, 196, 197, 198, 199, 200 ]
+          }
+        },
+        "$procmux$100": {
+          "hide_name": 1,
+          "type": "$mux",
+          "parameters": {
+            "WIDTH": "00000000000000000000000000001000"
+          },
+          "attributes": {
+            "src": "<stdin>:269.13-269.20|<stdin>:269.9-278.12"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "S": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 177, 178, 179, 180, 181, 182, 183, 184 ],
+            "B": [ 201, 202, 203, 204, 205, 206, 207, 208 ],
+            "S": [ 4 ],
+            "Y": [ 169, 170, 171, 172, 173, 174, 175, 176 ]
+          }
+        },
+        "$procmux$102": {
+          "hide_name": 1,
+          "type": "$mux",
+          "parameters": {
+            "WIDTH": "00000000000000000000000000001000"
+          },
+          "attributes": {
+            "src": "<stdin>:275.17-275.30|<stdin>:275.13-275.60"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "S": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 161, 162, 163, 164, 165, 166, 167, 168 ],
+            "B": [ 13, 14, 15, 16, 17, 18, 19, 20 ],
+            "S": [ 55 ],
+            "Y": [ 209, 210, 211, 212, 213, 214, 215, 216 ]
+          }
+        },
+        "$procmux$104": {
+          "hide_name": 1,
+          "type": "$mux",
+          "parameters": {
+            "WIDTH": "00000000000000000000000000001000"
+          },
+          "attributes": {
+            "src": "<stdin>:269.13-269.20|<stdin>:269.9-278.12"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "S": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 161, 162, 163, 164, 165, 166, 167, 168 ],
+            "B": [ 209, 210, 211, 212, 213, 214, 215, 216 ],
+            "S": [ 4 ],
+            "Y": [ 153, 154, 155, 156, 157, 158, 159, 160 ]
+          }
+        },
+        "$procmux$106": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -4491,13 +4701,13 @@
             "Y": "output"
           },
           "connections": {
-            "A": [ 125, 126, 127, 128, 129, 130, 131, 132 ],
+            "A": [ 145, 146, 147, 148, 149, 150, 151, 152 ],
             "B": [ 13, 14, 15, 16, 17, 18, 19, 20 ],
-            "S": [ 33 ],
-            "Y": [ 181, 182, 183, 184, 185, 186, 187, 188 ]
+            "S": [ 54 ],
+            "Y": [ 217, 218, 219, 220, 221, 222, 223, 224 ]
           }
         },
-        "$procmux$103": {
+        "$procmux$108": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -4513,13 +4723,13 @@
             "Y": "output"
           },
           "connections": {
-            "A": [ 125, 126, 127, 128, 129, 130, 131, 132 ],
-            "B": [ 181, 182, 183, 184, 185, 186, 187, 188 ],
+            "A": [ 145, 146, 147, 148, 149, 150, 151, 152 ],
+            "B": [ 217, 218, 219, 220, 221, 222, 223, 224 ],
             "S": [ 4 ],
-            "Y": [ 117, 118, 119, 120, 121, 122, 123, 124 ]
+            "Y": [ 137, 138, 139, 140, 141, 142, 143, 144 ]
           }
         },
-        "$procmux$105": {
+        "$procmux$110": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -4535,13 +4745,13 @@
             "Y": "output"
           },
           "connections": {
-            "A": [ 109, 110, 111, 112, 113, 114, 115, 116 ],
+            "A": [ 129, 130, 131, 132, 133, 134, 135, 136 ],
             "B": [ 13, 14, 15, 16, 17, 18, 19, 20 ],
-            "S": [ 32 ],
-            "Y": [ 189, 190, 191, 192, 193, 194, 195, 196 ]
+            "S": [ 53 ],
+            "Y": [ 225, 226, 227, 228, 229, 230, 231, 232 ]
           }
         },
-        "$procmux$107": {
+        "$procmux$112": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -4557,13 +4767,13 @@
             "Y": "output"
           },
           "connections": {
-            "A": [ 109, 110, 111, 112, 113, 114, 115, 116 ],
-            "B": [ 189, 190, 191, 192, 193, 194, 195, 196 ],
+            "A": [ 129, 130, 131, 132, 133, 134, 135, 136 ],
+            "B": [ 225, 226, 227, 228, 229, 230, 231, 232 ],
             "S": [ 4 ],
-            "Y": [ 101, 102, 103, 104, 105, 106, 107, 108 ]
+            "Y": [ 121, 122, 123, 124, 125, 126, 127, 128 ]
           }
         },
-        "$procmux$109": {
+        "$procmux$114": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -4579,13 +4789,13 @@
             "Y": "output"
           },
           "connections": {
-            "A": [ 93, 94, 95, 96, 97, 98, 99, 100 ],
+            "A": [ 113, 114, 115, 116, 117, 118, 119, 120 ],
             "B": [ 13, 14, 15, 16, 17, 18, 19, 20 ],
-            "S": [ 31 ],
-            "Y": [ 197, 198, 199, 200, 201, 202, 203, 204 ]
+            "S": [ 52 ],
+            "Y": [ 233, 234, 235, 236, 237, 238, 239, 240 ]
           }
         },
-        "$procmux$111": {
+        "$procmux$116": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -4601,13 +4811,13 @@
             "Y": "output"
           },
           "connections": {
-            "A": [ 93, 94, 95, 96, 97, 98, 99, 100 ],
-            "B": [ 197, 198, 199, 200, 201, 202, 203, 204 ],
+            "A": [ 113, 114, 115, 116, 117, 118, 119, 120 ],
+            "B": [ 233, 234, 235, 236, 237, 238, 239, 240 ],
             "S": [ 4 ],
-            "Y": [ 85, 86, 87, 88, 89, 90, 91, 92 ]
+            "Y": [ 105, 106, 107, 108, 109, 110, 111, 112 ]
           }
         },
-        "$procmux$113": {
+        "$procmux$118": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -4623,13 +4833,13 @@
             "Y": "output"
           },
           "connections": {
-            "A": [ 77, 78, 79, 80, 81, 82, 83, 84 ],
+            "A": [ 97, 98, 99, 100, 101, 102, 103, 104 ],
             "B": [ 13, 14, 15, 16, 17, 18, 19, 20 ],
-            "S": [ 30 ],
-            "Y": [ 205, 206, 207, 208, 209, 210, 211, 212 ]
+            "S": [ 51 ],
+            "Y": [ 241, 242, 243, 244, 245, 246, 247, 248 ]
           }
         },
-        "$procmux$115": {
+        "$procmux$120": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -4645,13 +4855,13 @@
             "Y": "output"
           },
           "connections": {
-            "A": [ 77, 78, 79, 80, 81, 82, 83, 84 ],
-            "B": [ 205, 206, 207, 208, 209, 210, 211, 212 ],
+            "A": [ 97, 98, 99, 100, 101, 102, 103, 104 ],
+            "B": [ 241, 242, 243, 244, 245, 246, 247, 248 ],
             "S": [ 4 ],
-            "Y": [ 69, 70, 71, 72, 73, 74, 75, 76 ]
+            "Y": [ 89, 90, 91, 92, 93, 94, 95, 96 ]
           }
         },
-        "$procmux$117": {
+        "$procmux$122": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -4667,13 +4877,13 @@
             "Y": "output"
           },
           "connections": {
-            "A": [ 61, 62, 63, 64, 65, 66, 67, 68 ],
+            "A": [ 81, 82, 83, 84, 85, 86, 87, 88 ],
             "B": [ 13, 14, 15, 16, 17, 18, 19, 20 ],
-            "S": [ 29 ],
-            "Y": [ 213, 214, 215, 216, 217, 218, 219, 220 ]
+            "S": [ 50 ],
+            "Y": [ 249, 250, 251, 252, 253, 254, 255, 256 ]
           }
         },
-        "$procmux$119": {
+        "$procmux$124": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -4689,13 +4899,13 @@
             "Y": "output"
           },
           "connections": {
-            "A": [ 61, 62, 63, 64, 65, 66, 67, 68 ],
-            "B": [ 213, 214, 215, 216, 217, 218, 219, 220 ],
+            "A": [ 81, 82, 83, 84, 85, 86, 87, 88 ],
+            "B": [ 249, 250, 251, 252, 253, 254, 255, 256 ],
             "S": [ 4 ],
-            "Y": [ 53, 54, 55, 56, 57, 58, 59, 60 ]
+            "Y": [ 73, 74, 75, 76, 77, 78, 79, 80 ]
           }
         },
-        "$procmux$84": {
+        "$procmux$89": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -4712,12 +4922,12 @@
           },
           "connections": {
             "A": [ 21, 22, 23, 24, 25, 26, 27, 28 ],
-            "B": [ 221, 222, 223, 224, 225, 226, 227, 228 ],
+            "B": [ 257, 258, 259, 260, 261, 262, 263, 264 ],
             "S": [ 5 ],
-            "Y": [ 229, 230, 231, 232, 233, 234, 235, 236 ]
+            "Y": [ 265, 266, 267, 268, 269, 270, 271, 272 ]
           }
         },
-        "$procmux$87": {
+        "$procmux$92": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -4734,13 +4944,13 @@
             "Y": "output"
           },
           "connections": {
-            "A": [ 229, 230, 231, 232, 233, 234, 235, 236 ],
+            "A": [ 265, 266, 267, 268, 269, 270, 271, 272 ],
             "B": [ "0", "0", "0", "0", "0", "0", "0", "0" ],
             "S": [ 6 ],
-            "Y": [ 45, 46, 47, 48, 49, 50, 51, 52 ]
+            "Y": [ 65, 66, 67, 68, 69, 70, 71, 72 ]
           }
         },
-        "$procmux$89": {
+        "$procmux$94": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -4756,13 +4966,13 @@
             "Y": "output"
           },
           "connections": {
-            "A": [ 173, 174, 175, 176, 177, 178, 179, 180 ],
+            "A": [ 193, 194, 195, 196, 197, 198, 199, 200 ],
             "B": [ 13, 14, 15, 16, 17, 18, 19, 20 ],
-            "S": [ 36 ],
-            "Y": [ 237, 238, 239, 240, 241, 242, 243, 244 ]
+            "S": [ 57 ],
+            "Y": [ 273, 274, 275, 276, 277, 278, 279, 280 ]
           }
         },
-        "$procmux$91": {
+        "$procmux$96": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -4778,13 +4988,13 @@
             "Y": "output"
           },
           "connections": {
-            "A": [ 173, 174, 175, 176, 177, 178, 179, 180 ],
-            "B": [ 237, 238, 239, 240, 241, 242, 243, 244 ],
+            "A": [ 193, 194, 195, 196, 197, 198, 199, 200 ],
+            "B": [ 273, 274, 275, 276, 277, 278, 279, 280 ],
             "S": [ 4 ],
-            "Y": [ 165, 166, 167, 168, 169, 170, 171, 172 ]
+            "Y": [ 185, 186, 187, 188, 189, 190, 191, 192 ]
           }
         },
-        "$procmux$93": {
+        "$procmux$98": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
@@ -4800,20 +5010,20 @@
             "Y": "output"
           },
           "connections": {
-            "A": [ 157, 158, 159, 160, 161, 162, 163, 164 ],
+            "A": [ 177, 178, 179, 180, 181, 182, 183, 184 ],
             "B": [ 13, 14, 15, 16, 17, 18, 19, 20 ],
-            "S": [ 35 ],
-            "Y": [ 245, 246, 247, 248, 249, 250, 251, 252 ]
+            "S": [ 56 ],
+            "Y": [ 201, 202, 203, 204, 205, 206, 207, 208 ]
           }
         },
-        "$procmux$95": {
+        "$ternary$<stdin>:285$74": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
             "WIDTH": "00000000000000000000000000001000"
           },
           "attributes": {
-            "src": "<stdin>:269.13-269.20|<stdin>:269.9-278.12"
+            "src": "<stdin>:285.85-285.155"
           },
           "port_directions": {
             "A": "input",
@@ -4822,76 +5032,10 @@
             "Y": "output"
           },
           "connections": {
-            "A": [ 157, 158, 159, 160, 161, 162, 163, 164 ],
-            "B": [ 245, 246, 247, 248, 249, 250, 251, 252 ],
-            "S": [ 4 ],
-            "Y": [ 149, 150, 151, 152, 153, 154, 155, 156 ]
-          }
-        },
-        "$procmux$97": {
-          "hide_name": 1,
-          "type": "$mux",
-          "parameters": {
-            "WIDTH": "00000000000000000000000000001000"
-          },
-          "attributes": {
-            "src": "<stdin>:275.17-275.30|<stdin>:275.13-275.60"
-          },
-          "port_directions": {
-            "A": "input",
-            "B": "input",
-            "S": "input",
-            "Y": "output"
-          },
-          "connections": {
-            "A": [ 141, 142, 143, 144, 145, 146, 147, 148 ],
-            "B": [ 13, 14, 15, 16, 17, 18, 19, 20 ],
-            "S": [ 34 ],
-            "Y": [ 253, 254, 255, 256, 257, 258, 259, 260 ]
-          }
-        },
-        "$procmux$99": {
-          "hide_name": 1,
-          "type": "$mux",
-          "parameters": {
-            "WIDTH": "00000000000000000000000000001000"
-          },
-          "attributes": {
-            "src": "<stdin>:269.13-269.20|<stdin>:269.9-278.12"
-          },
-          "port_directions": {
-            "A": "input",
-            "B": "input",
-            "S": "input",
-            "Y": "output"
-          },
-          "connections": {
-            "A": [ 141, 142, 143, 144, 145, 146, 147, 148 ],
-            "B": [ 253, 254, 255, 256, 257, 258, 259, 260 ],
-            "S": [ 4 ],
-            "Y": [ 133, 134, 135, 136, 137, 138, 139, 140 ]
-          }
-        },
-        "$ternary$<stdin>:285$76": {
-          "hide_name": 1,
-          "type": "$mux",
-          "parameters": {
-            "WIDTH": "00000000000000000000000000001000"
-          },
-          "attributes": {
-            "src": "<stdin>:285.309-285.352"
-          },
-          "port_directions": {
-            "A": "input",
-            "B": "input",
-            "S": "input",
-            "Y": "output"
-          },
-          "connections": {
-            "A": [ "0", "0", "0", "0", "0", "0", "0", "0" ],
-            "B": [ 173, 174, 175, 176, 177, 178, 179, 180 ],
-            "S": [ 44 ],
-            "Y": [ 261, 262, 263, 264, 265, 266, 267, 268 ]
+            "A": [ 177, 178, 179, 180, 181, 182, 183, 184 ],
+            "B": [ 193, 194, 195, 196, 197, 198, 199, 200 ],
+            "S": [ 60 ],
+            "Y": [ 281, 282, 283, 284, 285, 286, 287, 288 ]
           }
         },
         "$ternary$<stdin>:285$77": {
@@ -4901,7 +5045,7 @@
             "WIDTH": "00000000000000000000000000001000"
           },
           "attributes": {
-            "src": "<stdin>:285.269-285.353"
+            "src": "<stdin>:285.160-285.230"
           },
           "port_directions": {
             "A": "input",
@@ -4910,10 +5054,10 @@
             "Y": "output"
           },
           "connections": {
-            "A": [ 261, 262, 263, 264, 265, 266, 267, 268 ],
-            "B": [ 157, 158, 159, 160, 161, 162, 163, 164 ],
-            "S": [ 43 ],
-            "Y": [ 269, 270, 271, 272, 273, 274, 275, 276 ]
+            "A": [ 145, 146, 147, 148, 149, 150, 151, 152 ],
+            "B": [ 161, 162, 163, 164, 165, 166, 167, 168 ],
+            "S": [ 61 ],
+            "Y": [ 289, 290, 291, 292, 293, 294, 295, 296 ]
           }
         },
         "$ternary$<stdin>:285$78": {
@@ -4923,7 +5067,7 @@
             "WIDTH": "00000000000000000000000000001000"
           },
           "attributes": {
-            "src": "<stdin>:285.229-285.354"
+            "src": "<stdin>:285.57-285.231"
           },
           "port_directions": {
             "A": "input",
@@ -4932,98 +5076,10 @@
             "Y": "output"
           },
           "connections": {
-            "A": [ 269, 270, 271, 272, 273, 274, 275, 276 ],
-            "B": [ 141, 142, 143, 144, 145, 146, 147, 148 ],
-            "S": [ 42 ],
-            "Y": [ 277, 278, 279, 280, 281, 282, 283, 284 ]
-          }
-        },
-        "$ternary$<stdin>:285$79": {
-          "hide_name": 1,
-          "type": "$mux",
-          "parameters": {
-            "WIDTH": "00000000000000000000000000001000"
-          },
-          "attributes": {
-            "src": "<stdin>:285.189-285.355"
-          },
-          "port_directions": {
-            "A": "input",
-            "B": "input",
-            "S": "input",
-            "Y": "output"
-          },
-          "connections": {
-            "A": [ 277, 278, 279, 280, 281, 282, 283, 284 ],
-            "B": [ 125, 126, 127, 128, 129, 130, 131, 132 ],
-            "S": [ 41 ],
-            "Y": [ 285, 286, 287, 288, 289, 290, 291, 292 ]
-          }
-        },
-        "$ternary$<stdin>:285$80": {
-          "hide_name": 1,
-          "type": "$mux",
-          "parameters": {
-            "WIDTH": "00000000000000000000000000001000"
-          },
-          "attributes": {
-            "src": "<stdin>:285.149-285.356"
-          },
-          "port_directions": {
-            "A": "input",
-            "B": "input",
-            "S": "input",
-            "Y": "output"
-          },
-          "connections": {
-            "A": [ 285, 286, 287, 288, 289, 290, 291, 292 ],
-            "B": [ 109, 110, 111, 112, 113, 114, 115, 116 ],
-            "S": [ 40 ],
-            "Y": [ 293, 294, 295, 296, 297, 298, 299, 300 ]
-          }
-        },
-        "$ternary$<stdin>:285$81": {
-          "hide_name": 1,
-          "type": "$mux",
-          "parameters": {
-            "WIDTH": "00000000000000000000000000001000"
-          },
-          "attributes": {
-            "src": "<stdin>:285.109-285.357"
-          },
-          "port_directions": {
-            "A": "input",
-            "B": "input",
-            "S": "input",
-            "Y": "output"
-          },
-          "connections": {
-            "A": [ 293, 294, 295, 296, 297, 298, 299, 300 ],
-            "B": [ 93, 94, 95, 96, 97, 98, 99, 100 ],
-            "S": [ 39 ],
-            "Y": [ 301, 302, 303, 304, 305, 306, 307, 308 ]
-          }
-        },
-        "$ternary$<stdin>:285$82": {
-          "hide_name": 1,
-          "type": "$mux",
-          "parameters": {
-            "WIDTH": "00000000000000000000000000001000"
-          },
-          "attributes": {
-            "src": "<stdin>:285.69-285.358"
-          },
-          "port_directions": {
-            "A": "input",
-            "B": "input",
-            "S": "input",
-            "Y": "output"
-          },
-          "connections": {
-            "A": [ 301, 302, 303, 304, 305, 306, 307, 308 ],
-            "B": [ 77, 78, 79, 80, 81, 82, 83, 84 ],
-            "S": [ 38 ],
-            "Y": [ 309, 310, 311, 312, 313, 314, 315, 316 ]
+            "A": [ 289, 290, 291, 292, 293, 294, 295, 296 ],
+            "B": [ 281, 282, 283, 284, 285, 286, 287, 288 ],
+            "S": [ 59 ],
+            "Y": [ 297, 298, 299, 300, 301, 302, 303, 304 ]
           }
         },
         "$ternary$<stdin>:285$83": {
@@ -5033,7 +5089,7 @@
             "WIDTH": "00000000000000000000000000001000"
           },
           "attributes": {
-            "src": "<stdin>:285.29-285.359"
+            "src": "<stdin>:285.264-285.334"
           },
           "port_directions": {
             "A": "input",
@@ -5042,513 +5098,614 @@
             "Y": "output"
           },
           "connections": {
-            "A": [ 309, 310, 311, 312, 313, 314, 315, 316 ],
-            "B": [ 61, 62, 63, 64, 65, 66, 67, 68 ],
-            "S": [ 37 ],
-            "Y": [ 221, 222, 223, 224, 225, 226, 227, 228 ]
+            "A": [ 113, 114, 115, 116, 117, 118, 119, 120 ],
+            "B": [ 129, 130, 131, 132, 133, 134, 135, 136 ],
+            "S": [ 63 ],
+            "Y": [ 305, 306, 307, 308, 309, 310, 311, 312 ]
+          }
+        },
+        "$ternary$<stdin>:285$86": {
+          "hide_name": 1,
+          "type": "$mux",
+          "parameters": {
+            "WIDTH": "00000000000000000000000000001000"
+          },
+          "attributes": {
+            "src": "<stdin>:285.339-285.409"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "S": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 81, 82, 83, 84, 85, 86, 87, 88 ],
+            "B": [ 97, 98, 99, 100, 101, 102, 103, 104 ],
+            "S": [ 64 ],
+            "Y": [ 313, 314, 315, 316, 317, 318, 319, 320 ]
+          }
+        },
+        "$ternary$<stdin>:285$87": {
+          "hide_name": 1,
+          "type": "$mux",
+          "parameters": {
+            "WIDTH": "00000000000000000000000000001000"
+          },
+          "attributes": {
+            "src": "<stdin>:285.236-285.410"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "S": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 313, 314, 315, 316, 317, 318, 319, 320 ],
+            "B": [ 305, 306, 307, 308, 309, 310, 311, 312 ],
+            "S": [ 62 ],
+            "Y": [ 321, 322, 323, 324, 325, 326, 327, 328 ]
+          }
+        },
+        "$ternary$<stdin>:285$88": {
+          "hide_name": 1,
+          "type": "$mux",
+          "parameters": {
+            "WIDTH": "00000000000000000000000000001000"
+          },
+          "attributes": {
+            "src": "<stdin>:285.29-285.411"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "S": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 321, 322, 323, 324, 325, 326, 327, 328 ],
+            "B": [ 297, 298, 299, 300, 301, 302, 303, 304 ],
+            "S": [ 58 ],
+            "Y": [ 257, 258, 259, 260, 261, 262, 263, 264 ]
           }
         }
       },
       "netnames": {
         "$0\\buffer_q_word_0[7:0]": {
           "hide_name": 1,
-          "bits": [ 53, 54, 55, 56, 57, 58, 59, 60 ],
+          "bits": [ 73, 74, 75, 76, 77, 78, 79, 80 ],
           "attributes": {
             "src": "<stdin>:268.5-279.8"
           }
         },
         "$0\\buffer_q_word_1[7:0]": {
           "hide_name": 1,
-          "bits": [ 69, 70, 71, 72, 73, 74, 75, 76 ],
+          "bits": [ 89, 90, 91, 92, 93, 94, 95, 96 ],
           "attributes": {
             "src": "<stdin>:268.5-279.8"
           }
         },
         "$0\\buffer_q_word_2[7:0]": {
           "hide_name": 1,
-          "bits": [ 85, 86, 87, 88, 89, 90, 91, 92 ],
+          "bits": [ 105, 106, 107, 108, 109, 110, 111, 112 ],
           "attributes": {
             "src": "<stdin>:268.5-279.8"
           }
         },
         "$0\\buffer_q_word_3[7:0]": {
           "hide_name": 1,
-          "bits": [ 101, 102, 103, 104, 105, 106, 107, 108 ],
+          "bits": [ 121, 122, 123, 124, 125, 126, 127, 128 ],
           "attributes": {
             "src": "<stdin>:268.5-279.8"
           }
         },
         "$0\\buffer_q_word_4[7:0]": {
           "hide_name": 1,
-          "bits": [ 117, 118, 119, 120, 121, 122, 123, 124 ],
+          "bits": [ 137, 138, 139, 140, 141, 142, 143, 144 ],
           "attributes": {
             "src": "<stdin>:268.5-279.8"
           }
         },
         "$0\\buffer_q_word_5[7:0]": {
           "hide_name": 1,
-          "bits": [ 133, 134, 135, 136, 137, 138, 139, 140 ],
+          "bits": [ 153, 154, 155, 156, 157, 158, 159, 160 ],
           "attributes": {
             "src": "<stdin>:268.5-279.8"
           }
         },
         "$0\\buffer_q_word_6[7:0]": {
           "hide_name": 1,
-          "bits": [ 149, 150, 151, 152, 153, 154, 155, 156 ],
+          "bits": [ 169, 170, 171, 172, 173, 174, 175, 176 ],
           "attributes": {
             "src": "<stdin>:268.5-279.8"
           }
         },
         "$0\\buffer_q_word_7[7:0]": {
           "hide_name": 1,
-          "bits": [ 165, 166, 167, 168, 169, 170, 171, 172 ],
+          "bits": [ 185, 186, 187, 188, 189, 190, 191, 192 ],
           "attributes": {
             "src": "<stdin>:268.5-279.8"
           }
         },
         "$0\\rd_data[7:0]": {
           "hide_name": 1,
-          "bits": [ 45, 46, 47, 48, 49, 50, 51, 52 ],
+          "bits": [ 65, 66, 67, 68, 69, 70, 71, 72 ],
           "attributes": {
             "src": "<stdin>:280.5-288.8"
           }
         },
+        "$and$<stdin>:285$68_Y": {
+          "hide_name": 1,
+          "bits": [ 29, 30, 31 ],
+          "attributes": {
+            "src": "<stdin>:285.31-285.43"
+          }
+        },
+        "$and$<stdin>:285$70_Y": {
+          "hide_name": 1,
+          "bits": [ 32, 33, 34 ],
+          "attributes": {
+            "src": "<stdin>:285.59-285.71"
+          }
+        },
+        "$and$<stdin>:285$72_Y": {
+          "hide_name": 1,
+          "bits": [ 35, 36, 37 ],
+          "attributes": {
+            "src": "<stdin>:285.87-285.99"
+          }
+        },
+        "$and$<stdin>:285$75_Y": {
+          "hide_name": 1,
+          "bits": [ 38, 39, 40 ],
+          "attributes": {
+            "src": "<stdin>:285.162-285.174"
+          }
+        },
+        "$and$<stdin>:285$79_Y": {
+          "hide_name": 1,
+          "bits": [ 41, 42, 43 ],
+          "attributes": {
+            "src": "<stdin>:285.238-285.250"
+          }
+        },
+        "$and$<stdin>:285$81_Y": {
+          "hide_name": 1,
+          "bits": [ 44, 45, 46 ],
+          "attributes": {
+            "src": "<stdin>:285.266-285.278"
+          }
+        },
+        "$and$<stdin>:285$84_Y": {
+          "hide_name": 1,
+          "bits": [ 47, 48, 49 ],
+          "attributes": {
+            "src": "<stdin>:285.341-285.353"
+          }
+        },
         "$eq$<stdin>:270$59_Y": {
           "hide_name": 1,
-          "bits": [ 29 ],
+          "bits": [ 50 ],
           "attributes": {
             "src": "<stdin>:270.17-270.30"
           }
         },
         "$eq$<stdin>:271$60_Y": {
           "hide_name": 1,
-          "bits": [ 30 ],
+          "bits": [ 51 ],
           "attributes": {
             "src": "<stdin>:271.17-271.30"
           }
         },
         "$eq$<stdin>:272$61_Y": {
           "hide_name": 1,
-          "bits": [ 31 ],
+          "bits": [ 52 ],
           "attributes": {
             "src": "<stdin>:272.17-272.30"
           }
         },
         "$eq$<stdin>:273$62_Y": {
           "hide_name": 1,
-          "bits": [ 32 ],
+          "bits": [ 53 ],
           "attributes": {
             "src": "<stdin>:273.17-273.30"
           }
         },
         "$eq$<stdin>:274$63_Y": {
           "hide_name": 1,
-          "bits": [ 33 ],
+          "bits": [ 54 ],
           "attributes": {
             "src": "<stdin>:274.17-274.30"
           }
         },
         "$eq$<stdin>:275$64_Y": {
           "hide_name": 1,
-          "bits": [ 34 ],
+          "bits": [ 55 ],
           "attributes": {
             "src": "<stdin>:275.17-275.30"
           }
         },
         "$eq$<stdin>:276$65_Y": {
           "hide_name": 1,
-          "bits": [ 35 ],
+          "bits": [ 56 ],
           "attributes": {
             "src": "<stdin>:276.17-276.30"
           }
         },
         "$eq$<stdin>:277$66_Y": {
           "hide_name": 1,
-          "bits": [ 36 ],
+          "bits": [ 57 ],
           "attributes": {
             "src": "<stdin>:277.17-277.30"
           }
         },
-        "$eq$<stdin>:285$68_Y": {
+        "$ne$<stdin>:285$69_Y": {
           "hide_name": 1,
-          "bits": [ 37 ],
+          "bits": [ 58 ],
           "attributes": {
-            "src": "<stdin>:285.29-285.42"
+            "src": "<stdin>:285.30-285.52"
           }
         },
-        "$eq$<stdin>:285$69_Y": {
+        "$ne$<stdin>:285$71_Y": {
           "hide_name": 1,
-          "bits": [ 38 ],
+          "bits": [ 59 ],
           "attributes": {
-            "src": "<stdin>:285.69-285.82"
+            "src": "<stdin>:285.58-285.80"
           }
         },
-        "$eq$<stdin>:285$70_Y": {
+        "$ne$<stdin>:285$73_Y": {
           "hide_name": 1,
-          "bits": [ 39 ],
+          "bits": [ 60 ],
           "attributes": {
-            "src": "<stdin>:285.109-285.122"
+            "src": "<stdin>:285.86-285.108"
           }
         },
-        "$eq$<stdin>:285$71_Y": {
+        "$ne$<stdin>:285$76_Y": {
           "hide_name": 1,
-          "bits": [ 40 ],
+          "bits": [ 61 ],
           "attributes": {
-            "src": "<stdin>:285.149-285.162"
+            "src": "<stdin>:285.161-285.183"
           }
         },
-        "$eq$<stdin>:285$72_Y": {
+        "$ne$<stdin>:285$80_Y": {
           "hide_name": 1,
-          "bits": [ 41 ],
+          "bits": [ 62 ],
           "attributes": {
-            "src": "<stdin>:285.189-285.202"
+            "src": "<stdin>:285.237-285.259"
           }
         },
-        "$eq$<stdin>:285$73_Y": {
+        "$ne$<stdin>:285$82_Y": {
           "hide_name": 1,
-          "bits": [ 42 ],
+          "bits": [ 63 ],
           "attributes": {
-            "src": "<stdin>:285.229-285.242"
+            "src": "<stdin>:285.265-285.287"
           }
         },
-        "$eq$<stdin>:285$74_Y": {
+        "$ne$<stdin>:285$85_Y": {
           "hide_name": 1,
-          "bits": [ 43 ],
+          "bits": [ 64 ],
           "attributes": {
-            "src": "<stdin>:285.269-285.282"
+            "src": "<stdin>:285.340-285.362"
           }
         },
-        "$eq$<stdin>:285$75_Y": {
+        "$procmux$100_Y": {
           "hide_name": 1,
-          "bits": [ 44 ],
+          "bits": [ 169, 170, 171, 172, 173, 174, 175, 176 ],
           "attributes": {
-            "src": "<stdin>:285.309-285.322"
           }
         },
-        "$procmux$100_CMP": {
+        "$procmux$101_CMP": {
           "hide_name": 1,
           "bits": [ 4 ],
           "attributes": {
           }
         },
-        "$procmux$101_Y": {
+        "$procmux$102_Y": {
           "hide_name": 1,
-          "bits": [ 181, 182, 183, 184, 185, 186, 187, 188 ],
+          "bits": [ 209, 210, 211, 212, 213, 214, 215, 216 ],
           "attributes": {
           }
         },
-        "$procmux$102_CMP": {
+        "$procmux$103_CMP": {
           "hide_name": 1,
-          "bits": [ 33 ],
+          "bits": [ 55 ],
           "attributes": {
           }
         },
-        "$procmux$103_Y": {
+        "$procmux$104_Y": {
           "hide_name": 1,
-          "bits": [ 117, 118, 119, 120, 121, 122, 123, 124 ],
+          "bits": [ 153, 154, 155, 156, 157, 158, 159, 160 ],
           "attributes": {
           }
         },
-        "$procmux$104_CMP": {
+        "$procmux$105_CMP": {
           "hide_name": 1,
           "bits": [ 4 ],
           "attributes": {
           }
         },
-        "$procmux$105_Y": {
+        "$procmux$106_Y": {
           "hide_name": 1,
-          "bits": [ 189, 190, 191, 192, 193, 194, 195, 196 ],
+          "bits": [ 217, 218, 219, 220, 221, 222, 223, 224 ],
           "attributes": {
           }
         },
-        "$procmux$106_CMP": {
+        "$procmux$107_CMP": {
           "hide_name": 1,
-          "bits": [ 32 ],
+          "bits": [ 54 ],
           "attributes": {
           }
         },
-        "$procmux$107_Y": {
+        "$procmux$108_Y": {
           "hide_name": 1,
-          "bits": [ 101, 102, 103, 104, 105, 106, 107, 108 ],
+          "bits": [ 137, 138, 139, 140, 141, 142, 143, 144 ],
           "attributes": {
           }
         },
-        "$procmux$108_CMP": {
+        "$procmux$109_CMP": {
           "hide_name": 1,
           "bits": [ 4 ],
           "attributes": {
           }
         },
-        "$procmux$109_Y": {
+        "$procmux$110_Y": {
           "hide_name": 1,
-          "bits": [ 197, 198, 199, 200, 201, 202, 203, 204 ],
+          "bits": [ 225, 226, 227, 228, 229, 230, 231, 232 ],
           "attributes": {
           }
         },
-        "$procmux$110_CMP": {
+        "$procmux$111_CMP": {
           "hide_name": 1,
-          "bits": [ 31 ],
+          "bits": [ 53 ],
           "attributes": {
           }
         },
-        "$procmux$111_Y": {
+        "$procmux$112_Y": {
           "hide_name": 1,
-          "bits": [ 85, 86, 87, 88, 89, 90, 91, 92 ],
+          "bits": [ 121, 122, 123, 124, 125, 126, 127, 128 ],
           "attributes": {
           }
         },
-        "$procmux$112_CMP": {
+        "$procmux$113_CMP": {
           "hide_name": 1,
           "bits": [ 4 ],
           "attributes": {
           }
         },
-        "$procmux$113_Y": {
+        "$procmux$114_Y": {
           "hide_name": 1,
-          "bits": [ 205, 206, 207, 208, 209, 210, 211, 212 ],
+          "bits": [ 233, 234, 235, 236, 237, 238, 239, 240 ],
           "attributes": {
           }
         },
-        "$procmux$114_CMP": {
+        "$procmux$115_CMP": {
           "hide_name": 1,
-          "bits": [ 30 ],
+          "bits": [ 52 ],
           "attributes": {
           }
         },
-        "$procmux$115_Y": {
+        "$procmux$116_Y": {
           "hide_name": 1,
-          "bits": [ 69, 70, 71, 72, 73, 74, 75, 76 ],
+          "bits": [ 105, 106, 107, 108, 109, 110, 111, 112 ],
           "attributes": {
           }
         },
-        "$procmux$116_CMP": {
+        "$procmux$117_CMP": {
           "hide_name": 1,
           "bits": [ 4 ],
           "attributes": {
           }
         },
-        "$procmux$117_Y": {
+        "$procmux$118_Y": {
           "hide_name": 1,
-          "bits": [ 213, 214, 215, 216, 217, 218, 219, 220 ],
+          "bits": [ 241, 242, 243, 244, 245, 246, 247, 248 ],
           "attributes": {
           }
         },
-        "$procmux$118_CMP": {
+        "$procmux$119_CMP": {
           "hide_name": 1,
-          "bits": [ 29 ],
+          "bits": [ 51 ],
           "attributes": {
           }
         },
-        "$procmux$119_Y": {
+        "$procmux$120_Y": {
           "hide_name": 1,
-          "bits": [ 53, 54, 55, 56, 57, 58, 59, 60 ],
+          "bits": [ 89, 90, 91, 92, 93, 94, 95, 96 ],
           "attributes": {
           }
         },
-        "$procmux$120_CMP": {
+        "$procmux$121_CMP": {
           "hide_name": 1,
           "bits": [ 4 ],
           "attributes": {
           }
         },
-        "$procmux$84_Y": {
+        "$procmux$122_Y": {
           "hide_name": 1,
-          "bits": [ 229, 230, 231, 232, 233, 234, 235, 236 ],
+          "bits": [ 249, 250, 251, 252, 253, 254, 255, 256 ],
           "attributes": {
           }
         },
-        "$procmux$85_CMP": {
+        "$procmux$123_CMP": {
           "hide_name": 1,
-          "bits": [ 5 ],
+          "bits": [ 50 ],
           "attributes": {
           }
         },
-        "$procmux$87_Y": {
+        "$procmux$124_Y": {
           "hide_name": 1,
-          "bits": [ 45, 46, 47, 48, 49, 50, 51, 52 ],
+          "bits": [ 73, 74, 75, 76, 77, 78, 79, 80 ],
           "attributes": {
           }
         },
-        "$procmux$88_CMP": {
+        "$procmux$125_CMP": {
           "hide_name": 1,
-          "bits": [ 6 ],
+          "bits": [ 4 ],
           "attributes": {
           }
         },
         "$procmux$89_Y": {
           "hide_name": 1,
-          "bits": [ 237, 238, 239, 240, 241, 242, 243, 244 ],
+          "bits": [ 265, 266, 267, 268, 269, 270, 271, 272 ],
           "attributes": {
           }
         },
         "$procmux$90_CMP": {
           "hide_name": 1,
-          "bits": [ 36 ],
+          "bits": [ 5 ],
           "attributes": {
           }
         },
-        "$procmux$91_Y": {
+        "$procmux$92_Y": {
           "hide_name": 1,
-          "bits": [ 165, 166, 167, 168, 169, 170, 171, 172 ],
+          "bits": [ 65, 66, 67, 68, 69, 70, 71, 72 ],
           "attributes": {
           }
         },
-        "$procmux$92_CMP": {
+        "$procmux$93_CMP": {
+          "hide_name": 1,
+          "bits": [ 6 ],
+          "attributes": {
+          }
+        },
+        "$procmux$94_Y": {
+          "hide_name": 1,
+          "bits": [ 273, 274, 275, 276, 277, 278, 279, 280 ],
+          "attributes": {
+          }
+        },
+        "$procmux$95_CMP": {
+          "hide_name": 1,
+          "bits": [ 57 ],
+          "attributes": {
+          }
+        },
+        "$procmux$96_Y": {
+          "hide_name": 1,
+          "bits": [ 185, 186, 187, 188, 189, 190, 191, 192 ],
+          "attributes": {
+          }
+        },
+        "$procmux$97_CMP": {
           "hide_name": 1,
           "bits": [ 4 ],
           "attributes": {
           }
         },
-        "$procmux$93_Y": {
+        "$procmux$98_Y": {
           "hide_name": 1,
-          "bits": [ 245, 246, 247, 248, 249, 250, 251, 252 ],
+          "bits": [ 201, 202, 203, 204, 205, 206, 207, 208 ],
           "attributes": {
           }
         },
-        "$procmux$94_CMP": {
+        "$procmux$99_CMP": {
           "hide_name": 1,
-          "bits": [ 35 ],
+          "bits": [ 56 ],
           "attributes": {
           }
         },
-        "$procmux$95_Y": {
+        "$ternary$<stdin>:285$74_Y": {
           "hide_name": 1,
-          "bits": [ 149, 150, 151, 152, 153, 154, 155, 156 ],
+          "bits": [ 281, 282, 283, 284, 285, 286, 287, 288 ],
           "attributes": {
-          }
-        },
-        "$procmux$96_CMP": {
-          "hide_name": 1,
-          "bits": [ 4 ],
-          "attributes": {
-          }
-        },
-        "$procmux$97_Y": {
-          "hide_name": 1,
-          "bits": [ 253, 254, 255, 256, 257, 258, 259, 260 ],
-          "attributes": {
-          }
-        },
-        "$procmux$98_CMP": {
-          "hide_name": 1,
-          "bits": [ 34 ],
-          "attributes": {
-          }
-        },
-        "$procmux$99_Y": {
-          "hide_name": 1,
-          "bits": [ 133, 134, 135, 136, 137, 138, 139, 140 ],
-          "attributes": {
-          }
-        },
-        "$ternary$<stdin>:285$76_Y": {
-          "hide_name": 1,
-          "bits": [ 261, 262, 263, 264, 265, 266, 267, 268 ],
-          "attributes": {
-            "src": "<stdin>:285.309-285.352"
+            "src": "<stdin>:285.85-285.155"
           }
         },
         "$ternary$<stdin>:285$77_Y": {
           "hide_name": 1,
-          "bits": [ 269, 270, 271, 272, 273, 274, 275, 276 ],
+          "bits": [ 289, 290, 291, 292, 293, 294, 295, 296 ],
           "attributes": {
-            "src": "<stdin>:285.269-285.353"
+            "src": "<stdin>:285.160-285.230"
           }
         },
         "$ternary$<stdin>:285$78_Y": {
           "hide_name": 1,
-          "bits": [ 277, 278, 279, 280, 281, 282, 283, 284 ],
+          "bits": [ 297, 298, 299, 300, 301, 302, 303, 304 ],
           "attributes": {
-            "src": "<stdin>:285.229-285.354"
-          }
-        },
-        "$ternary$<stdin>:285$79_Y": {
-          "hide_name": 1,
-          "bits": [ 285, 286, 287, 288, 289, 290, 291, 292 ],
-          "attributes": {
-            "src": "<stdin>:285.189-285.355"
-          }
-        },
-        "$ternary$<stdin>:285$80_Y": {
-          "hide_name": 1,
-          "bits": [ 293, 294, 295, 296, 297, 298, 299, 300 ],
-          "attributes": {
-            "src": "<stdin>:285.149-285.356"
-          }
-        },
-        "$ternary$<stdin>:285$81_Y": {
-          "hide_name": 1,
-          "bits": [ 301, 302, 303, 304, 305, 306, 307, 308 ],
-          "attributes": {
-            "src": "<stdin>:285.109-285.357"
-          }
-        },
-        "$ternary$<stdin>:285$82_Y": {
-          "hide_name": 1,
-          "bits": [ 309, 310, 311, 312, 313, 314, 315, 316 ],
-          "attributes": {
-            "src": "<stdin>:285.69-285.358"
+            "src": "<stdin>:285.57-285.231"
           }
         },
         "$ternary$<stdin>:285$83_Y": {
           "hide_name": 1,
-          "bits": [ 221, 222, 223, 224, 225, 226, 227, 228 ],
+          "bits": [ 305, 306, 307, 308, 309, 310, 311, 312 ],
           "attributes": {
-            "src": "<stdin>:285.29-285.359"
+            "src": "<stdin>:285.264-285.334"
+          }
+        },
+        "$ternary$<stdin>:285$86_Y": {
+          "hide_name": 1,
+          "bits": [ 313, 314, 315, 316, 317, 318, 319, 320 ],
+          "attributes": {
+            "src": "<stdin>:285.339-285.409"
+          }
+        },
+        "$ternary$<stdin>:285$87_Y": {
+          "hide_name": 1,
+          "bits": [ 321, 322, 323, 324, 325, 326, 327, 328 ],
+          "attributes": {
+            "src": "<stdin>:285.236-285.410"
+          }
+        },
+        "$ternary$<stdin>:285$88_Y": {
+          "hide_name": 1,
+          "bits": [ 257, 258, 259, 260, 261, 262, 263, 264 ],
+          "attributes": {
+            "src": "<stdin>:285.29-285.411"
           }
         },
         "buffer_q_word_0": {
           "hide_name": 0,
-          "bits": [ 61, 62, 63, 64, 65, 66, 67, 68 ],
+          "bits": [ 81, 82, 83, 84, 85, 86, 87, 88 ],
           "attributes": {
             "src": "<stdin>:260.15-260.30"
           }
         },
         "buffer_q_word_1": {
           "hide_name": 0,
-          "bits": [ 77, 78, 79, 80, 81, 82, 83, 84 ],
+          "bits": [ 97, 98, 99, 100, 101, 102, 103, 104 ],
           "attributes": {
             "src": "<stdin>:261.15-261.30"
           }
         },
         "buffer_q_word_2": {
           "hide_name": 0,
-          "bits": [ 93, 94, 95, 96, 97, 98, 99, 100 ],
+          "bits": [ 113, 114, 115, 116, 117, 118, 119, 120 ],
           "attributes": {
             "src": "<stdin>:262.15-262.30"
           }
         },
         "buffer_q_word_3": {
           "hide_name": 0,
-          "bits": [ 109, 110, 111, 112, 113, 114, 115, 116 ],
+          "bits": [ 129, 130, 131, 132, 133, 134, 135, 136 ],
           "attributes": {
             "src": "<stdin>:263.15-263.30"
           }
         },
         "buffer_q_word_4": {
           "hide_name": 0,
-          "bits": [ 125, 126, 127, 128, 129, 130, 131, 132 ],
+          "bits": [ 145, 146, 147, 148, 149, 150, 151, 152 ],
           "attributes": {
             "src": "<stdin>:264.15-264.30"
           }
         },
         "buffer_q_word_5": {
           "hide_name": 0,
-          "bits": [ 141, 142, 143, 144, 145, 146, 147, 148 ],
+          "bits": [ 161, 162, 163, 164, 165, 166, 167, 168 ],
           "attributes": {
             "src": "<stdin>:265.15-265.30"
           }
         },
         "buffer_q_word_6": {
           "hide_name": 0,
-          "bits": [ 157, 158, 159, 160, 161, 162, 163, 164 ],
+          "bits": [ 177, 178, 179, 180, 181, 182, 183, 184 ],
           "attributes": {
             "src": "<stdin>:266.15-266.30"
           }
         },
         "buffer_q_word_7": {
           "hide_name": 0,
-          "bits": [ 173, 174, 175, 176, 177, 178, 179, 180 ],
+          "bits": [ 193, 194, 195, 196, 197, 198, 199, 200 ],
           "attributes": {
             "src": "<stdin>:267.15-267.30"
           }
@@ -5621,6 +5778,7 @@
   }
 ,
   "clockverilog": {
+"fanout_limit":32,"branches":[],
 "ports":{"async_fifo":[{"name":"wr_clk","kind":"InClock","width":1,"domain":"","clock_ref":"","opaque":0},{"name":"rd_clk","kind":"InClock","width":1,"domain":"","clock_ref":"","opaque":0},{"name":"rst","kind":"InReset","width":1,"domain":"asynchronous(rst)","clock_ref":"","opaque":0},{"name":"wr_en","kind":"Input","width":1,"domain":"@(posedge wr_clk)","clock_ref":"","opaque":0},{"name":"rd_en","kind":"Input","width":1,"domain":"@(posedge rd_clk)","clock_ref":"","opaque":0},{"name":"din","kind":"Input","width":8,"domain":"@(posedge wr_clk)","clock_ref":"","opaque":0},{"name":"full","kind":"Output","width":1,"domain":"@(posedge wr_clk)","clock_ref":"","opaque":0},{"name":"empty","kind":"Output","width":1,"domain":"@(posedge rd_clk)","clock_ref":"","opaque":0},{"name":"wr_rst_busy","kind":"Output","width":1,"domain":"@(posedge wr_clk)","clock_ref":"","opaque":0},{"name":"rd_rst_busy","kind":"Output","width":1,"domain":"@(posedge rd_clk)","clock_ref":"","opaque":0},{"name":"wr_ack","kind":"Output","width":1,"domain":"@(posedge wr_clk)","clock_ref":"","opaque":0},{"name":"rd_valid","kind":"Output","width":1,"domain":"@(posedge rd_clk)","clock_ref":"","opaque":0},{"name":"rd_data","kind":"Output","width":8,"domain":"@(posedge rd_clk)","clock_ref":"","opaque":0}],
 "fifo_control":[{"name":"wr_clk","kind":"InClock","width":1,"domain":"","clock_ref":"","opaque":0},{"name":"rd_clk","kind":"InClock","width":1,"domain":"","clock_ref":"","opaque":0},{"name":"rst","kind":"InReset","width":1,"domain":"asynchronous(rst)","clock_ref":"","opaque":0},{"name":"wr_en","kind":"Input","width":1,"domain":"@(posedge wr_clk)","clock_ref":"","opaque":0},{"name":"rd_en","kind":"Input","width":1,"domain":"@(posedge rd_clk)","clock_ref":"","opaque":0},{"name":"full","kind":"Output","width":1,"domain":"@(posedge wr_clk)","clock_ref":"","opaque":0},{"name":"empty","kind":"Output","width":1,"domain":"@(posedge rd_clk)","clock_ref":"","opaque":0},{"name":"wr_rst_busy","kind":"Output","width":1,"domain":"@(posedge wr_clk)","clock_ref":"","opaque":0},{"name":"rd_rst_busy","kind":"Output","width":1,"domain":"@(posedge rd_clk)","clock_ref":"","opaque":0},{"name":"wr_ack","kind":"Output","width":1,"domain":"@(posedge wr_clk)","clock_ref":"","opaque":0},{"name":"rd_valid","kind":"Output","width":1,"domain":"@(posedge rd_clk)","clock_ref":"","opaque":0},{"name":"wr_take","kind":"Output","width":1,"domain":"@(posedge wr_clk)","clock_ref":"","opaque":0},{"name":"rd_take","kind":"Output","width":1,"domain":"@(posedge rd_clk)","clock_ref":"","opaque":0},{"name":"waddr","kind":"Output","width":3,"domain":"@(posedge wr_clk)","clock_ref":"","opaque":0},{"name":"raddr","kind":"Output","width":3,"domain":"@(posedge rd_clk)","clock_ref":"","opaque":0}],
 "fifo_storage":[{"name":"wr_clk","kind":"InClock","width":1,"domain":"","clock_ref":"","opaque":0},{"name":"rd_clk","kind":"InClock","width":1,"domain":"","clock_ref":"","opaque":0},{"name":"wr_take","kind":"Input","width":1,"domain":"@(posedge wr_clk)","clock_ref":"","opaque":0},{"name":"rd_take","kind":"Input","width":1,"domain":"@(posedge rd_clk)","clock_ref":"","opaque":0},{"name":"rd_rst_busy","kind":"Input","width":1,"domain":"@(posedge rd_clk)","clock_ref":"","opaque":0},{"name":"waddr","kind":"Input","width":3,"domain":"@(posedge wr_clk)","clock_ref":"","opaque":0},{"name":"raddr","kind":"Input","width":3,"domain":"@(posedge rd_clk)","clock_ref":"","opaque":0},{"name":"din","kind":"Input","width":8,"domain":"@(posedge wr_clk)","clock_ref":"","opaque":0},{"name":"rd_data","kind":"Output","width":8,"domain":"@(posedge rd_clk)","clock_ref":"","opaque":0}]},

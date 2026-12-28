@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Regenerate RTL/SDC/metadata from Rust and run independent regressions.
 
-Requires Rust >= 1.75, Python >= 3.9, Icarus Verilog and (unless explicitly
-skipped) Yosys. Missing executable or failed test is a nonzero exit.
+Requires Rust >= 1.75, Python >= 3.9, Icarus Verilog and (only with
+--with-yosys) Yosys. Missing executable or failed test is a nonzero exit.
 """
 import argparse, pathlib, shutil, subprocess, sys, json
 
@@ -120,10 +120,14 @@ def yosys_values(value):
     return "" if value is None else value
 
 
+def budget(name):
+    return ["-f", "256"] if name in ("apb_master", "apb_onehot", "i2c_master") else []
+
+
 def check_json(name, src, directory):
     path = RTL / (name + ".json")
     data = json.loads(path.read_text())
-    native = subprocess.check_output([BIN, src, "--emit", "manifest"], text=True, timeout=30)
+    native = subprocess.check_output([BIN, src, *budget(name), "--emit", "manifest"], text=True, timeout=30)
     if data["clockverilog"] != yosys_values(json.loads(native)):
         raise AssertionError(f"{name}: metadata changed during export")
     if set(data["modules"]) != set(data["clockverilog"]["ports"]):
@@ -144,7 +148,9 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--compile-only", action="store_true", help="Rust tests and RTL elaboration only; no behavioral/synthesis claims")
     p.add_argument("--skip-synthesis", action="store_true", help="Run simulations but omit Yosys checks")
+    p.add_argument("--with-yosys", action="store_true", help="Also export and test optional Yosys netlists")
     a = p.parse_args()
+    a.skip_synthesis = a.skip_synthesis or not a.with_yosys
     summary = BUILD / "summary.json"
     summary.unlink(missing_ok=True)
     required = ["cargo", "iverilog"]
@@ -167,7 +173,7 @@ def main():
     for name,src in sorted(files.items()):
         rtl = RTL/(name+".v")
         extra = [ROOT/"tests/external_stub.v"] if name=="external_ip" else []
-        run([BIN,src,"--top",TOP[name],"-o",rtl,"--sdc",RTL/(name+".sdc"),"--json" if with_yosys else "--manifest",RTL/(name+".json")],
+        run([BIN,src,*budget(name),"--top",TOP[name],"-o",rtl,"--sdc",RTL/(name+".sdc"),"--json" if with_yosys else "--manifest",RTL/(name+".json")],
             log=RTL/(name+".clockverilog.log"))
         run(["iverilog","-g2005","-s",TOP[name],"-o",REG/(name+".elab.vvp"),rtl,*extra],
             log=REG/(name+".elab.log"))

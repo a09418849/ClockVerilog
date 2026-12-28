@@ -272,7 +272,7 @@ def tests_for_fixture(fixture, reference_cli):
     result = {"name": fixture.name, "fixture_sha256": sha(case),
               "sync_min": fixture.minimum, "errors": []}
     statuses = {}
-    for impl, cli in (("python", reference_cli), ("rust", [BIN])):
+    for impl, cli in (("python", reference_cli), ("rust", [BIN, "-f", "2048"])):
         target = folder / impl
         for suffix in (".v", ".json", ".sdc"):
             target.with_suffix(suffix).unlink(missing_ok=True)

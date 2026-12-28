@@ -365,7 +365,27 @@ impl Parser {
                         "use reset.sync(n) or a sampled FSM event",
                     ));
                 }
-                let k = if self.peek() == "(" {
+                let k = if m == "group" {
+                    self.need("(")?;
+                    let arg = self.take();
+                    let label = arg
+                        .text
+                        .strip_prefix('"')
+                        .and_then(|s| s.strip_suffix('"'))
+                        .unwrap_or("");
+                    if !Self::is_id(label) || label == "default" {
+                        return Err(Diagnostic::new("GROUP_NAME",arg.span,"expected a quoted identifier, e.g. group(\"gp12\"); omit group for the default branch"));
+                    }
+                    self.need(")")?;
+                    ExprKind::Method(
+                        Box::new(x),
+                        m,
+                        vec![Expr {
+                            k: ExprKind::Id(label.to_owned()),
+                            span: arg.span,
+                        }],
+                    )
+                } else if self.peek() == "(" {
                     ExprKind::Method(Box::new(x), m, self.args()?)
                 } else if m == "sync" || m == "force" {
                     ExprKind::Method(Box::new(x), m, vec![])

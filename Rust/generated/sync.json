@@ -659,6 +659,7 @@
   }
 ,
   "clockverilog": {
+"fanout_limit":32,"branches":[],
 "ports":{"sync_demo":[{"name":"src_clk","kind":"InClock","width":1,"domain":"","clock_ref":"","opaque":0},{"name":"clk_a","kind":"InClock","width":1,"domain":"","clock_ref":"","opaque":0},{"name":"clk_b","kind":"InClock","width":1,"domain":"","clock_ref":"","opaque":0},{"name":"level","kind":"Input","width":1,"domain":"@(posedge src_clk)","clock_ref":"","opaque":0},{"name":"data","kind":"Input","width":8,"domain":"@(posedge clk_a)","clock_ref":"","opaque":0},{"name":"flag","kind":"Input","width":1,"domain":"@(posedge clk_b)","clock_ref":"","opaque":0},{"name":"a","kind":"Output","width":8,"domain":"@(posedge clk_a)","clock_ref":"","opaque":0},{"name":"b","kind":"Output","width":1,"domain":"@(posedge clk_b)","clock_ref":"","opaque":0},{"name":"combined","kind":"Output","width":1,"domain":"@(posedge clk_a)","clock_ref":"","opaque":0}]},
 "syncs":[{"module":"sync_demo","source":"flag","source_net":"flag","source_domain":"@(posedge clk_b)","domain":"@(posedge clk_a)","prefix":"flag_sync","stages":3,"width":1,"cross":1},{"module":"sync_demo","source":"remote.q","source_net":"remote","source_domain":"@(posedge src_clk)","domain":"@(posedge clk_a)","prefix":"remote_q_sync_posedge_clk_a","stages":3,"width":1,"cross":1},{"module":"sync_demo","source":"remote.q","source_net":"remote","source_domain":"@(posedge src_clk)","domain":"@(posedge clk_b)","prefix":"remote_q_sync_posedge_clk_b","stages":4,"width":1,"cross":1}],
 "if_cdc":[],

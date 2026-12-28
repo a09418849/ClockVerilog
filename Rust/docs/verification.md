@@ -2,7 +2,23 @@
 
 **English** · [繁體中文](verification.zh-TW.md)
 
-## Results
+## 0.3.0 checks
+
+All 33 native tests passed on Rust 1.75.0 and 1.101.0. With synthesis and timing tools removed from the search path, the 18 examples, 18 SDC templates, 105 invalid inputs, external module checks and historical comparisons passed. The historical random combinational fixture has input load estimates of 42, 51 and 49, all above the new default. A dedicated test requires rejection at 33 loads.
+
+The Rust-only path is `cargo test --locked --offline`. Tests exercise the demo, native metadata and SDC with an empty executable search path. The [original design pairs](optimization.en.md) have separate RTL and mapped measurements. For RTL regression use Python 3.9+, Icarus Verilog and Tcl, with the commands below. Add `--with-yosys` to `verify.py`, `verify_controls.py` and `verify_docs.py` only when testing the optional netlist export.
+
+The compatibility suite uses a frozen Python reference from Git, allowing `-f 2048` only in the historical comparison. The normal compiler tests separately require rejection of over-budget designs. The comparison covered 90 front-end cases and 22 simulated suites per compiler. To repeat it, run these commands from the repository root in a clone with history.
+
+```sh
+mkdir -p build/reference
+git archive 1cac60f1dccaf78372be2ca81e77e549bce61999 Python | tar -x -C build/reference
+python3 verification/verify_against_python.py
+python3 verification/verify_behavior.py
+python3 verification/verify_external_ip.py both
+```
+
+## Historical measurements through 0.2.0
 
 | Check | Recorded result |
 | --- | --- |
@@ -37,7 +53,7 @@ All 18 JSON examples passed `synth` and `check -assert` in Yosys 0.52, with the 
 
 The pulse fixture uses a three-stage synchronized reset. At samples 1 and 2 the source RTL outputs zero while Yosys outputs X. All three paths agree at samples 3 through 119. Direct Yosys lowering and JSON readback agree on all 120 samples. See `pulse_before_synchronized_reset` in the behavior report. Export uses `proc -noopt` to preserve the FSM state register used for X injection. Later synthesis can change internal names and unknown-state behavior.
 
-## Build and runtime cost
+## Historical build and runtime cost (0.2.0)
 
 Measured on Linux x86-64 with a two-CPU quota, an 8 GiB memory limit, Rust 1.101.0 and Yosys 0.52. The release executable was 1,603,264 bytes. Wall time includes process startup and is the median for repeated runs. RSS is the largest individual process peak reported by Linux `wait4`. Concurrent processes are counted separately.
 
@@ -56,12 +72,13 @@ The clean build consumed 23.01 CPU seconds. Results depend on hardware, toolchai
 ## Reproduce
 
 Install Rust 1.75+ with Cargo, Python 3.9+, Icarus Verilog (`iverilog` and `vvp`),
-Yosys and Tcl (`tclsh`). Use OpenSTA for mapped pin and cell-delay checks.
+and Tcl (`tclsh`). Optional netlist testing uses Yosys. The separate mapped tests use Yosys, ABC and OpenSTA.
 This run used Rust/Cargo 1.101.0 and 1.75.0, Python 3.12.14, Icarus 12.0,
 Yosys 0.52, Tcl 8.6.16 and OpenSTA 2.0.17.
 
 ```sh
 python3 scripts/verify.py
+python3 scripts/verify_showcase.py
 ```
 
 Run the SDC and CLI checks after generating the RTL.
@@ -86,7 +103,7 @@ python3 scripts/verify_mapped.py \
 ```
 
 The runners write logs, test vectors and traces under `build/`. A recorded
-summary is written after the selected checks finish. The standalone CI job runs the Rust, RTL and SDC checks on a clean checkout. The reported runs were
+summary is written after the selected checks finish. CI separates Rust-only tests from RTL and SDC checks. The reported runs were
 executed locally in the task workspace.
 
 | Behavioral regression | Test content |

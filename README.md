@@ -2,38 +2,45 @@
 
 **English** · [繁體中文](README.zh-TW.md)
 
-ClockVerilog is an experimental hardware description language. It checks signal widths, register ownership and clock domains across modules and emits Verilog-2001, SDC templates and Yosys netlists.
+ClockVerilog is an experimental hardware description language that checks clock domains, register ownership, widths and estimated loads before emitting Verilog-2001.
 
-The compiler is written in Rust. Build offline with Rust 1.75+, Cargo and a system linker. It has no third-party crates. RTL, SDC and legacy metadata generation work without Python or Yosys.
+## Try the compiler first
 
-[CLI and 18 examples](Rust/README.md) · [Language reference](Rust/docs/language.en.md) · [Verification and limitations](Rust/docs/verification.md)
-
-## What changed in 0.2.0
-
-This release requires source changes. Define each FSM inline and close it with `endfsm`. Put the array word count in braces after the name. Nested conditional expressions now fail compilation. See the [migration guide](Rust/README.md#v020) and [simulated example](Rust/tutorial/controls.cv).
-
-## Build from source
+Install Rust 1.75+ with Cargo and a system linker. The compiler uses only the Rust standard library. Run from the repository root. The first command after `cd` prints a compiled counter. A successful `--check` exits with status zero without writing files.
 
 ```sh
 cd Rust
-cargo build --locked --offline --release
+cargo run --locked --offline -- --demo
+cargo run --locked --offline -- examples/quickstart.cv --check
+cargo run --locked --offline -- showcase/lanes_after.cv -o lanes.v
 cargo test --locked --offline
-mkdir -p build
-./target/release/clockverilog examples/quickstart.cv -o build/counter.v
 ```
 
-## Export a single Yosys JSON file
+No Python, synthesis tool or timing analyzer is needed for these commands. Edit [quickstart.cv](Rust/examples/quickstart.cv) and run the check again. Feed the generated RTL to your preferred simulator or synthesizer.
 
-Install `yosys` on PATH. Run these commands in `Rust/` to export and check one netlist.
+[CLI and examples](Rust/README.md) · [Language](Rust/docs/language.en.md) · [Test coverage](Rust/docs/verification.md) · [Verilog IP](verification/verilog-ip.md)
 
-```sh
-./target/release/clockverilog examples/quickstart.cv --emit json -o build/counter.json
-yosys -p 'read_json build/counter.json; hierarchy -check -top counter; check -assert'
-```
+## Five design choices measured after synthesis
 
-The [example netlist](Rust/generated/quickstart.json) stores native Yosys data in `modules` and domain information, synchronizers, crossing declarations and instance mappings in `clockverilog`. Preserve the original file because Yosys drops the extension on re-export. See [output options](Rust/README.md) to emit RTL, SDC and one JSON file together.
+[Before and after code, trade-offs and reproduction](Rust/docs/optimization.en.md) · [Runnable examples](Rust/showcase/)
 
-## A counter with an enable input
+| Circuit | DFFs | Mapped cell area (µm²) | Area change |
+|---|---:|---:|---:|
+| Sticky fault flag | 16 → 1 | 104.538 → 13.034 | -87.53% |
+| Retriggerable 16-cycle pulse | 16 → 5 | 97.622 → 45.486 | -53.41% |
+| Four 8-bit accumulators | 32 → 32 | 393.946 → 302.442 | -23.23% |
+| Four-word register file | 32 → 36 | 287.546 → 270.788 | -5.83% |
+| Three-byte circular window | 32 → 32 | 327.180 → 331.968 | +1.46% |
+
+Both sides are original ClockVerilog designs. Each passed 4,096 cycles against a behavioral model at RTL and after external mapping with Nangate45 typical cells. These are algorithm changes measured in one flow. The compiler does not promise automatic area savings. The circular window grew, so the simpler indexed version is preferable here.
+
+## New in 0.3.0
+
+- Exceeding 32 estimated RTL loads per source or branch stops compilation. Fan-in and depth produce warnings. Diagnostics show affected files, lines and groups. Review the [limits and migration notes](Rust/README.md#limits).
+- `rst.sync(3).group("gp12")` creates a named buffer branch after a shared synchronizer. `-B` can split simple controls. In the two-leaf test, synthesis removed portable `buf` primitives and peak fanout stayed at 128. A user-supplied buffer cell reduced it to 16 at a cost of 7.980 µm².
+- `--no-attributes` omits vendor hints. `--manifest` writes native metadata. SDC templates require endpoint review. Only explicit `--json` or `--emit json` requests use a locally installed Yosys for netlist export. No synthesis tools, STA programs or cell libraries are shipped.
+
+## Read and write a register
 
 ```verilog
 module counter(
@@ -50,32 +57,4 @@ module counter(
 endmodule
 ```
 
-The counter samples `enable` on the rising edge of `clk`. The register reads through `.q` and updates through `.d`. When neither branch runs, it holds its value. The compiler generates a synchronizer for `rst.sync`. [Generated Verilog](Rust/generated/quickstart.v)
-
-## Use existing Verilog modules
-
-Declare the port and clock-domain contract with `extern module` in a `.cv` file. The compiler emits a named-port instance. Give the original Verilog implementation and the generated RTL to your simulator or synthesis tool together. [Working example and test results](verification/verilog-ip.md)
-
-## Verification and compatibility
-
-Python is used for testing only. Install Python 3.9+, Icarus Verilog, Tcl and Yosys. Run from the repository root.
-
-```sh
-python3 Rust/scripts/verify.py
-python3 Rust/scripts/verify_contracts.py
-python3 Rust/scripts/verify_controls.py
-python3 Rust/scripts/verify_docs.py
-python3 verification/verify_external_ip.py rust --yosys
-```
-
-To repeat the differential tests, use a Git clone containing the historical commit. These commands extract the frozen Python compiler into the ignored test directory.
-
-```sh
-mkdir -p build/reference
-git archive 1cac60f1dccaf78372be2ca81e77e549bce61999 Python | tar -x -C build/reference
-python3 verification/verify_against_python.py
-python3 verification/verify_behavior.py --yosys
-python3 verification/verify_external_ip.py both --yosys
-```
-
-The test harness translates legacy FSM and array declarations for Rust and adapts the I2C divider expression. The comparison covered 90 compiler cases and 22 RTL simulation suites per implementation. Generated SDC templates require clock periods and mapped endpoints. Review CDC protocols, generated clocks and physical timing constraints for your design.
+Read through `.q` and write through `.d`. Both reset and enable are in one priority chain. Separate update roots for `count` trigger `MULTIDRIVER`. [Generated Verilog](Rust/generated/quickstart.v)

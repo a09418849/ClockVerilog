@@ -2,7 +2,23 @@
 
 [English](verification.md) · **繁體中文**
 
-## 驗證結果
+## 0.3.0 驗證
+
+本版在 Rust 1.75.0 和 1.101.0 均通過 33 項原生測試。在搜尋路徑中移除合成器與時序工具後，18 個範例、18 份 SDC 模板、105 個非法輸入、外部模組及歷史參考版比對均通過。舊版隨機組合電路的三個輸入估算負載分別為 42、51、49，會觸發新預設限制。另有獨立測試鎖定負載 33 時預設拒絕的行為。
+
+`cargo test --locked --offline` 只需 Rust 工具鏈，包含清空執行檔搜尋路徑後的內建範例、原生中繼資料與 SDC 測試。[原創電路對照](optimization.zh-TW.md) 另外記錄 RTL 和映射後的結果。下方 RTL 回歸指令需要 Python 3.9 以上、Icarus Verilog 及 Tcl。只有測試選用的網表匯出時，才需在 `verify.py`、`verify_controls.py`、`verify_docs.py` 加上 `--with-yosys`。
+
+歷史相容性測試從 Git 取出固定的 Python 參考版，僅在舊版比對中使用 `-f 2048`。一般測試另行確認超限設計會被拒絕。比對涵蓋 90 個前端案例和每版 22 組模擬。請從保有 Git 歷史的專案根目錄執行。
+
+```sh
+mkdir -p build/reference
+git archive 1cac60f1dccaf78372be2ca81e77e549bce61999 Python | tar -x -C build/reference
+python3 verification/verify_against_python.py
+python3 verification/verify_behavior.py
+python3 verification/verify_external_ip.py both
+```
+
+## 截至 0.2.0 的歷史測量結果
 
 | 項目 | 紀錄 |
 | --- | --- |
@@ -31,7 +47,7 @@ Python 基準保留原始輸入。測試程式只替 Rust 轉換舊 FSM、陣列
 
 脈衝測試的重置經過三級同步。樣本 1 和 2 在原始 RTL 為 0，Yosys 處理後為 X。自樣本 3 起到 119，三者逐拍相符。直接用 Yosys 處理 Verilog 和經 JSON 讀回兩種方式的全部 120 筆樣本一致。比較報告在 `pulse_before_synchronized_reset` 記錄起始值。匯出使用 `proc -noopt`，保留測試中用來注入 X 的 FSM 狀態暫存器。合成後的內部名稱和未定值行為仍可能改變。
 
-## 建置與執行成本
+## 0.2.0 歷史建置與執行成本
 
 在 Linux x86-64、2 顆 CPU 的運算配額、8 GiB 記憶體上限、Rust 1.101.0、Yosys 0.52 測量。Release 執行檔為 1,603,264 位元組。時間包括啟動行程，重複測試取中位數。峰值為 Linux `wait4` 記錄的單一行程最高常駐記憶體，未加總同時執行的行程。
 
@@ -53,12 +69,13 @@ Python 基準保留原始輸入。測試程式只替 Rust 轉換舊 FSM、陣列
 
 ```sh
 python3 scripts/verify.py
+python3 scripts/verify_showcase.py
 python3 scripts/verify_contracts.py
 python3 scripts/verify_controls.py
 python3 scripts/verify_docs.py
 ```
 
-單元映射及延遲測試另需 OpenSTA、本機的 Nangate 相容模型和三份不同條件的 Liberty 單元庫。此次使用 OpenSTA 2.0.17，檔案雜湊記錄於映射報告。[單元庫版本](https://github.com/mflowgen/freepdk-45nm/tree/d3be42a72ca6eabff54a4f3be50c16613f69f1b6)
+選用的單元映射及延遲測試另需 Yosys、ABC、OpenSTA、本機的 Nangate 相容模型和三份不同條件的 Liberty 單元庫。此次使用 OpenSTA 2.0.17，檔案雜湊記錄於映射報告。[單元庫版本](https://github.com/mflowgen/freepdk-45nm/tree/d3be42a72ca6eabff54a4f3be50c16613f69f1b6)
 
 ```sh
 python3 scripts/verify_mapped.py \

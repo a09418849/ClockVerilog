@@ -410,7 +410,7 @@ def json_readback(name, source):
     """Stream the exported JSON directly into the independent Yosys reader."""
     dest = BUILD / "yosys" / (name + ".v")
     dest.parent.mkdir(parents=True, exist_ok=True)
-    netlist = subprocess.check_output([BIN, source, "--emit", "json"], timeout=30)
+    netlist = subprocess.check_output([BIN, source, "-f", "2048", "--emit", "json"], timeout=30)
     with dest.open("wb") as stream:
         subprocess.run(["yosys", "-q", "-f", "json", "-p", "check -assert; write_verilog -noattr", "-"],
                        input=netlist, stdout=stream, timeout=30, check=True)
@@ -489,7 +489,7 @@ def main():
         path = BUILD/(name+".cv")
         path.write_text(source)
         paths = {}
-        for impl, cli in (("rust", [BIN]), ("python", [sys.executable, reference/"src"/"clockverilog.py"])):
+        for impl, cli in (("rust", [BIN, "-f", "2048"]), ("python", [sys.executable, reference/"src"/"clockverilog.py"])):
             dest = BUILD/impl/(name+".v")
             subprocess.run([*cli, path, "-o", dest, "--manifest", dest.with_suffix(".json")],
                            check=True, timeout=30)

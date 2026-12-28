@@ -38,7 +38,20 @@ pub fn lex(src: &str) -> Result<Vec<Token>> {
             i += 2;
             continue;
         }
-        if b[i].is_ascii_alphabetic() || b[i] == b'_' || b[i] == b'$' {
+        if b[i] == b'"' {
+            i += 1;
+            while i < b.len() && (b[i].is_ascii_alphanumeric() || b[i] == b'_') {
+                i += 1;
+            }
+            if b.get(i) != Some(&b'"') {
+                return Err(Diagnostic::new(
+                    "GROUP_NAME",
+                    Span { start, end: i },
+                    "expected a quoted ASCII identifier",
+                ));
+            }
+            i += 1;
+        } else if b[i].is_ascii_alphabetic() || b[i] == b'_' || b[i] == b'$' {
             i += 1;
             while i < b.len() && (b[i].is_ascii_alphanumeric() || b[i] == b'_' || b[i] == b'$') {
                 i += 1

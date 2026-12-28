@@ -850,6 +850,7 @@
   }
 ,
   "clockverilog": {
+"fanout_limit":32,"branches":[],
 "ports":{"clock_gate":[{"name":"clk","kind":"InClock","width":1,"domain":"","clock_ref":"","opaque":0},{"name":"remote_clk","kind":"InClock","width":1,"domain":"","clock_ref":"","opaque":0},{"name":"enable","kind":"Input","width":1,"domain":"@(posedge clk)","clock_ref":"","opaque":0},{"name":"remote_enable","kind":"Input","width":1,"domain":"@(posedge remote_clk)","clock_ref":"","opaque":0},{"name":"a","kind":"Output","width":1,"domain":"@(posedge clk_gt_enable)","clock_ref":"","opaque":0},{"name":"b","kind":"Output","width":1,"domain":"@(posedge clk_gt_remote_enable_sync)","clock_ref":"","opaque":0}]},
 "syncs":[{"module":"clock_gate","source":"remote_enable","source_net":"remote_enable","source_domain":"@(posedge remote_clk)","domain":"@(posedge clk)","prefix":"remote_enable_sync","stages":3,"width":1,"cross":1}],
 "if_cdc":[],

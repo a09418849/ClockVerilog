@@ -9,16 +9,43 @@ The Rust compiler checks ClockVerilog source files and emits Verilog-2001, SDC t
 Install Rust 1.75 or later with Cargo. The release build uses the standard library and builds offline. On Windows, use `target/release/clockverilog.exe`. Run the commands from this directory.
 
 ```sh
+cargo run --locked --offline -- --demo
 cargo build --release --locked --offline
 mkdir -p build
 ./target/release/clockverilog examples/quickstart.cv -o build/counter.v
 ./target/release/clockverilog examples/async_fifo.cv --check
-# The following JSON export needs yosys on PATH
 ./target/release/clockverilog examples/async_fifo.cv --top async_fifo \
   -o build/async_fifo.v --sdc build/async_fifo.sdc \
-  --json build/async_fifo.json
+  --manifest build/async_fifo.json
 ./target/release/clockverilog --help
 ```
+
+<a id="limits"></a>
+## Limits and grouping in 0.3.0
+
+[Five original before/after designs and measured results](docs/optimization.en.md) · [Grouping semantics and portability](docs/language.en.md#distribution)
+
+The first command intentionally fails. It identifies the 64-bit guard in `leaf.cv` and both groups in `top.cv`. The second partitions the updates and emits RTL. Hierarchical review entries appear in the SDC template.
+
+```sh
+./target/release/clockverilog showcase/leaf.cv showcase/top.cv --check
+./target/release/clockverilog showcase/leaf.cv showcase/top.cv -B -b 16 --top top -p clk=10 -o build/top.v --sdc build/top.sdc --manifest build/top.json
+```
+
+| Option | Behavior |
+|---|---|
+| `--demo` | Compile the built-in counter without an input file |
+| `-f N` | Reject estimates above N loads, default 32 |
+| `-i N` | Warn at N operand bits in reductions and comparisons, default 32 |
+| `-d N` / `-l N` | Warn at N serial wire selections / dependent wire operations, defaults 3 / 32 |
+| `-s N` | Minimum synchronizer stages, 2–64, default 3 |
+| `-B` / `-b N` | Try branching simple guards, target 16 per branch, minimum 2 |
+| `--buffer-cell NAME` | Use an external non-inverting cell with A/Z pins, requires your library |
+| `--no-attributes` | Omit FSM and synchronizer hints in emitted RTL |
+| `-p CLOCK=PERIOD` | Fill a positive top-level clock period in SDC, repeat for multiple clocks |
+| `--sdc-fanout` | Emit design-wide `set_max_fanout` only for supporting tools |
+
+Legacy test budgets are `-f 256` for `apb_master`, `apb_onehot` and `i2c_master`, `-f 64` for `tutorial/controls.cv` and `-f 1024` for `tutorial/bank32.cv`. These reproduce wide examples that intentionally fail the new default. A higher limit does not repair a circuit. Review actual loads before changing it.
 
 ## Clock domains and registers
 
@@ -143,8 +170,8 @@ endmodule
 ```
 
 ```sh
-./target/release/clockverilog tutorial/controls.cv -o build/controls.v \
-  --json build/controls.json --sdc build/controls.sdc
+./target/release/clockverilog tutorial/controls.cv -f 64 -o build/controls.v \
+  --manifest build/controls.json --sdc build/controls.sdc
 python3 scripts/verify_controls.py
 ```
 
@@ -169,15 +196,16 @@ Use `--json FILE` alongside Verilog and SDC, or `--emit json -o FILE` for JSON a
 
 The Yosys 0.52 reader rejects booleans and `null`. The extension encodes `opaque` and `cross` as 0 or 1 and absent domains and clock references as empty strings. Keep the original file. Yosys ignores the extension and drops it on re-export. The metadata describes the source design. Check physical pin names after mapping.
 
-Use `--manifest FILE` or `--emit manifest` for legacy metadata alone without Yosys. Select only one JSON output per invocation.
+Use `--manifest FILE` or `--emit manifest` for native metadata alone without Yosys. Select only one JSON output per invocation.
 
 ```sh
-yosys -p 'read_json build/async_fifo.json; hierarchy -check -top async_fifo; check -assert'
+./target/release/clockverilog examples/async_fifo.cv --json build/netlist.json -o build/async_fifo.v
+yosys -p 'read_json build/netlist.json; hierarchy -check -top async_fifo; check -assert'
 ```
 
 ## Tests
 
-Run `cargo test --locked --offline` to test the compiler. For RTL simulation and structural checks, install Python 3.9+, Icarus Verilog and Yosys, then run `python3 scripts/verify.py`. Fresh outputs go to `build/rtl/`.
+Run `cargo test --locked --offline` for Rust tests. RTL simulation with `python3 scripts/verify.py` uses Python 3.9+ and Icarus Verilog. Use `python3 scripts/verify_showcase.py` for the design pairs. Only add `--with-yosys` to `verify.py` for the optional external netlist checks.
 
 [Language reference](docs/language.en.md) · [Design principles](docs/axioms.md) · [Verification and limitations](docs/verification.md)
 

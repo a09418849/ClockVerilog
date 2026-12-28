@@ -1,0 +1,15 @@
+module bank_after(
+    inclk clk;
+    input clear @(posedge clk);
+    input [1:0] addr @(posedge clk);
+    input wr @(posedge clk);
+    input [7:0] data @(posedge clk);
+    output value;
+);
+    reg [7:0] words {4} @(posedge clk);
+    reg live {4} @(posedge clk);
+    if (clear) live.d[:][0] = 1'b0;
+    else if (wr) live.d[addr][0] = 1'b1;
+    if (wr) words.d[addr][7:0] = data;
+    wire [7:0] value = live.q[addr][0] ? words.q[addr][7:0] : 8'd0;
+endmodule

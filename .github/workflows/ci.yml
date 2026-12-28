@@ -15,7 +15,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: Rust
-      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys tcl
+      - run: cargo test --offline --locked
+      - run: cargo run --offline --locked -- --demo --check
+      - run: cargo run --offline --locked -- --demo --no-attributes
+  rtl:
+    name: RTL simulation and documentation
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: Rust
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog tcl
+      - run: python3 scripts/verify_showcase.py
       - run: python3 scripts/verify.py
       - run: python3 scripts/verify_contracts.py
       - run: python3 scripts/verify_controls.py
@@ -31,7 +43,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys
+      - run: sudo apt-get update && sudo apt-get install -y iverilog
       - uses: actions/checkout@v4
         with:
           ref: 1cac60f1dccaf78372be2ca81e77e549bce61999
@@ -39,8 +51,8 @@ jobs:
           sparse-checkout: Python
           persist-credentials: false
       - run: python3 verification/verify_against_python.py
-      - run: python3 verification/verify_behavior.py --yosys
-      - run: python3 verification/verify_external_ip.py both --yosys
+      - run: python3 verification/verify_behavior.py
+      - run: python3 verification/verify_external_ip.py both
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -2,11 +2,28 @@
 
 [English](language.en.md) · **繁體中文**
 
-版本 0.2.0。程式片段均連回已編譯的原始碼或實際輸出的 RTL。實際 Rust 編譯產物可參考
+版本 0.3.0。程式片段均連回已編譯的原始碼或實際輸出的 RTL。實際 Rust 編譯產物可參考
 [計數器 RTL](../generated/quickstart.v) 與非同步 FIFO 的
 [RTL](../generated/async_fifo.v)、[Yosys JSON](../generated/async_fifo.json)、
-[SDC 模板](../generated/async_fifo.sdc)。執行 `python3 scripts/verify.py`
+[SDC 模板](../generated/async_fifo.sdc)。執行 `python3 scripts/verify.py --with-yosys`
 可重新產生[全部輸出](../generated/)。
+
+<a id="distribution"></a>
+## 負載分配與工具可攜性
+
+請參閱[限制與短選項](../README.zh-TW.md#limits)及[實測取捨](optimization.zh-TW.md)。所有門檻由命令列調整。預設值為設計檢查的起點，與特定元件庫無關。
+
+- 群名使用加雙引號的識別字，保留 `default`。省略時直接使用原訊號。具名資料輸入、wire、`.q`、固定位元範圍及同步鏈抽頭可建立分支。運算結果請先宣告為 wire。分群不能避開 CDC 規則或最低同步級數，也不能用來分配原始時脈或直連重置。
+- 同模組的相同來源與群名會重用同一分支。不同群組共用原同步鏈，不增加暫存拍數。參閱[兩個實例](../showcase/top.cv)及[資料分支](../showcase/rhs.cv)。`.group("gp12")` 產生以 `_gp12` 結尾的分支。
+- 依來源或運算式估算 RTL 負載。控制向量寫入時，兩個分支對同一目的位元只算一次。整體清除計入全部位元，動態寫入估算每字一個致能，直接向量資料按匯流排使用次數計算。已知子模組的輸入負載會回推至實例連線。黑盒、別名、重疊切片、解碼邏輯、合成最佳化及元件電容都可能造成誤差。通過檢查無法保證映射後扇出達標。線路的運算及選擇深度依語法結構警告，未推算延遲。
+- `-B` 會先確定等號右側位寬，再拆分符合條件的整個暫存器更新並建立分支樹。拆分後仍超出 `-f` 則報錯。FSM、明示跨域、非同步重置及複雜更新仍需人工檢查。`MULTIDRIVER` 指出衝突的兩處寫入。互斥操作可用單一優先順序。雙寫入埠要逐字解碼，只在同址時仲裁，否則全域優先順序會讓不同位址的同拍寫入遺失。
+- SDC 模板按階層記錄分支名稱及估算負載。`--sdc-fanout` 額外輸出全設計限制，不同工具的支援程度和扇出單位可能不同。分支不新增假路徑。`-p` 只填時脈週期，仍須依映射後網表核對第一級腳位，並另行檢查格雷碼匯流排偏斜、最大延遲、重置解除和 `if_cdc` 的協定。
+
+### Verilog 屬性
+
+`(* ... *)` 是 Verilog-2001 的屬性語法。工具可能忽略特定屬性或採用不同語意。預設保留原有跨域同步級的 `ASYNC_REG="TRUE"` 及狀態暫存器的 `fsm_encoding="none"`。分群預設使用標準 `buf`，不加入額外的屬性、廠商元件、`keep` 或 `dont_touch`。若前端不支援屬性，使用 `--no-attributes`，並在目標流程另行指定同步器布局和狀態編碼約束。映射後仍要核對重置與非法狀態行為。
+
+分群的雙子模組設計（`-B`）及獨熱狀態機均以有、無屬性兩種模式通過 Icarus `-g2001`、Yosys 0.52 `synth_xilinx -family xc7` 及 `synth_ice40` 檢查。範圍限於解析與合成，未測試原廠工具、時序收斂及 FPGA 實機。`--buffer-cell` 須另備相符的 A/Z 非反相元件，此模式請用 `--manifest`。
 
 ## 1. Module、Port、組合邏輯
 
@@ -591,7 +608,7 @@ always @(posedge rd_clk) begin
         rd_data <= 8'd0;
     end else begin
         if (rd_take) begin
-            rd_data <= (raddr == 3'd0 ? buffer_q_word_0[7:0] : (raddr == 3'd1 ? buffer_q_word_1[7:0] : (raddr == 3'd2 ? buffer_q_word_2[7:0] : (raddr == 3'd3 ? buffer_q_word_3[7:0] : (raddr == 3'd4 ? buffer_q_word_4[7:0] : (raddr == 3'd5 ? buffer_q_word_5[7:0] : (raddr == 3'd6 ? buffer_q_word_6[7:0] : (raddr == 3'd7 ? buffer_q_word_7[7:0] : 8'd0))))))));
+            rd_data <= (((raddr & 3'd4) != 3'd0) ? (((raddr & 3'd2) != 3'd0) ? (((raddr & 3'd1) != 3'd0) ? buffer_q_word_7[7:0] : buffer_q_word_6[7:0]) : (((raddr & 3'd1) != 3'd0) ? buffer_q_word_5[7:0] : buffer_q_word_4[7:0])) : (((raddr & 3'd2) != 3'd0) ? (((raddr & 3'd1) != 3'd0) ? buffer_q_word_3[7:0] : buffer_q_word_2[7:0]) : (((raddr & 3'd1) != 3'd0) ? buffer_q_word_1[7:0] : buffer_q_word_0[7:0])));
         end
     end
 end

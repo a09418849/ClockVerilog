@@ -1,0 +1,17 @@
+module rhs(
+    inclk clk_i;
+    input en @(posedge clk_i);
+    input [31:0] d @(posedge clk_i);
+    output x.q;
+    output y.q;
+    output echo;
+);
+    reg flag @(posedge clk_i);
+    reg [31:0] x @(posedge clk_i);
+    reg [31:0] y @(posedge clk_i);
+    flag.d = en;
+    wire accepted = en && flag.q;
+    if (flag.q.group("east")) x.d = d;
+    if (accepted.group("west")) y.d = d;
+    wire [7:0] echo = x.q[7:0].group("byte");
+endmodule

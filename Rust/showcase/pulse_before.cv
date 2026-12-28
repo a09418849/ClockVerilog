@@ -1,0 +1,12 @@
+module pulse_before(
+    inclk clk;
+    input clear @(posedge clk);
+    input start @(posedge clk);
+    output busy;
+);
+    reg [15:0] delay @(posedge clk);
+    if (clear) delay.d = 16'd0;
+    else if (start) delay.d = 16'hffff;
+    else delay.d = {1'b0, delay.q[15:1]};
+    wire busy = delay.q[0];
+endmodule

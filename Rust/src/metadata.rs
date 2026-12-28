@@ -167,9 +167,13 @@ fn encode(m: &Metadata, yosys: bool) -> String {
         quote(if r.asynchronous{"asynchronous"}else{"synchronous"}),
         quote(if r.active_low{"active_low"}else{"active_high"}))
     });
+    let branches = list(&m.branches, |b| {
+        format!("{{\"module\":{},\"source\":{},\"name\":{},\"group\":{},\"width\":{},\"estimated_loads\":{}}}",quote(&b.module),quote(&b.source),quote(&b.name),quote(&b.label),b.width,b.loads)
+    });
     let externals = list(&m.externals, |s| quote(s));
+    let fanout = m.fanout;
     format!(
-        "{{\n\"ports\":{{{ports}}},\n\"syncs\":{syncs},\n\"if_cdc\":{crossings},\n\
+        "{{\n\"fanout_limit\":{fanout},\"branches\":{branches},\n\"ports\":{{{ports}}},\n\"syncs\":{syncs},\n\"if_cdc\":{crossings},\n\
          \"instances\":{instances},\n\"symbols\":{types},\n\"events\":{events},\n\
          \"clock_gates\":{gates},\n\"reset_connections\":{resets},\n\"externals\":{externals}\n}}\n"
     )
@@ -222,6 +226,9 @@ fn physical(d: &Domain, path: &str, clocks: &BTreeMap<String, String>) -> Domain
 /// Returns SDC/Tcl with deliberate mandatory fields. The caller must fill
 /// clocks and mapped endpoint selectors. False paths are only to stage one.
 pub fn sdc(m: &Metadata, top: &str) -> Result<String> {
+    sdc_periods(m, top, &BTreeMap::new())
+}
+pub fn sdc_periods(m: &Metadata, top: &str, periods: &BTreeMap<String, f64>) -> Result<String> {
     let ports = m
         .ports
         .get(top)
@@ -230,10 +237,36 @@ pub fn sdc(m: &Metadata, top: &str) -> Result<String> {
         "# Physical names depend on the synthesized netlist. Verify selected pins and path coverage.".into(),
         "# Multicycle and false paths do not establish CDC protocol safety.".into(),
         "# Period units follow the timing tool (commonly ns).".into()];
+    for (name, period) in periods {
+        if !period.is_finite()
+            || *period <= 0.
+            || !ports
+                .iter()
+                .any(|p| p.kind == PortKind::InClock && p.name == *name)
+        {
+            return Err(Diagnostic::new(
+                "CLOCK_PERIOD",
+                Span::default(),
+                format!("bad period or unknown input clock {name}"),
+            ));
+        }
+    }
     let mut commands = vec![];
+    if m.sdc_fanout {
+        commands.push(format!("set_max_fanout {} [current_design]", m.fanout));
+    }
+
     let mut clocks = BTreeMap::new();
     for p in ports {
         if p.kind == PortKind::InClock {
+            if let Some(period) = periods.get(&p.name) {
+                clocks.insert(p.name.clone(), p.name.clone());
+                commands.push(format!(
+                    "create_clock -name {{{}}} -period {period} [get_ports {{{}}}]",
+                    p.name, p.name
+                ));
+                continue;
+            }
             let key = format!("CV_PERIOD_{}", p.name);
             let (tcl_name, value) = if p.name.contains('$') {
                 (format!("{{{key}}}"), format!("${{{key}}}"))
@@ -261,6 +294,9 @@ pub fn sdc(m: &Metadata, top: &str) -> Result<String> {
         commands: &mut Vec<String>,
         counter: &mut usize,
     ) {
+        for b in m.branches.iter().filter(|b| b.module == modname) {
+            commands.push(format!("# REVIEW group {}: {} -> {} (width {}, estimated RTL loads {}, limit {}). Verify mapped branch and endpoint coverage.",b.label,join(path,&b.source),join(path,&b.name),b.width,b.loads,m.fanout));
+        }
         for s in m.syncs.iter().filter(|s| s.module == modname) {
             let a = physical(&s.source_domain, path, clocks);
             let b = physical(&s.destination, path, clocks);
