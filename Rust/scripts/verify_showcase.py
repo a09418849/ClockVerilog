@@ -23,6 +23,14 @@ def main():
             run([BIN, *sorted(SRC.glob("*_*.cv")), *flags, "-o", rtl], check=True)
             simulate(folder, "tb_pairs", [rtl])
         tutorial = ROOT / "tutorial"
+        baseline = folder / "baseline.v"
+        for init in ["", " begin sum.d = 64'd7; end"]:
+            design = folder / "guard.cv"
+            design.write_text((tutorial/"guard.cv").read_text().replace("-> READY;", "-> READY" + (init or ";"), 1))
+            run([BIN, design, "-f", "65", "-o", baseline], check=True)
+            baseline.write_text(baseline.read_text().replace("module guard(", "module baseline("))
+            run([BIN, design, "-B", "-o", rtl], check=True)
+            simulate(folder, "tb_guard", [rtl, baseline], tutorial)
         for flags in ([], ["-B", "--no-attributes"]):
             run([BIN, tutorial/"cdc_branches.cv", *flags, "-o", rtl], check=True)
             simulate(folder, "tb_cdc_branches", [rtl], tutorial)

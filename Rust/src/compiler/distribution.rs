@@ -1,8 +1,24 @@
 //! Pre-synthesis load budgets. No library delay or cell mapping is inferred here.
 use super::*;
 
+type ResetGroup = (String, String, bool, bool, usize);
+type Lanes = Vec<Option<String>>;
+
+#[derive(Debug, Clone)]
+pub struct LoadEstimate {
+    pub module: String,
+    pub driver: String,
+    pub category: &'static str,
+    pub count: usize,
+}
+
 #[derive(Clone, Default)]
 pub(super) struct Distribution {
+    pub reset_groups: BTreeMap<ResetGroup, BTreeSet<String>>,
+    // Wiring transforms have no input pins. Carry their LSB-first origin map
+    // to the next real operator, register, top-level port or explicit buffer.
+    pub lanes: BTreeMap<String, Lanes>,
+    pub consumers: BTreeMap<usize, String>,
     pub loads: BTreeMap<String, Vec<(usize, Span)>>,
     pub groups: Vec<Branch>,
     // Auto-buffer inputs, bottom up. Each leaf feeds a set of RTL bits.
@@ -35,20 +51,55 @@ fn net(s: &str) -> &str {
 }
 
 impl Compiler {
-    pub(super) fn operand(&mut self, v: &Value, span: Span) {
-        let key = net(&v.text);
-        if !v.constant
-            && !key.is_empty()
-            && key
+    pub(super) fn origins(&self, v: &Value) -> Lanes {
+        let k = net(&v.text);
+        if let Some(bits) = self.dist.lanes.get(k) {
+            return bits.clone();
+        }
+        if v.constant
+            || !k
                 .chars()
                 .all(|c| c.is_ascii_alphanumeric() || "_$[]:".contains(c))
         {
-            self.consume(key, 1, span);
+            return vec![None; v.width];
+        }
+        (0..v.width)
+            .map(|i| {
+                Some(if v.width == 1 {
+                    k.to_owned()
+                } else {
+                    format!("{k}[{i}]")
+                })
+            })
+            .collect()
+    }
+
+    pub(super) fn alias(&mut self, name: &str, width: usize, v: &Value, sp: Span) {
+        let mut lanes = self.origins(v);
+        if lanes.iter().all(Option::is_none) {
+            return;
+        }
+        lanes.resize(width, None);
+        if self
+            .m
+            .ports
+            .iter()
+            .any(|p| p.kind == PortKind::Output && p.name == name)
+        {
+            for src in lanes.iter().flatten() {
+                self.pin(src, 1, sp);
+            }
+        }
+        self.dist.lanes.insert(name.to_owned(), lanes);
+    }
+
+    pub(super) fn operand(&mut self, v: &Value, span: Span) {
+        for src in self.origins(v).iter().flatten() {
+            self.pin(src, 1, span);
         }
     }
 
-    pub(super) fn consume(&mut self, src: &str, count: usize, span: Span) {
-        let key = net(src);
+    fn pin(&mut self, key: &str, count: usize, span: Span) {
         if !key.is_empty() && !key.starts_with(|c: char| c.is_ascii_digit()) {
             self.dist
                 .loads
@@ -56,6 +107,47 @@ impl Compiler {
                 .or_default()
                 .push((count, span));
         }
+    }
+
+    pub(super) fn consume(&mut self, src: &str, count: usize, span: Span) {
+        let key = net(src);
+        if let Some(bits) = self.dist.lanes.get(key).cloned() {
+            for lane in bits.iter().flatten() {
+                self.pin(lane, count, span);
+            }
+        } else {
+            self.pin(key, count, span);
+        }
+    }
+
+    pub(super) fn classify(&self, src: &str) -> (&'static str, String) {
+        let mut root = src.split('[').next().unwrap_or(src);
+        while let Some(b) = self.dist.groups.iter().find(|b| b.name == root) {
+            root = net(&b.source);
+        }
+        let category = if root != src.split('[').next().unwrap_or(src) {
+            "buffer"
+        } else if self.syncs.values().any(|ch| {
+            root.strip_prefix(&ch.info.prefix)
+                .and_then(|s| s.strip_prefix('_'))
+                .is_some_and(|s| s.parse::<usize>().is_ok())
+        }) {
+            "sync-Q"
+        } else if self.direct.iter().any(|r| r.source == root) {
+            "direct-reset"
+        } else if self.syms.get(root).is_some_and(|s| s.kind == Kind::Reg) {
+            "register-Q"
+        } else if self
+            .m
+            .ports
+            .iter()
+            .any(|p| p.kind == PortKind::Input && p.name == root)
+        {
+            "input"
+        } else {
+            "logic"
+        };
+        (category, root.into())
     }
 
     pub(super) fn buffer(
@@ -97,7 +189,11 @@ impl Compiler {
             width,
             loads: 0,
         });
-        self.consume(src, 1, span);
+        if width == 1 {
+            self.consume(src, 1, span);
+        } else {
+            self.operand(&Value::data(src, width, None), span);
+        }
         Ok(())
     }
 
@@ -108,7 +204,7 @@ impl Compiler {
 
     // Repeated control uses can share a root without replicating a synchronizer.
     fn route(&mut self, src: &str, load: usize, span: Span) -> String {
-        if !self.opts.auto_buffer || self.state_scope.is_some() {
+        if !self.opts.auto_buffer {
             self.consume(src, load, span);
             return src.to_owned();
         }
@@ -149,21 +245,30 @@ impl Compiler {
         }
         for b in &mut self.dist.groups {
             b.source = replace_identifiers(&b.source, names);
-            b.loads = self
-                .dist
-                .loads
-                .get(&b.name)
-                .into_iter()
-                .flatten()
-                .map(|x| x.0)
-                .sum();
+            b.loads = (0..b.width)
+                .map(|i| {
+                    let k = if b.width == 1 {
+                        b.name.clone()
+                    } else {
+                        format!("{}[{i}]", b.name)
+                    };
+                    self.dist
+                        .loads
+                        .get(&k)
+                        .into_iter()
+                        .flatten()
+                        .map(|x| x.0)
+                        .sum()
+                })
+                .max()
+                .unwrap_or(0);
         }
         Ok(())
     }
 
     // Count the union of bit ranges written below a guard, separately per target.
     // A dynamic store reaches one decoder enable per word. Broadcast reaches all bits.
-    fn guarded_load(&self, stmt: &Stmt, targets: &BTreeSet<String>) -> Result<usize> {
+    fn guarded_load(&self, stmt: &Stmt, targets: &BTreeSet<String>) -> Result<(usize, String)> {
         fn collect(
             c: &Compiler,
             s: &Stmt,
@@ -208,15 +313,101 @@ impl Compiler {
         let mut ranges = BTreeMap::new();
         collect(self, stmt, targets, &mut ranges)?;
         let mut sum = 0;
-        for r in ranges.values_mut() {
+        let mut breakdown = Vec::new();
+        for (target, r) in &mut ranges {
+            let before = sum;
             r.sort_unstable();
             let mut end = 0;
             for &(lo, hi) in r.iter() {
                 sum += (hi + 1).saturating_sub(lo.max(end));
                 end = end.max(hi + 1);
             }
+            breakdown.push(format!("{target}={}", sum - before));
         }
-        Ok(sum.max(1))
+        if let Some(scope) = &self.state_scope {
+            let state = self.state_target();
+            if targets.contains(&state) && self.targets(stmt)?.contains(&state) {
+                sum += self.fsms[scope].width;
+                breakdown.push(format!("{scope}_cur={}", self.fsms[scope].width));
+            }
+        }
+        Ok((sum.max(1), breakdown.join(", ")))
+    }
+
+    // This routine only accepts the canonical nonblocking writes emitted by
+    // body(). Nested branches, arrays, partial writes and CDC stay intact.
+    // The case arm and priority remain in place. State is never duplicated.
+    pub(super) fn split_actions(
+        &mut self,
+        g: &str,
+        sp: Span,
+        yes: &[String],
+        no: &[String],
+        cap: usize,
+    ) -> Result<Option<Vec<String>>> {
+        fn writes(lines: &[String]) -> Option<BTreeMap<&str, &str>> {
+            let mut result = BTreeMap::new();
+            for line in lines {
+                let (lhs, rhs) = line.strip_suffix(';')?.split_once(" <= ")?;
+                if result.insert(lhs, rhs).is_some() {
+                    return None;
+                }
+            }
+            Some(result)
+        }
+        let (Some(y), Some(n)) = (writes(yes), writes(no)) else {
+            return Ok(None);
+        };
+        let targets: BTreeSet<_> = y.keys().chain(n.keys()).copied().collect();
+        let scope = self.state_scope.as_ref().unwrap();
+        let state = format!("{scope}_cur");
+        let sw = self.fsms[scope].width;
+        if targets.iter().any(|t| {
+            *t != state
+                && !self
+                    .syms
+                    .get(*t)
+                    .is_some_and(|s| s.kind == Kind::Reg && s.depth == 0)
+        }) {
+            return Ok(None);
+        }
+        let mut lines = vec![];
+        for t in targets {
+            let w = if t == state { sw } else { self.syms[t].width };
+            let mut arms = [
+                y.get(t).copied().map(String::from),
+                n.get(t).copied().map(String::from),
+            ];
+            let split = w > cap && t != state;
+            if split {
+                for expr in arms.iter_mut().flatten() {
+                    let bus = self.unique_branch();
+                    self.gen(&bus, sp)?;
+                    self.dec.push(format!("wire {}{bus};", bits(w)));
+                    self.assign.push(format!("assign {bus} = {expr};"));
+                    *expr = bus;
+                }
+            }
+            for lo in (0..w).step_by(if split { cap } else { w }) {
+                let hi = if split { (lo + cap).min(w) - 1 } else { w - 1 };
+                let suffix = if split {
+                    format!("[{hi}:{lo}]")
+                } else {
+                    String::new()
+                };
+                let sel = self.route(g, hi - lo + 1, sp);
+                let mut line = format!("if ({sel}) begin");
+                if let Some(a) = &arms[0] {
+                    line.push_str(&format!(" {t}{suffix} <= {a}{suffix};"));
+                }
+                if let Some(b) = &arms[1] {
+                    line.push_str(&format!(" end else begin {t}{suffix} <= {b}{suffix};"));
+                }
+                line.push_str(" end");
+                lines.push(line);
+            }
+        }
+        Ok(Some(lines))
     }
 
     /// Split only plain, full-register updates. Freeze the RHS at the original
@@ -231,13 +422,23 @@ impl Compiler {
         no: &[String],
         cdc: bool,
     ) -> Result<Option<Vec<String>>> {
-        let load = self.guarded_load(stmt, targets)?;
-        if cdc || self.state_scope.is_some() {
+        let (load, detail) = self.guarded_load(stmt, targets)?;
+        self.dist.consumers.insert(span.start, detail);
+        if cdc {
             self.consume(g, load, span);
             return Ok(None);
         }
         let cap = self.opts.branch.min(self.opts.fanout);
         if !self.opts.auto_buffer {
+            self.consume(g, load, span);
+            return Ok(None);
+        }
+        if self.state_scope.is_some() {
+            if load > cap {
+                if let Some(split) = self.split_actions(g, span, yes, no, cap)? {
+                    return Ok(Some(split));
+                }
+            }
             self.consume(g, load, span);
             return Ok(None);
         }

@@ -235,6 +235,7 @@ pub enum PortKind {
 }
 #[derive(Debug, Clone)]
 pub struct Port {
+    pub forward: Option<String>,
     pub kind: PortKind,
     pub name: String,
     pub width: Range,

@@ -1,0 +1,79 @@
+module amba_ahb_a64_d64_master(
+    input cmd_valid @(posedge HCLK);
+    input cmd_write @(posedge HCLK);
+    input [63:0] cmd_addr @(posedge HCLK);
+    input rsp_ready @(posedge HCLK);
+    input [63:0] cmd_wdata @(posedge HCLK);
+    input [3:0] cmd_prot @(posedge HCLK);
+    input [2:0] cmd_size @(posedge HCLK);
+    input [2:0] cfg_hburst @(posedge HCLK);
+    input cfg_hmastlock @(posedge HCLK);
+    inclk HCLK;
+    inrst HRESETn;
+    input HREADY @(posedge HCLK);
+    input [63:0] HRDATA @(posedge HCLK);
+    input HRESP @(posedge HCLK);
+    output cmd_ready;
+    output rsp_valid;
+    output rsp_rdata.q;
+    output rsp_error.q;
+    output HTRANS;
+    output HWRITE.q;
+    output HADDR.q;
+    output HSIZE.q;
+    output HBURST;
+    output HPROT.q;
+    output HMASTLOCK.q;
+    output HWDATA.q;
+);
+reg [63:0] HADDR @(posedge HCLK or negedge HRESETn);
+reg HWRITE @(posedge HCLK or negedge HRESETn);
+reg [2:0] HSIZE @(posedge HCLK or negedge HRESETn);
+reg [3:0] HPROT @(posedge HCLK or negedge HRESETn);
+reg HMASTLOCK @(posedge HCLK or negedge HRESETn);
+reg [63:0] HWDATA @(posedge HCLK or negedge HRESETn);
+reg rsp_error @(posedge HCLK or negedge HRESETn);
+reg [63:0] rsp_rdata @(posedge HCLK or negedge HRESETn);
+fsm ctrl @(posedge HCLK or negedge HRESETn) begin
+    wire cmd_ready = ctrl.cur == IDLE;
+    wire rsp_valid = ctrl.cur == REPLY;
+    wire [1:0] HTRANS = ctrl.cur == ADDR ? 2'b10 : 2'b00;
+    wire [2:0] HBURST = 3'b000;
+    statrst !HRESETn.force -> IDLE begin
+        HADDR.d = 64'd0;
+        HWRITE.d = 1'd0;
+        HSIZE.d = 3'd0;
+        HPROT.d = 4'd0;
+        HMASTLOCK.d = 1'd0;
+        HWDATA.d = 64'd0;
+        rsp_error.d = 1'd0;
+        rsp_rdata.d = 64'd0;
+    end
+    case IDLE ('b00) begin
+        if (cmd_valid && (cfg_hburst != 3'b000)) -> REPLY begin
+            rsp_error.d = 1'b1;
+        end
+        else if (cmd_valid) -> ADDR begin
+            HADDR.d = cmd_addr;
+            HWRITE.d = cmd_write;
+            HWDATA.d = cmd_wdata;
+            HSIZE.d = cmd_size;
+            HPROT.d = cmd_prot;
+            HMASTLOCK.d = cfg_hmastlock;
+        end
+    end
+    case ADDR ('b01) begin
+        if (HREADY) -> DATA;
+    end
+    case DATA ('b10) begin
+        if (HREADY) -> REPLY begin
+            rsp_rdata.d = HRDATA;
+            rsp_error.d = HRESP;
+        end
+    end
+    case REPLY ('b11) begin
+        if (rsp_ready) -> IDLE;
+    end
+    default : IDLE;
+endfsm
+endmodule

@@ -2,6 +2,12 @@
 
 **English** · [繁體中文](verification.zh-TW.md)
 
+## Designing with 0.4.0
+
+[Design intent, synchronizer loads and Verilog comparisons](intent.en.md)
+
+[Regression cases](../tests/intent.rs) cover synchronizer loads, slices, child inputs, FSM branches, clock forwarding and reset records. `python3 scripts/verify_showcase.py` compares a 64-bit adder with and without `-B` for 4,096 cycles each with hold and explicit reset values. Earlier version results are historical.
+
 ## 0.3.1 CDC tests
 
 [Branch tests](../tests/cdc_branches.rs) exercise 256 combinations of nested annotations and foreign operands, mixed chains, reset paths, FSM actions, diagnostics and SDC guards. Run `cargo test --offline --locked --test cdc_branches`. The optional `python3 scripts/verify_showcase.py` also runs [1,024 input vectors](../tutorial/tb_cdc_branches.v) with standard output and again with `-B --no-attributes`. This tests selection and hold behavior under stable data, without modeling metastability.

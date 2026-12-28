@@ -2,11 +2,19 @@
 
 **English** · [繁體中文](language.zh-TW.md)
 
-Version 0.3.1. Each code excerpt links to a compiled source file or its generated RTL. For full outputs
+Version 0.4.0. Each code excerpt links to a compiled source file or its generated RTL. For full outputs
 captured from the Rust compiler, see the [counter RTL](../generated/quickstart.v)
 and the asynchronous FIFO [RTL](../generated/async_fifo.v), [Yosys JSON](../generated/async_fifo.json),
 and [SDC template](../generated/async_fifo.sdc). Regenerate the
 [complete set](../generated/) with `python3 scripts/verify.py --with-yosys`.
+
+## Designing with 0.4.0
+
+[Design intent, synchronizer loads and Verilog comparisons](intent.en.md)
+
+Module-level `parameter` and `localparam` definitions are evaluated in dependency order before port widths. Cyclic or unknown expressions fail. Values are frozen as localparams in RTL. Instance overrides are unsupported. Ordinary signals still require definition before use. See [guard.cv](../tutorial/guard.cv).
+
+In the header, `outclk PCLK = HCLK;` forwards a local `inclk` only. Data, inversion and gating expressions are rejected. Reset forwarding uses `outrst PRESETn;` with `wirerst PRESETn = HRESETn;`. See the [bridge](../benchmarks/amba/ahb_to_apb.cv).
 
 <a id="distribution"></a>
 ## Distribution and tool portability
@@ -15,8 +23,8 @@ See [limits and short options](../README.md#limits) and [measured trade-offs](op
 
 - A quoted group name is a simple identifier other than `default`. Omission leaves the source ungrouped. A named data input, wire, `.q`, static slice or synchronizer tap can feed a branch. Bind computed expressions to a wire first. Grouping cannot waive CDC rules or minimum synchronization depth. Do not branch a raw clock or direct reset with this method.
 - Equal sources and labels in a module reuse one branch. Different groups share the original synchronization chain and add no sequential latency. See [two instances](../showcase/top.cv) and [data branches](../showcase/rhs.cv). A source name ending in `_gp12` identifies the branch for `.group("gp12")`.
-- The budget counts RTL sinks per named source or expression. A control guarding a vector update counts its written bits across both arms once per destination. A broadcast counts all bits, a dynamic store estimates one enable per word, and direct vector data connections count per bus use. Child input costs propagate across known instances. Black boxes, aliases, overlapping slices, generated decode logic, optimization and cell capacitance limit accuracy. Passing the check does not bound mapped fanout. Logic and mux depth are structural warnings on wire expressions, without path delays.
-- `-B` partitions eligible full-width conditional updates after sizing the RHS, then builds a branch tree. Unsplit guards above `-f` still fail. Review FSM, explicit CDC, async reset and complex updates manually. A `MULTIDRIVER` report points to both writes. Use one priority chain for mutually exclusive operations. For two simultaneous array writers, decode each word separately and resolve same-address collisions locally. A global priority chain could drop a different-address write.
+- The budget counts RTL sinks per named source or expression. A control guarding a vector update counts its written bits across both arms once per destination. A broadcast counts all bits, a dynamic store estimates one enable per word, and direct vector data connections count per source bit. Child input costs propagate across known instances. Black boxes, aliases, overlapping slices, generated decode logic, optimization and cell capacitance limit accuracy. Passing the check does not bound mapped fanout. Logic and mux depth are structural warnings on wire expressions, without path delays.
+- `-B` partitions eligible full-width conditional updates after sizing the RHS, then builds a branch tree. Unsplit guards above `-f` still fail. Simple FSM actions and synchronous statrst updates can split. Review explicit CDC, async reset and complex updates manually. A `MULTIDRIVER` report points to both writes. Use one priority chain for mutually exclusive operations. For two simultaneous array writers, decode each word separately and resolve same-address collisions locally. A global priority chain could drop a different-address write.
 - The SDC template records branch names and estimates per instance. `--sdc-fanout` adds one design-wide limit. Support and fanout units vary. No new false paths are added for branches. `-p` fills clock periods only. Resolve first-stage pins on the mapped netlist and check Gray-bus skew, maximum delay, reset release and any `if_cdc` protocol independently.
 
 ### Verilog attributes
@@ -314,7 +322,7 @@ synchronized reset in a different clock domain.
 
 The [stopped-clock test](../tests/tb_controls.v) exercises [direct reset connections](../tutorial/controls.cv). Use `.force` only as a complete outer reset condition or in `statrst`. Use `!` for active low. The source must be a reset. A matching asynchronous edge allows assertion with the clock stopped. A clock-only event still waits for the sampling edge.
 
-Each target emits `W_RESET_FORCE` and appears in `clockverilog.reset_connections`. The [SDC template](../tutorial/controls.sdc) keeps setup and hold checks for synchronous paths and recovery and removal checks for asynchronous paths. Set each `CV_FORCE_*_REVIEWED` field to 1 only after verifying source timing, polarity and release. Acknowledgment creates no timing exception.
+Matching endpoints of one reset clause share a `W_RESET_FORCE` warning. Each target appears in `clockverilog.reset_connections`. The [SDC template](../tutorial/controls.sdc) keeps setup and hold checks for synchronous paths and recovery and removal checks for asynchronous paths. Set each `CV_FORCE_*_REVIEWED` field to 1 only after verifying source timing, polarity and release. Acknowledgment creates no timing exception.
 
 ## 5. FSM: state transitions first
 

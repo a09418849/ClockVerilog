@@ -20,8 +20,8 @@ def main():
     messages = run([BIN, source, "-f", "64", "-o", rtl, "--json" if mapped else "--manifest", netlist, "--sdc", sdc])
     data = json.loads(netlist.read_text())
     records = (data["clockverilog"] if mapped else data)["reset_connections"]
-    if messages.count("warning[W_RESET_FORCE]") != 3 or len(records) != 3:
-        raise AssertionError("expected one direct reset warning and record per target")
+    if messages.count("warning[W_RESET_FORCE]") != 2 or len(records) != 3:
+        raise AssertionError("expected two grouped warnings and three individual endpoint records")
     if {r["destination"]: r["assertion"] for r in records} != {
         "rf": "synchronous", "sampled": "synchronous", "mode_cur": "asynchronous"
     }:

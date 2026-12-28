@@ -1,0 +1,83 @@
+module amba_ahb_to_apb_a32_d32_converter(
+    inclk HCLK;
+    outclk PCLK = HCLK;
+    inrst HRESETn;
+    input HSEL @(posedge HCLK);
+    input HREADY @(posedge HCLK);
+    input [1:0] HTRANS @(posedge HCLK);
+    input HWRITE @(posedge HCLK);
+    input [31:0] HADDR @(posedge HCLK);
+    input [2:0] HSIZE @(posedge HCLK);
+    input [2:0] HBURST @(posedge HCLK);
+    input [3:0] HPROT @(posedge HCLK);
+    input HMASTLOCK @(posedge HCLK);
+    input [31:0] HWDATA @(posedge HCLK);
+    input PREADY @(posedge HCLK);
+    input [31:0] PRDATA @(posedge HCLK);
+    input PSLVERR @(posedge HCLK);
+    input APB_NONSECURE @(posedge HCLK);
+    output HREADYOUT;
+    output HRDATA.q;
+    output HRESP;
+    outrst PRESETn;
+    output PSEL;
+    output PENABLE;
+    output PADDR.q;
+    output PWRITE.q;
+    output PWDATA.q;
+    output PSTRB;
+    output PPROT.q;
+);
+wirerst PRESETn = HRESETn;
+reg [31:0] PADDR @(posedge HCLK or negedge HRESETn);
+reg PWRITE @(posedge HCLK or negedge HRESETn);
+reg [2:0] PPROT @(posedge HCLK or negedge HRESETn);
+reg [31:0] PWDATA @(posedge HCLK or negedge HRESETn);
+reg [31:0] HRDATA @(posedge HCLK or negedge HRESETn);
+reg second @(posedge HCLK or negedge HRESETn);
+wire next_transfer = HSEL && HTRANS[1] && HREADY;
+wire bad = (HSIZE != 3'd2) || (HADDR[1:0] != 2'd0) || (HBURST > 3'd1);
+fsm ctrl @(posedge HCLK or negedge HRESETn) begin
+    wire PSEL = (ctrl.cur == SETUP) || (ctrl.cur == ACCESS);
+    wire PENABLE = ctrl.cur == ACCESS;
+    wire HREADYOUT = ctrl.cur == IDLE;
+    wire HRESP = (ctrl.cur == ERR) || second.q;
+    wire [3:0] PSTRB = PWRITE.q ? 4'hf : 4'h0;
+    statrst !HRESETn.force -> IDLE begin
+        PADDR.d = 32'd0;
+        PWRITE.d = 1'd0;
+        PPROT.d = 3'd0;
+        PWDATA.d = 32'd0;
+        HRDATA.d = 32'd0;
+        second.d = 1'd0;
+    end
+    case IDLE ('b000) begin
+        second.d = 1'b0;
+        if (next_transfer) begin
+            PADDR.d = HADDR;
+            PWRITE.d = HWRITE;
+            PPROT.d = {~HPROT[0], APB_NONSECURE, HPROT[1]};
+            if (bad) -> ERR;
+            else if (HWRITE) -> WRITE_DATA;
+            else -> SETUP;
+        end
+    end
+    case WRITE_DATA ('b001) begin
+        -> SETUP begin PWDATA.d = HWDATA; end
+    end
+    case SETUP ('b010) begin
+        -> ACCESS;
+    end
+    case ACCESS ('b011) begin
+        if (PREADY) begin
+            HRDATA.d = PRDATA;
+            if (PSLVERR) -> ERR;
+            else -> IDLE;
+        end
+    end
+    case ERR ('b100) begin
+        -> IDLE begin second.d = 1'b1; end
+    end
+    default : IDLE;
+endfsm
+endmodule

@@ -298,7 +298,7 @@
   }
 ,
   "clockverilog": {
-"fanout_limit":32,"branches":[],
+"fanout_limit":32,"rtl_loads":[],"branches":[],
 "ports":{"deliberate_latch":[{"name":"clk","kind":"InClock","width":1,"domain":"","clock_ref":"","opaque":0},{"name":"sel","kind":"Input","width":1,"domain":"@(posedge clk)","clock_ref":"","opaque":0},{"name":"data","kind":"Input","width":8,"domain":"@(posedge clk)","clock_ref":"","opaque":0},{"name":"a","kind":"Output","width":8,"domain":"@(posedge clk)","clock_ref":"","opaque":0}]},
 "syncs":[],
 "if_cdc":[],

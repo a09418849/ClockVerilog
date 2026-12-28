@@ -1,0 +1,185 @@
+module amba_axi4_a64_d64_master(
+    input cmd_valid @(posedge ACLK);
+    input cmd_write @(posedge ACLK);
+    input [63:0] cmd_addr @(posedge ACLK);
+    input rsp_ready @(posedge ACLK);
+    input [2:0] cmd_prot @(posedge ACLK);
+    input [2:0] cmd_size @(posedge ACLK);
+    input [7:0] cmd_len @(posedge ACLK);
+    input [1:0] cmd_burst @(posedge ACLK);
+    input [6:0] cmd_id @(posedge ACLK);
+    input tx_valid @(posedge ACLK);
+    input [63:0] tx_data @(posedge ACLK);
+    input [7:0] tx_strb @(posedge ACLK);
+    input cfg_awlock @(posedge ACLK);
+    input [3:0] cfg_awcache @(posedge ACLK);
+    input [3:0] cfg_awqos @(posedge ACLK);
+    input [3:0] cfg_awregion @(posedge ACLK);
+    input cfg_arlock @(posedge ACLK);
+    input [3:0] cfg_arcache @(posedge ACLK);
+    input [3:0] cfg_arqos @(posedge ACLK);
+    input [3:0] cfg_arregion @(posedge ACLK);
+    inclk ACLK;
+    inrst ARESETn;
+    input AWREADY @(posedge ACLK);
+    input ARREADY @(posedge ACLK);
+    input WREADY @(posedge ACLK);
+    input [6:0] BID @(posedge ACLK);
+    input [1:0] BRESP @(posedge ACLK);
+    input BVALID @(posedge ACLK);
+    input [6:0] RID @(posedge ACLK);
+    input [63:0] RDATA @(posedge ACLK);
+    input [1:0] RRESP @(posedge ACLK);
+    input RLAST @(posedge ACLK);
+    input RVALID @(posedge ACLK);
+    output cmd_ready;
+    output rsp_valid;
+    output rsp_rdata;
+    output rsp_status;
+    output rsp_id;
+    output rsp_write;
+    output rsp_last;
+    output tx_ready;
+    output AWID;
+    output AWADDR;
+    output AWLEN;
+    output AWSIZE;
+    output AWBURST;
+    output AWLOCK;
+    output AWCACHE;
+    output AWPROT;
+    output AWQOS;
+    output AWREGION;
+    output AWVALID;
+    output ARID;
+    output ARADDR;
+    output ARLEN;
+    output ARSIZE;
+    output ARBURST;
+    output ARLOCK;
+    output ARCACHE;
+    output ARPROT;
+    output ARQOS;
+    output ARREGION;
+    output ARVALID;
+    output WDATA.q;
+    output WSTRB.q;
+    output WLAST;
+    output WVALID;
+    output BREADY;
+    output RREADY;
+);
+reg [63:0] addr @(posedge ACLK or negedge ARESETn);
+reg [6:0] ident @(posedge ACLK or negedge ARESETn);
+reg [7:0] length @(posedge ACLK or negedge ARESETn);
+reg [7:0] remaining @(posedge ACLK or negedge ARESETn);
+reg [2:0] size @(posedge ACLK or negedge ARESETn);
+reg [1:0] burst @(posedge ACLK or negedge ARESETn);
+reg [2:0] prot @(posedge ACLK or negedge ARESETn);
+reg lock @(posedge ACLK or negedge ARESETn);
+reg [3:0] cache @(posedge ACLK or negedge ARESETn);
+reg [3:0] qos @(posedge ACLK or negedge ARESETn);
+reg [3:0] region @(posedge ACLK or negedge ARESETn);
+reg awpend @(posedge ACLK or negedge ARESETn);
+reg wend @(posedge ACLK or negedge ARESETn);
+reg filled @(posedge ACLK or negedge ARESETn);
+reg [63:0] WDATA @(posedge ACLK or negedge ARESETn);
+reg [7:0] WSTRB @(posedge ACLK or negedge ARESETn);
+fsm ctrl @(posedge ACLK or negedge ARESETn) begin
+    wire cmd_ready = ctrl.cur == IDLE;
+    wire AWVALID = (ctrl.cur == SEND) && awpend.q;
+    wire ARVALID = ctrl.cur == READ_ADDR;
+    wire WVALID = (ctrl.cur == SEND) && filled.q;
+    wire WLAST = remaining.q == 8'd0;
+    wire tx_ready = (ctrl.cur == SEND) && !filled.q && !wend.q;
+    wire BREADY = (ctrl.cur == REPLY) && rsp_ready;
+    wire RREADY = (ctrl.cur == READ_DATA) && rsp_ready;
+    wire rsp_valid = (ctrl.cur == REPLY) ? BVALID : ((ctrl.cur == READ_DATA) && RVALID);
+    wire rsp_write = ctrl.cur == REPLY;
+    wire rsp_last = (ctrl.cur == REPLY) || RLAST;
+    wire [1:0] rsp_status = (ctrl.cur == REPLY) ? BRESP : RRESP;
+    wire [6:0] rsp_id = (ctrl.cur == REPLY) ? BID : RID;
+    wire [63:0] rsp_rdata = RDATA;
+    wire [6:0] AWID = ident.q;
+    wire [63:0] AWADDR = addr.q;
+    wire [7:0] AWLEN = length.q;
+    wire [2:0] AWSIZE = size.q;
+    wire [1:0] AWBURST = burst.q;
+    wire [2:0] AWPROT = prot.q;
+    wire AWLOCK = lock.q;
+    wire [3:0] AWCACHE = cache.q;
+    wire [3:0] AWQOS = qos.q;
+    wire [3:0] AWREGION = region.q;
+    wire [6:0] ARID = ident.q;
+    wire [63:0] ARADDR = addr.q;
+    wire [7:0] ARLEN = length.q;
+    wire [2:0] ARSIZE = size.q;
+    wire [1:0] ARBURST = burst.q;
+    wire [2:0] ARPROT = prot.q;
+    wire ARLOCK = lock.q;
+    wire [3:0] ARCACHE = cache.q;
+    wire [3:0] ARQOS = qos.q;
+    wire [3:0] ARREGION = region.q;
+    wire wfire = WVALID && WREADY;
+    statrst !ARESETn.force -> IDLE begin
+        addr.d = 64'd0;
+        ident.d = 7'd0;
+        length.d = 8'd0;
+        remaining.d = 8'd0;
+        size.d = 3'd0;
+        burst.d = 2'd0;
+        prot.d = 3'd0;
+        lock.d = 1'd0;
+        cache.d = 4'd0;
+        qos.d = 4'd0;
+        region.d = 4'd0;
+        awpend.d = 1'd0;
+        wend.d = 1'd0;
+        filled.d = 1'd0;
+        WDATA.d = 64'd0;
+        WSTRB.d = 8'd0;
+    end
+    case IDLE ('b000) begin
+        if (cmd_valid) begin
+            addr.d = cmd_addr;
+            ident.d = cmd_id;
+            length.d = cmd_len;
+            remaining.d = cmd_len;
+            size.d = cmd_size;
+            burst.d = cmd_burst;
+            prot.d = cmd_prot;
+            lock.d = cmd_write ? cfg_awlock : cfg_arlock;
+            cache.d = cmd_write ? cfg_awcache : cfg_arcache;
+            qos.d = cmd_write ? cfg_awqos : cfg_arqos;
+            region.d = cmd_write ? cfg_awregion : cfg_arregion;
+            awpend.d = cmd_write;
+            wend.d = 1'b0;
+            if (cmd_write) -> SEND;
+            else -> READ_ADDR;
+        end
+    end
+    case SEND ('b001) begin
+        if (AWREADY) awpend.d = 1'b0;
+        if (tx_valid && tx_ready) begin
+            WDATA.d = tx_data;
+            WSTRB.d = tx_strb;
+            filled.d = 1'b1;
+        end else if (wfire) begin
+            filled.d = 1'b0;
+            if (WLAST) wend.d = 1'b1;
+            else remaining.d = remaining.q - 8'd1;
+        end
+        if ((!awpend.q || AWREADY) && (wend.q || (wfire && WLAST))) -> REPLY;
+    end
+    case REPLY ('b010) begin
+        if (BVALID && BREADY) -> IDLE;
+    end
+    case READ_ADDR ('b011) begin
+        if (ARREADY) -> READ_DATA;
+    end
+    case READ_DATA ('b100) begin
+        if (RVALID && RREADY && RLAST) -> IDLE;
+    end
+    default : IDLE;
+endfsm
+endmodule

@@ -171,9 +171,18 @@ fn encode(m: &Metadata, yosys: bool) -> String {
         format!("{{\"module\":{},\"source\":{},\"name\":{},\"group\":{},\"width\":{},\"estimated_loads\":{}}}",quote(&b.module),quote(&b.source),quote(&b.name),quote(&b.label),b.width,b.loads)
     });
     let externals = list(&m.externals, |s| quote(s));
+    let loads = list(&m.loads, |v| {
+        format!(
+            "{{\"module\":{},\"driver\":{},\"category\":{},\"estimated_loads\":{}}}",
+            quote(&v.module),
+            quote(&v.driver),
+            quote(v.category),
+            v.count
+        )
+    });
     let fanout = m.fanout;
     format!(
-        "{{\n\"fanout_limit\":{fanout},\"branches\":{branches},\n\"ports\":{{{ports}}},\n\"syncs\":{syncs},\n\"if_cdc\":{crossings},\n\
+        "{{\n\"fanout_limit\":{fanout},\"rtl_loads\":{loads},\"branches\":{branches},\n\"ports\":{{{ports}}},\n\"syncs\":{syncs},\n\"if_cdc\":{crossings},\n\
          \"instances\":{instances},\n\"symbols\":{types},\n\"events\":{events},\n\
          \"clock_gates\":{gates},\n\"reset_connections\":{resets},\n\"externals\":{externals}\n}}\n"
     )
@@ -284,6 +293,20 @@ pub fn sdc_periods(m: &Metadata, top: &str, periods: &BTreeMap<String, f64>) -> 
             clocks.insert(p.name.clone(), p.name.clone());
         }
     }
+    // Check resolved objects before applying timing exceptions. Some STA tools
+    // return opaque collections, others return ordinary Tcl lists.
+    fn check_pins(setup: &mut Vec<String>, key: &str, width: usize) {
+        setup.push(format!("set cv_pins [get_pins ${key}]"));
+        setup.push("if {[llength [info commands sizeof_collection]]} {set cv_count [sizeof_collection $cv_pins]} else {set cv_count [llength $cv_pins]}".into());
+        let test = if width == 0 {
+            String::from("< 1")
+        } else {
+            format!("!= {width}")
+        };
+        setup.push(format!(
+            "if {{$cv_count {test}}} {{error \"Fill {key} with correct mapped pin count\"}}"
+        ));
+    }
     let mut counter = 0usize;
     fn walk(
         m: &Metadata,
@@ -297,6 +320,30 @@ pub fn sdc_periods(m: &Metadata, top: &str, periods: &BTreeMap<String, f64>) -> 
         for b in m.branches.iter().filter(|b| b.module == modname) {
             commands.push(format!("# REVIEW group {}: {} -> {} (width {}, estimated RTL loads {}, limit {}). Verify mapped branch and endpoint coverage.",b.label,join(path,&b.source),join(path,&b.name),b.width,b.loads,m.fanout));
         }
+        for load in m
+            .loads
+            .iter()
+            .filter(|v| v.module == modname && v.category == "sync-Q" && v.count > 1)
+        {
+            commands.push(format!("# REVIEW sync-Q path {}: {} estimated RTL loads. Check mapped Q and branch pins, transitions and capacitance.",join(path,&load.driver),load.count));
+        }
+        for p in m.ports[modname]
+            .iter()
+            .filter(|p| p.kind == PortKind::OutClock)
+        {
+            if let Some(src) = p
+                .clock_ref
+                .as_ref()
+                .filter(|src| clocks.contains_key(*src) && **src != p.name)
+            {
+                commands.push(format!(
+                    "# Forwarded clock {} inherits {}. Check output latency.",
+                    join(path, &p.name),
+                    clocks[src]
+                ));
+            }
+        }
+        let mut buses = BTreeMap::<_, Vec<_>>::new();
         for s in m.syncs.iter().filter(|s| s.module == modname) {
             let a = physical(&s.source_domain, path, clocks);
             let b = physical(&s.destination, path, clocks);
@@ -309,6 +356,9 @@ pub fn sdc_periods(m: &Metadata, top: &str, periods: &BTreeMap<String, f64>) -> 
             }
             *counter += 1;
             let key = format!("CV_SYNC_{}_FIRST_D", counter);
+            if let Some((bus, _)) = s.source_net.split_once('[') {
+                buses.entry((bus, b.clone())).or_default().push(key.clone());
+            }
             setup.push(format!(
                 "# {} -> {}; logical first-stage register: {}_1 ({} stages)",
                 s.source,
@@ -318,7 +368,13 @@ pub fn sdc_periods(m: &Metadata, top: &str, periods: &BTreeMap<String, f64>) -> 
             ));
             setup.push(format!("set {key} {{}}"));
             setup.push(format!("if {{${key} eq \"\"}} {{error \"Fill {key} with mapped first-stage D pin selector\"}}"));
+            check_pins(setup, &key, s.width);
             commands.push(format!("set_false_path -to [get_pins ${key}]"));
+        }
+        for ((bus, clock), pins) in buses {
+            if pins.len() > 1 {
+                setup.push(format!("# REVIEW independent lanes {} -> {clock} ({}). Verify encoding, coherency, reset sequence, bit skew and source-to-first-D max delay. Replace conflicting false paths where required.",join(path,bus),pins.join(", ")));
+            }
         }
         for r in m.reset_connections.iter().filter(|r| r.module == modname) {
             let dest = join(path, &r.destination);
@@ -351,11 +407,14 @@ pub fn sdc_periods(m: &Metadata, top: &str, periods: &BTreeMap<String, f64>) -> 
                 join(path, &c.destination),
                 c.guards.join(" && ")
             ));
+            setup.push("# REVIEW source stability, destination data window and reset order. Unrelated clocks require a protocol-specific constraint, not a generic cycle count.".into());
             for s in ["FROM", "TO"] {
                 let key = format!("{k}_{s}");
                 setup.push(format!("set {key} {{}}"));
                 setup.push(format!("if {{${key} eq \"\"}} {{error \"Fill {key} with actual mapped endpoint selector\"}}"));
             }
+            check_pins(setup, &format!("{k}_FROM"), 0);
+            check_pins(setup, &format!("{k}_TO"), 0);
             for (s, min) in [("SETUP", 1), ("HOLD", 0)] {
                 let key = format!("{k}_{s}");
                 setup.push(format!("set {key} {{}}"));

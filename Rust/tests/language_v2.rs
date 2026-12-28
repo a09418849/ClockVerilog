@@ -29,7 +29,7 @@ fn reset_contract() {
             .iter()
             .filter(|x| x.contains("W_RESET_FORCE"))
             .count(),
-        3
+        2
     );
     assert!(o.metadata.syncs.is_empty());
     let s = metadata::sdc(&o.metadata, "controls").unwrap();

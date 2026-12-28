@@ -9,6 +9,9 @@ if {![string is double -strict $CV_PERIOD_remote_clk] || !($CV_PERIOD_remote_clk
 # remote_enable -> @(posedge clk); logical first-stage register: remote_enable_sync_1 (3 stages)
 set CV_SYNC_1_FIRST_D {}
 if {$CV_SYNC_1_FIRST_D eq ""} {error "Fill CV_SYNC_1_FIRST_D with mapped first-stage D pin selector"}
+set cv_pins [get_pins $CV_SYNC_1_FIRST_D]
+if {[llength [info commands sizeof_collection]]} {set cv_count [sizeof_collection $cv_pins]} else {set cv_count [llength $cv_pins]}
+if {$cv_count != 1} {error "Fill CV_SYNC_1_FIRST_D with correct mapped pin count"}
 # REVIEW generated clock: clk_gt_enable from clk
 # REVIEW generated clock: clk_gt_remote_enable_sync from clk
 # Add generated-clock relationships, I/O delay, Gray bus skew and implementation-specific constraints.

@@ -1,0 +1,70 @@
+module amba_apb_a16_d32_master(
+    input cmd_valid @(posedge PCLK);
+    input cmd_write @(posedge PCLK);
+    input [15:0] cmd_addr @(posedge PCLK);
+    input rsp_ready @(posedge PCLK);
+    input [31:0] cmd_wdata @(posedge PCLK);
+    input [2:0] cmd_prot @(posedge PCLK);
+    input [3:0] cmd_strb @(posedge PCLK);
+    inclk PCLK;
+    inrst PRESETn;
+    input PREADY @(posedge PCLK);
+    input [31:0] PRDATA @(posedge PCLK);
+    input PSLVERR @(posedge PCLK);
+    output cmd_ready;
+    output rsp_valid;
+    output rsp_rdata.q;
+    output rsp_error.q;
+    output PSEL;
+    output PENABLE;
+    output PADDR.q;
+    output PWRITE.q;
+    output PWDATA.q;
+    output PSTRB.q;
+    output PPROT.q;
+);
+reg [15:0] PADDR @(posedge PCLK or negedge PRESETn);
+reg PWRITE @(posedge PCLK or negedge PRESETn);
+reg [31:0] PWDATA @(posedge PCLK or negedge PRESETn);
+reg [3:0] PSTRB @(posedge PCLK or negedge PRESETn);
+reg [2:0] PPROT @(posedge PCLK or negedge PRESETn);
+reg rsp_error @(posedge PCLK or negedge PRESETn);
+reg [31:0] rsp_rdata @(posedge PCLK or negedge PRESETn);
+fsm ctrl @(posedge PCLK or negedge PRESETn) begin
+    wire cmd_ready = ctrl.cur == IDLE;
+    wire rsp_valid = ctrl.cur == REPLY;
+    wire PSEL = (ctrl.cur == SETUP) || (ctrl.cur == ACCESS);
+    wire PENABLE = ctrl.cur == ACCESS;
+    statrst !PRESETn.force -> IDLE begin
+        PADDR.d = 16'd0;
+        PWRITE.d = 1'd0;
+        PWDATA.d = 32'd0;
+        PSTRB.d = 4'd0;
+        PPROT.d = 3'd0;
+        rsp_error.d = 1'd0;
+        rsp_rdata.d = 32'd0;
+    end
+    case IDLE ('b00) begin
+        if (cmd_valid) -> SETUP begin
+            PADDR.d = cmd_addr;
+            PWRITE.d = cmd_write;
+            PWDATA.d = cmd_wdata;
+            PSTRB.d = cmd_write ? cmd_strb : 4'd0;
+            PPROT.d = cmd_prot;
+        end
+    end
+    case SETUP ('b01) begin
+        -> ACCESS;
+    end
+    case ACCESS ('b10) begin
+        if (PREADY) -> REPLY begin
+            rsp_rdata.d = PRDATA;
+            rsp_error.d = PSLVERR;
+        end
+    end
+    case REPLY ('b11) begin
+        if (rsp_ready) -> IDLE;
+    end
+    default : IDLE;
+endfsm
+endmodule

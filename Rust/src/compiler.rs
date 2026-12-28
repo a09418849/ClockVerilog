@@ -1,8 +1,8 @@
 use crate::ast::*;
 use crate::consteval;
 mod distribution;
-pub use distribution::Branch;
 use distribution::Distribution;
+pub use distribution::{Branch, LoadEstimate};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -179,6 +179,7 @@ pub struct DirectReset {
 }
 #[derive(Debug, Clone, Default)]
 pub struct Metadata {
+    pub loads: Vec<LoadEstimate>,
     pub branches: Vec<Branch>,
     pub fanout: usize,
     pub sdc_fanout: bool,
@@ -326,9 +327,15 @@ pub fn compile(modules: Vec<Module>, options: &Options) -> Result<Output> {
         for item in &m.body {
             if let Item::Instance(i) = item {
                 for (pin, _) in &i.pins {
-                    if let Some(loads) = summaries[&i.module].loads.get(pin) {
-                        c.child_loads
-                            .insert((i.name.clone(), pin.clone()), loads.clone());
+                    let prefix = format!("{pin}[");
+                    for (key, loads) in summaries[&i.module].loads.range(pin.clone()..) {
+                        if key != pin && !key.starts_with(pin) {
+                            break;
+                        }
+                        if key == pin || key.starts_with(&prefix) {
+                            c.child_loads
+                                .insert((i.name.clone(), key.clone()), loads.clone());
+                        }
                     }
                 }
             }
@@ -336,17 +343,32 @@ pub fn compile(modules: Vec<Module>, options: &Options) -> Result<Output> {
         let (rtl, ports) = c.lower()?;
         for (src, uses) in &c.dist.loads {
             let count: usize = uses.iter().map(|a| a.0).sum();
+            let (category, root) = c.classify(src);
+            if count > 1 || category == "sync-Q" {
+                out.metadata.loads.push(LoadEstimate {
+                    module: n.into(),
+                    driver: src.clone(),
+                    category,
+                    count,
+                });
+            }
             if count > opts.fanout {
                 let group = c
                     .dist
                     .groups
                     .iter()
-                    .find(|g| g.name == *src)
+                    .find(|g| g.name == src.split('[').next().unwrap())
                     .map_or("default", |g| g.label.as_str());
                 let mut seen = BTreeSet::new();
                 for &(_, span) in uses {
                     if seen.insert(span.start) {
-                        failures.push((span,format!("{n}.{src} (group {group}): {count} estimated RTL loads exceed limit {}",opts.fanout)));
+                        let detail = c
+                            .dist
+                            .consumers
+                            .get(&span.start)
+                            .map(|v| format!("; destinations: {v}"))
+                            .unwrap_or_default();
+                        failures.push((span,format!("{n}.{src} (group {group}): {count} estimated RTL loads exceed limit {} [{category}, source {root}]{detail}",opts.fanout)));
                     }
                 }
             }
@@ -393,9 +415,16 @@ pub fn compile(modules: Vec<Module>, options: &Options) -> Result<Output> {
     }
     if !failures.is_empty() {
         let (span, msg) = failures.remove(0);
-        let mut error=Diagnostic::new("FANOUT",span,msg)
-            .help("split consumers by function with .group(\"name\") or reduce the number of cleared bits")
-            .help("try -B for simple synchronous guards, then verify the mapped loads")
+        let hint = if msg.contains("[sync-Q,") {
+            "keep one synchronizer; distribute its output with .group(\"name\") and check the mapped Q pin"
+        } else if msg.contains("[direct-reset,") {
+            "check whether every payload register needs reset; preserve release checks"
+        } else {
+            "partition consumers by function or reduce wide control enables"
+        };
+        let mut error = Diagnostic::new("FANOUT", span, msg)
+            .help(hint)
+            .help("inspect mapped input pins; an RTL estimate is not a physical fanout measurement")
             .help("review the target technology before changing the limit with -f N");
         error.additional = failures;
         return Err(error);
@@ -1172,6 +1201,12 @@ impl Compiler {
             h - l + 1,
             v.domain.clone(),
         );
+        let lanes = self.origins(&v);
+        if lanes.iter().any(Option::is_some) {
+            self.dist
+                .lanes
+                .insert(z.text.clone(), lanes[l..=h].to_vec());
+        }
         z.source = v.source.map(|s| RegisterRead {
             lo: s.lo + l,
             hi: s.lo + h,
@@ -1343,7 +1378,13 @@ impl Compiler {
             Repeat(n, v) => {
                 let count = self.num(n)?;
                 let value = self.expr(v, d, allow_reset, ctx)?;
-                replicated(count, value, x.span)
+                let lanes = self.origins(&value);
+                let result = replicated(count, value, x.span)?;
+                self.dist.lanes.insert(
+                    result.text.clone(),
+                    lanes.iter().cycle().take(result.width).cloned().collect(),
+                );
+                Ok(result)
             }
             Lit(t) => {
                 let (w, _, text) = consteval::literal(t, x.span)?;
@@ -1448,7 +1489,7 @@ impl Compiler {
                 if w == 1 && !v.constant {
                     self.check_fanin(op, v.width);
                 }
-                if op != "!" && op != "~" {
+                if op != "!" && op != "~" || op == "!" && v.width > 1 {
                     self.operand(&v, a.span);
                 }
                 Ok(Value {
@@ -1489,10 +1530,11 @@ impl Compiler {
                 let mut width = 0;
                 let mut dom = None;
                 let mut parts = vec![];
+                let mut origins = vec![];
                 let mut constant = true;
                 for e in xs {
                     let v = self.expr(e, d.clone(), allow_reset, ctx)?;
-                    self.operand(&v, e.span);
+                    origins.push(self.origins(&v));
                     width += v.width;
                     dom = merge_domain(dom, v.domain, e.span)?;
                     parts.push(v.text);
@@ -1505,9 +1547,13 @@ impl Compiler {
                         "concatenation exceeds 1024 bits",
                     ));
                 }
+                let text = format!("{{{}}}", parts.join(", "));
+                self.dist
+                    .lanes
+                    .insert(text.clone(), origins.into_iter().rev().flatten().collect());
                 Ok(Value {
                     constant,
-                    ..Value::data(format!("{{{}}}", parts.join(", ")), width, dom)
+                    ..Value::data(text, width, dom)
                 })
             }
             Ternary(c, t, f) => {
@@ -1521,11 +1567,13 @@ impl Compiler {
                 }
                 let b = self.expr(t, d.clone(), allow_reset, ctx)?;
                 let z = self.expr(f, d, allow_reset, ctx)?;
-                if !a.constant {
-                    self.consume(&a.text, b.width.max(z.width), c.span);
-                }
                 self.operand(&b, x.span);
-                self.operand(&z, x.span);
+                if b.text != z.text {
+                    if !a.constant {
+                        self.consume(&a.text, b.width.max(z.width), c.span);
+                    }
+                    self.operand(&z, x.span);
+                }
                 let dom = merge_domain(
                     merge_domain(a.domain.clone(), b.domain.clone(), x.span)?,
                     z.domain.clone(),
@@ -1736,7 +1784,7 @@ impl Compiler {
         if !reset && v.width > width {
             self.width_warning(&d.name, v.width, width)
         }
-        self.operand(&v, rhs.span);
+        self.alias(&d.name, width, &v, rhs.span);
         let dom = if reset {
             Some(Domain::Async(d.name.clone()))
         } else {
@@ -2394,12 +2442,18 @@ impl Compiler {
                 }));
             }
         }
-        let check = if asynchronous {
-            "asynchronous, check recovery/removal and release"
-        } else {
-            "synchronous, check setup/hold"
-        };
-        self.warnings.push(format!("warning[W_RESET_FORCE]: {}: {signal} -> {destination} {} bypasses synchronization ({check})",self.m.name,ev.domain));
+        // Group diagnostics only. Each destination keeps its own timing review.
+        self.dist
+            .reset_groups
+            .entry((
+                signal.clone(),
+                ev.domain.to_string(),
+                low,
+                asynchronous,
+                c.span.start,
+            ))
+            .or_default()
+            .insert(destination.to_owned());
         self.direct.push(DirectReset {
             module: self.m.name.clone(),
             source: signal.clone(),
@@ -2911,6 +2965,7 @@ impl Compiler {
                             let w = self.width(&decl.width)?;
                             let v = self.expr(rhs, dom.clone(), false, None)?;
                             self.width_warning(&decl.name, v.width, w);
+                            self.alias(&decl.name, w, &v, rhs.span);
                             self.add(
                                 &decl.name,
                                 Symbol {
@@ -3079,6 +3134,40 @@ impl Compiler {
                             }
                         })
                         .sum();
+                    // A synchronous statrst also holds payload registers which
+                    // have no explicit reset assignment. Nonblocking writes later
+                    // in this same process have priority and read pre-edge Q.
+                    // Never apply this rewrite to a reset pin or CDC process.
+                    let cap = self.opts.fanout.min(self.opts.branch);
+                    let simple = self.opts.auto_buffer
+                        && count > cap
+                        && fd.ev.reset.is_none()
+                        && !sense.contains(" or ")
+                        && force_parts(r).is_none()
+                        && !self
+                            .crossings
+                            .iter()
+                            .any(|x| group.contains(&x.destination))
+                        && group
+                            .iter()
+                            .all(|t| t == &self.state_target() || self.syms[t].depth == 0);
+                    if simple {
+                        let mut reset = reset_lines.clone();
+                        for t in &group {
+                            if t != &self.state_target()
+                                && !reset_lines
+                                    .iter()
+                                    .any(|l| l.starts_with(&format!("{t} <= ")))
+                            {
+                                reset.push(format!("{t} <= {t};"));
+                            }
+                        }
+                        if let Some(priority) = self.split_actions(c, r.span, &reset, &[], cap)? {
+                            cases.extend(priority);
+                            self.seq.push(sequential(&sense, cases));
+                            continue;
+                        }
+                    }
                     self.consume(c, count, r.span);
                 }
                 let mut lines = vec![format!("if ({c}) begin")];
@@ -3155,6 +3244,7 @@ impl Compiler {
                 &clock_sensitivity(d)?,
                 vec![format!("{name} <= {};", v.v.text)],
             ));
+            self.operand(&v.v, sp);
             v.v = Value::data(name, v.v.width, Some(d.clone()));
         }
         Ok(v)
@@ -3173,6 +3263,8 @@ impl Compiler {
                 let stage = l.stage.max(r.stage);
                 let l = self.pipe_delay(l, stage, d, e.span)?.v;
                 let r = self.pipe_delay(r, stage, d, e.span)?.v;
+                self.operand(&l, a.span);
+                self.operand(&r, b.span);
                 Ok(TypedStage {
                     stage,
                     v: Value {
@@ -3187,6 +3279,9 @@ impl Compiler {
             }
             Unary(op, a) => {
                 let v = self.pipe_expr(a, d)?;
+                if op != "~" && (op != "!" || v.v.width > 1) {
+                    self.operand(&v.v, a.span);
+                }
                 Ok(TypedStage {
                     stage: v.stage,
                     v: Value {
@@ -3202,9 +3297,15 @@ impl Compiler {
             Repeat(n, x) => {
                 let count = self.num(n)?;
                 let v = self.pipe_expr(x, d)?;
+                let lanes = self.origins(&v.v);
+                let value = replicated(count, v.v, e.span)?;
+                self.dist.lanes.insert(
+                    value.text.clone(),
+                    lanes.iter().cycle().take(value.width).cloned().collect(),
+                );
                 Ok(TypedStage {
                     stage: v.stage,
-                    v: replicated(count, v.v, e.span)?,
+                    v: value,
                 })
             }
             Concat(xs) => {
@@ -3218,17 +3319,30 @@ impl Compiler {
                 let mut w = 0;
                 let mut parts = vec![];
                 let mut constant = true;
+                let mut origins = vec![];
                 for v in vs {
                     let v = self.pipe_delay(v, stage, d, e.span)?.v;
                     w += v.width;
+                    if w > 1024 {
+                        return Err(Diagnostic::new(
+                            "WIDTH",
+                            e.span,
+                            "concatenation exceeds 1024 bits",
+                        ));
+                    }
+                    origins.push(self.origins(&v));
                     parts.push(v.text);
                     constant &= v.constant;
                 }
+                let text = format!("{{{}}}", parts.join(", "));
+                self.dist
+                    .lanes
+                    .insert(text.clone(), origins.into_iter().rev().flatten().collect());
                 Ok(TypedStage {
                     stage,
                     v: Value {
                         constant,
-                        ..Value::data(format!("{{{}}}", parts.join(", ")), w, Some(d.clone()))
+                        ..Value::data(text, w, Some(d.clone()))
                     },
                 })
             }
@@ -3247,6 +3361,13 @@ impl Compiler {
                 let g = self.pipe_delay(g, stage, d, e.span)?.v;
                 let l = self.pipe_delay(l, stage, d, e.span)?.v;
                 let r = self.pipe_delay(r, stage, d, e.span)?.v;
+                self.operand(&l, a.span);
+                if l.text != r.text {
+                    self.operand(&r, b.span);
+                    if !g.constant {
+                        self.consume(&g.text, l.width.max(r.width), c.span);
+                    }
+                }
                 Ok(TypedStage {
                     stage,
                     v: Value::data(
@@ -3313,6 +3434,33 @@ impl Compiler {
                     },
                     p.span,
                 )?;
+            }
+        }
+        for p in &ports {
+            if let Some(src) = &p.forward {
+                if !ports
+                    .iter()
+                    .any(|q| q.kind == PortKind::InClock && &q.name == src)
+                {
+                    return Err(Diagnostic::new(
+                        "CLOCK_FORWARD",
+                        p.span,
+                        "outclk can forward only a local inclk",
+                    ));
+                }
+                self.add(
+                    &p.name,
+                    Symbol {
+                        kind: Kind::Clock,
+                        width: 1,
+                        domain: None,
+                        net: src.clone(),
+                        depth: 0,
+                        event: None,
+                    },
+                    p.span,
+                )?;
+                self.assign.push(format!("assign {} = {src};", p.name));
             }
         }
         for p in &ports {
@@ -3485,17 +3633,25 @@ impl Compiler {
                         ));
                     }
                     if !v.constant {
-                        if let Some(child) = self
-                            .child_loads
-                            .get(&(i.name.clone(), p.name.clone()))
-                            .cloned()
-                        {
-                            self.consume(&v.text, 0, x.span);
-                            for (count, sp) in child {
-                                self.consume(&v.text, count, sp);
+                        for (bit, lane) in self.origins(&v).into_iter().enumerate() {
+                            let Some(lane) = lane else {
+                                continue;
+                            };
+                            let key = if p.width == 1 {
+                                p.name.clone()
+                            } else {
+                                format!("{}[{bit}]", p.name)
+                            };
+                            if let Some(child) =
+                                self.child_loads.get(&(i.name.clone(), key)).cloned()
+                            {
+                                self.consume(&lane, 0, x.span);
+                                for (count, sp) in child {
+                                    self.consume(&lane, count, sp);
+                                }
+                            } else {
+                                self.consume(&lane, 1, x.span);
                             }
-                        } else {
-                            self.consume(&v.text, 1, x.span);
                         }
                     }
                     domains.insert(p.name.clone(), (d, v.domain));
@@ -3718,7 +3874,14 @@ impl Compiler {
             let w = ch.info.width;
             let sense = clock_sensitivity(&ch.info.destination)?;
             let mut lines = vec![];
+            self.operand(&Value::data(ch.info.source_net.clone(), w, None), ch.span);
             for i in 1..=ch.info.stages {
+                if i > 1 {
+                    self.operand(
+                        &Value::data(format!("{placeholder}_{}", i - 1), w, None),
+                        ch.span,
+                    );
+                }
                 let old = format!("{placeholder}_{i}");
                 let new = format!("{prefix}_{i}");
                 self.gen(&new, ch.span)?;
@@ -3859,6 +4022,39 @@ impl Compiler {
         Ok(())
     }
     fn lower(&mut self) -> Result<(String, Vec<PortInfo>)> {
+        // Resolve module constants before port widths. Freeze them in the RTL so
+        // the simulator cannot silently override widths that were type checked.
+        let mut pending: Vec<_> = self
+            .m
+            .body
+            .iter()
+            .filter_map(|item| match item {
+                Item::Decl(d) if matches!(d.kind, DeclKind::Parameter | DeclKind::Localparam) => {
+                    Some(d.clone())
+                }
+                _ => None,
+            })
+            .collect();
+        while !pending.is_empty() {
+            let mut deferred = Vec::new();
+            let mut first_error = None;
+            let before = pending.len();
+            for d in pending {
+                match self.decl(&d) {
+                    Err(e) if e.code == "CONST" => {
+                        first_error.get_or_insert(e);
+                        deferred.push(d);
+                    }
+                    other => other?,
+                }
+            }
+            if deferred.len() == before {
+                return Err(first_error.unwrap().help(
+                    "check for a missing constant, dependency cycle or invalid unsigned expression",
+                ));
+            }
+            pending = deferred;
+        }
         self.port_inputs()?;
         if self.m.external {
             let mut signature = vec![];
@@ -3889,6 +4085,7 @@ impl Compiler {
         }
         for item in self.m.body.clone() {
             match item {
+                Item::Decl(d) if matches!(d.kind, DeclKind::Parameter | DeclKind::Localparam) => (),
                 Item::Decl(d) => self.decl(&d)?,
                 Item::Stmt(s) => {
                     if !self.special_assign(&s)? {
@@ -4001,6 +4198,16 @@ impl Compiler {
         let mut names = self.emit_syncs()?;
         self.emit_events(&mut names)?;
         self.finish_distribution(&names)?;
+        for ((signal, domain, low, async_reset, _), destinations) in &self.dist.reset_groups {
+            let check = if *async_reset {
+                "asynchronous, check recovery/removal and release"
+            } else {
+                "synchronous, check setup/hold"
+            };
+            let polarity = if *low { "active-low" } else { "active-high" };
+            let names = destinations.iter().cloned().collect::<Vec<_>>().join(", ");
+            self.warnings.push(format!("warning[W_RESET_FORCE]: {}: {signal} -> target count {} [{}] {domain} bypasses synchronization ({polarity}, {check})",self.m.name,destinations.len(),names));
+        }
         for chain in self.syncs.values_mut() {
             chain.info.source_net = replace_identifiers(&chain.info.source_net, &names);
         }

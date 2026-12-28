@@ -20,6 +20,15 @@ mkdir -p build
 ./target/release/clockverilog --help
 ```
 
+## 0.4.0 設計與審查
+
+先描述可以觀察的時序行為，再決定資料重置、延遲與跨域策略。用 `pip()` 的括號指定暫存位置，第二個引數檢查最長內部級數，旁路運算元自動對齊。 [設計意圖、同步器與原始 Verilog 對照](docs/intent.zh-TW.md)
+
+```sh
+cargo run --locked --offline -- examples/pipeline.cv
+cargo run --locked --offline -- tutorial/guard.cv -B --check
+```
+
 ## 0.3.1 的跨域分支範圍
 
 只有 `if_cdc`、`else if_cdc` 和 `else_cdc` 可在各自的分支內明示跨域讀取暫存器。進入內層條件就重新判定。一般 `if`、`else if`、`else` 即使位於已標記的外層，仍會拒絕未同步的跨域資料。 [可編譯範例](tutorial/cdc_branches.cv) · [分支規則](docs/language.zh-TW.md#cdc-branches)
@@ -47,7 +56,7 @@ cargo run --locked --offline -- tutorial/cdc_branches.cv --check
 | `-i N` | 縮減與比較運算的運算元位數達 N 時警告，預設 32 |
 | `-d N` / `-l N` | 線路連續選擇層數／相依運算層數達 N 時警告，預設 3／32 |
 | `-s N` | 同步鏈最少級數，範圍 2–64，預設 3 |
-| `-B` / `-b N` | 嘗試拆分簡單控制條件，每支目標 16，最少 2 |
+| `-B` / `-b N` | 嘗試拆分簡單控制條件及符合條件的 FSM 寫入，每支目標 16，最少 2 |
 | `--buffer-cell NAME` | 指定外部非反相緩衝元件，腳位 A/Z，需自備元件庫 |
 | `--no-attributes` | 移除 RTL 中的 FSM 與同步器屬性 |
 | `-p CLOCK=PERIOD` | 在 SDC 填入頂層時脈正週期，多個時脈可重複指定 |
@@ -130,7 +139,7 @@ endmodule
 - 將原本分開的 FSM 宣告與內容合併。時脈事件後直接接 `begin`，最後寫 `endfsm`。使用到的訊號要先定義。狀態名稱只在所屬 FSM 內可見。相同事件的狀態轉移和資料更新共用一個 `case`，同一分支的條件只判斷一次。
 - 陣列名稱後用 `{4}` 表示四個字，索引從 0 到 3。只支援一維，深度為 2 至 1024 的二次冪。`rf.d[:][7:0]` 可把相同的 8 位元常數寫進所有字。讀取時要指定單一位址。
 - 單層 `?:` 可保留。巢狀選擇請改用有明確優先順序的時序分支，或先解出互斥的控制訊號。資料延伸使用串接與重複，歸約運算的輸入仍須遵守時脈域規則。
-- `rst.sync` 需要時脈取樣。下例的 `!rst_n.force` 直接使用低有效重置，編譯器會逐一發出 `W_RESET_FORCE`。停鐘時只有宣告了重置邊緣的 `mode` 立即重置，`sampled` 和 `rf` 等待下一個時脈上升緣。使用前應確認重置解除時序。
+- `rst.sync` 需要時脈取樣。下例的 `!rst_n.force` 直接使用低有效重置，編譯器會合併同條件的 `W_RESET_FORCE` 警告。停鐘時只有宣告了重置邊緣的 `mode` 立即重置，`sampled` 和 `rf` 等待下一個時脈上升緣。使用前應確認重置解除時序。
 
 32 × 32 位元陣列的完整寫法見 [bank32.cv](tutorial/bank32.cv) 與[編譯結果](tutorial/bank32.v)。
 

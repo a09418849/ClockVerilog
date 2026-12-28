@@ -1,0 +1,69 @@
+{
+  "hand": {
+    "area_um2": 8128.428,
+    "dffs": 224,
+    "rtl_checks": 197,
+    "mapped_checks": 197
+  },
+  "pip": {
+    "area_um2": 8107.414,
+    "dffs": 224,
+    "rtl_checks": 197,
+    "mapped_checks": 197
+  },
+  "raw_zero": {
+    "driver": "en",
+    "sinks": 64,
+    "cells": {
+      "AND2_X1": 64
+    }
+  },
+  "raw_mask": {
+    "driver": "en",
+    "sinks": 64,
+    "cells": {
+      "AND2_X1": 64
+    }
+  },
+  "raw_mux": {
+    "driver": "en",
+    "sinks": 64,
+    "cells": {
+      "MUX2_X1": 64
+    }
+  },
+  "raw_equal": {
+    "driver": "en",
+    "sinks": 0,
+    "cells": {}
+  },
+  "sync_zero": {
+    "driver": "en_sync_3",
+    "sinks": 64,
+    "cells": {
+      "AND2_X1": 64,
+      "DFF_X1": 3
+    }
+  },
+  "sync_mask": {
+    "driver": "en_sync_3",
+    "sinks": 64,
+    "cells": {
+      "AND2_X1": 64,
+      "DFF_X1": 3
+    }
+  },
+  "sync_mux": {
+    "driver": "en_sync_3",
+    "sinks": 64,
+    "cells": {
+      "MUX2_X1": 64,
+      "DFF_X1": 3
+    }
+  },
+  "sync_equal": {
+    "driver": "en_sync_3",
+    "sinks": 0,
+    "cells": {}
+  }
+}

@@ -1,0 +1,25 @@
+module guard(
+    inclk clk;
+    inrst rst;
+    input enable @(posedge clk);
+    input [WIDTH-1:0] a @(posedge clk);
+    input [WIDTH-1:0] b @(posedge clk);
+    output sum.q;
+    output valid;
+);
+    parameter int WIDTH = 64;
+    reg [WIDTH-1:0] sum @(posedge clk);
+    fsm phase @(posedge clk) begin
+        wire valid = phase.cur == DONE;
+        statrst rst.sync(3) -> READY;
+        case READY ('b0) begin
+            if (enable) -> DONE begin
+                sum.d = a + b;
+            end
+        end
+        case DONE ('b1) begin
+            -> READY;
+        end
+        default : READY;
+    endfsm
+endmodule

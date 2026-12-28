@@ -96,7 +96,14 @@ def run_sdc_examples():
                                             (period, "text"), (setup, "0"), (setup, "1.5"),
                                             (hold, "-1"), (hold, "0.5"))):
                 check_tcl(render_sdc(text, {**filled, k: value}), f"fifo-invalid-{i}", k)
-            checks[-1]["invalid_values_rejected"] = 8
+            first = next(k for k in keys if k.endswith("_FIRST_D"))
+            check_tcl(render_sdc(text, {**filled, first:"p1 p2"}), "fifo-extra-pin", first)
+            for suffix in ("_FROM","_TO","_FIRST_D"):
+                key = next(k for k in keys if k.endswith(suffix))
+                # A nonempty selector can still resolve to zero physical pins.
+                missing = render_sdc(text, filled).replace("get_pins $"+key, "get_pins {}")
+                check_tcl(missing, "fifo-empty"+suffix, key)
+            checks[-1]["invalid_values_rejected"] = 12
     return checks
 
 

@@ -345,7 +345,7 @@
   }
 ,
   "clockverilog": {
-"fanout_limit":32,"branches":[],
+"fanout_limit":32,"rtl_loads":[{"module":"reset_logic","driver":"en","category":"input","estimated_loads":8},{"module":"reset_logic","driver":"rst_sync_1","category":"sync-Q","estimated_loads":1},{"module":"reset_logic","driver":"rst_sync_2","category":"sync-Q","estimated_loads":1},{"module":"reset_logic","driver":"rst_sync_3","category":"sync-Q","estimated_loads":8}],"branches":[],
 "ports":{"reset_logic":[{"name":"clk","kind":"InClock","width":1,"domain":"","clock_ref":"","opaque":0},{"name":"reset_a","kind":"InReset","width":1,"domain":"asynchronous(reset_a)","clock_ref":"","opaque":0},{"name":"reset_b","kind":"InReset","width":1,"domain":"asynchronous(reset_b)","clock_ref":"","opaque":0},{"name":"en","kind":"Input","width":1,"domain":"@(posedge clk)","clock_ref":"","opaque":0},{"name":"count","kind":"Output","width":8,"domain":"@(posedge clk)","clock_ref":"","opaque":0}]},
 "syncs":[{"module":"reset_logic","source":"rst","source_net":"rst","source_domain":"asynchronous(rst)","domain":"@(posedge clk)","prefix":"rst_sync","stages":3,"width":1,"cross":1}],
 "if_cdc":[],

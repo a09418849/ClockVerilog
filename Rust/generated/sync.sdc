@@ -11,16 +11,26 @@ if {![string is double -strict $CV_PERIOD_clk_b] || !($CV_PERIOD_clk_b > 0 && $C
 # flag -> @(posedge clk_a); logical first-stage register: flag_sync_1 (3 stages)
 set CV_SYNC_1_FIRST_D {}
 if {$CV_SYNC_1_FIRST_D eq ""} {error "Fill CV_SYNC_1_FIRST_D with mapped first-stage D pin selector"}
+set cv_pins [get_pins $CV_SYNC_1_FIRST_D]
+if {[llength [info commands sizeof_collection]]} {set cv_count [sizeof_collection $cv_pins]} else {set cv_count [llength $cv_pins]}
+if {$cv_count != 1} {error "Fill CV_SYNC_1_FIRST_D with correct mapped pin count"}
 # remote.q -> @(posedge clk_a); logical first-stage register: remote_q_sync_posedge_clk_a_1 (3 stages)
 set CV_SYNC_2_FIRST_D {}
 if {$CV_SYNC_2_FIRST_D eq ""} {error "Fill CV_SYNC_2_FIRST_D with mapped first-stage D pin selector"}
+set cv_pins [get_pins $CV_SYNC_2_FIRST_D]
+if {[llength [info commands sizeof_collection]]} {set cv_count [sizeof_collection $cv_pins]} else {set cv_count [llength $cv_pins]}
+if {$cv_count != 1} {error "Fill CV_SYNC_2_FIRST_D with correct mapped pin count"}
 # remote.q -> @(posedge clk_b); logical first-stage register: remote_q_sync_posedge_clk_b_1 (4 stages)
 set CV_SYNC_3_FIRST_D {}
 if {$CV_SYNC_3_FIRST_D eq ""} {error "Fill CV_SYNC_3_FIRST_D with mapped first-stage D pin selector"}
+set cv_pins [get_pins $CV_SYNC_3_FIRST_D]
+if {[llength [info commands sizeof_collection]]} {set cv_count [sizeof_collection $cv_pins]} else {set cv_count [llength $cv_pins]}
+if {$cv_count != 1} {error "Fill CV_SYNC_3_FIRST_D with correct mapped pin count"}
 # Add generated-clock relationships, I/O delay, Gray bus skew and implementation-specific constraints.
 create_clock -name {src_clk} -period $CV_PERIOD_src_clk [get_ports {src_clk}]
 create_clock -name {clk_a} -period $CV_PERIOD_clk_a [get_ports {clk_a}]
 create_clock -name {clk_b} -period $CV_PERIOD_clk_b [get_ports {clk_b}]
+# REVIEW sync-Q path remote_q_sync_posedge_clk_a_3: 2 estimated RTL loads. Check mapped Q and branch pins, transitions and capacitance.
 set_false_path -to [get_pins $CV_SYNC_1_FIRST_D]
 set_false_path -to [get_pins $CV_SYNC_2_FIRST_D]
 set_false_path -to [get_pins $CV_SYNC_3_FIRST_D]

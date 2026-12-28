@@ -1,0 +1,72 @@
+{
+  "apb_original": {
+    "area_um2": 672.182,
+    "peak": 93,
+    "reset": 93,
+    "buffers": 0,
+    "ijtag": "PASS"
+  },
+  "apb_cv": {
+    "area_um2": 667.66,
+    "peak": 91,
+    "reset": 91,
+    "buffers": 0,
+    "ijtag": "PASS"
+  },
+  "apb_payload": {
+    "area_um2": 596.638,
+    "peak": 57,
+    "reset": 2,
+    "buffers": 0,
+    "ijtag": "PASS"
+  },
+  "apb_cell": {
+    "area_um2": 604.884,
+    "peak": 16,
+    "reset": 2,
+    "buffers": 9,
+    "ijtag": "PASS"
+  },
+  "ahb_original": {
+    "area_um2": 1503.698,
+    "peak": 209,
+    "reset": 209,
+    "buffers": 0,
+    "ijtag": "PASS"
+  },
+  "ahb_cv": {
+    "area_um2": 1486.408,
+    "peak": 204,
+    "reset": 204,
+    "buffers": 0,
+    "ijtag": "PASS"
+  },
+  "ahb_to_apb_original": {
+    "area_um2": 766.08,
+    "peak": 103,
+    "reset": 103,
+    "buffers": 0,
+    "ijtag": "PASS"
+  },
+  "ahb_to_apb_cv": {
+    "area_um2": 770.336,
+    "peak": 104,
+    "reset": 104,
+    "buffers": 0,
+    "ijtag": "PASS"
+  },
+  "axi4_original": {
+    "area_um2": 815.024,
+    "peak": 100,
+    "reset": 100,
+    "buffers": 0,
+    "ijtag": "PASS"
+  },
+  "axi4_cv": {
+    "area_um2": 1456.35,
+    "peak": 186,
+    "reset": 186,
+    "buffers": 0,
+    "ijtag": "PASS"
+  }
+}

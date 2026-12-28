@@ -2,6 +2,10 @@
 
 **English** · [繁體中文](axioms.zh-TW.md)
 
+## Designing with 0.4.0
+
+Specify observable timing before choosing reset, latency and crossing policies. In `pip()`, parentheses place stage boundaries and the second argument checks the maximum internal depth. Bypass operands are aligned automatically. [Design intent, synchronizer loads and Verilog comparisons](intent.en.md)
+
 These rules describe how ClockVerilog represents hardware and checks timing intent.
 
 1. **Explicit hardware roles** — `inclk clk;` / `reg a @(posedge clk);`

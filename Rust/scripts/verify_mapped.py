@@ -192,7 +192,7 @@ def verify_sdc_selectors(directory, design, netlist, liberty):
     for stage, key in re.findall(r"; logical first-stage register: (\S+) \(\d+ stages\)\n"
                                  r"set (CV_SYNC_\d+_FIRST_D) \{\}", template):
         selectors[key] = [register_pin(stage.replace("/", "."), "D")]
-    bundles = re.findall(r"(?m)^# (?:if_cdc|else_cdc) (\S+) -> (\S+); guards: [^\n]+\nset (CV_CDC_\d+)_FROM", template)
+    bundles = re.findall(r"(?m)^# (?:if_cdc|else_cdc) (\S+) -> (\S+); guards: [^\n]+\n(?:# REVIEW [^\n]+\n)?set (CV_CDC_\d+)_FROM", template)
     path_checks = []
     if bundles:
         ((source, destination, key),) = bundles

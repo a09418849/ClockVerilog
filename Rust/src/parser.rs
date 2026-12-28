@@ -495,6 +495,11 @@ impl Parser {
                 None
             };
         let name = self.name()?;
+        let forward = if !ext && k == PortKind::OutClock && self.eat("=") {
+            Some(self.name()?)
+        } else {
+            None
+        };
         let q = if k == PortKind::Output && self.eat(".") {
             self.need("q")?;
             true
@@ -524,6 +529,7 @@ impl Parser {
             ));
         }
         Ok(Port {
+            forward,
             kind: k,
             name,
             width,

@@ -20,19 +20,44 @@ No Python, synthesis tool or timing analyzer is needed for these commands. Edit 
 
 [CLI and examples](Rust/README.md) · [Language](Rust/docs/language.en.md) · [Test coverage](Rust/docs/verification.md) · [Verilog IP](verification/verilog-ip.md)
 
-## Five design choices measured after synthesis
+## Align operands with `pip()`
 
-[Before and after code, trade-offs and reproduction](Rust/docs/optimization.en.md) · [Runnable examples](Rust/showcase/)
+Two products and an offset must come from the same input cycle. These two assignments from the [runnable example](Rust/examples/pipeline.cv) specify one and two internal pipeline stages.
 
-| Circuit | DFFs | Mapped cell area (µm²) | Area change |
-|---|---:|---:|---:|
-| Sticky fault flag | 16 → 1 | 104.538 → 13.034 | -87.53% |
-| Retriggerable 16-cycle pulse | 16 → 5 | 97.622 → 45.486 | -53.41% |
-| Four 8-bit accumulators | 32 → 32 | 393.946 → 302.442 | -23.23% |
-| Four-word register file | 32 → 36 | 287.546 → 270.788 | -5.83% |
-| Three-byte circular window | 32 → 32 | 327.180 → 331.968 | +1.46% |
+```verilog
+y1.d = pip((a*d) + (c*d) + offset, 1);
+y2.d = pip(((a*d) + (c*d)) + offset, 2);
+```
 
-Both sides are original ClockVerilog designs. Each passed 4,096 cycles against a behavioral model at RTL and after external mapping with Nangate45 typical cells. These are algorithm changes measured in one flow. The compiler does not promise automatic area savings. The circular window grew, so the simpler indexed version is preferable here.
+Parentheses place register boundaries. The last argument checks the longest internal path. The compiler delays `offset` automatically. The destination register is separate. For inputs sampled on rising edge k, the results appear at k+1 and k+2. A depth mismatch raises `PIP_DEPTH`. Use `pip()` within a single clock domain.
+
+```sh
+cargo run --locked --offline -- examples/pipeline.cv
+```
+
+## Measured against original Verilog
+
+The [handwritten pipeline](Rust/benchmarks/pipeline.v) uses seven clocked assignments. ClockVerilog uses the two above. Both mapped to 224 DFFs and passed 197 output checks each at RTL and again after mapping. For AMBA, both versions ran the same IJTAG transactions. The last column identifies design changes that affect the comparison.
+
+| Circuit | Original Verilog area µm² | ClockVerilog area µm² | Change | What changed |
+|---|---:|---:|---:|---|
+| Pipeline | 8,128.428 | 8,107.414 | -0.26% | Automatic bypass alignment |
+| APB4 | 672.182 | 667.660 | -0.67% | Full payload reset retained |
+| APB4 / buf | 672.182 | 596.638 | -11.24% | Control reset only. Reset pins 93 → 2, peak 93 → 57 |
+| APB4 / BUF_X1 | 672.182 | 604.884 | -10.01% | Same policy with nine library buffers. Peak 93 → 16 |
+| AHB-Lite | 1,503.698 | 1,486.408 | -1.15% | SINGLE only. Other modes return a local error |
+| AHB → APB | 766.080 | 770.336 | +0.56% | One capture point, two-cycle ERROR retained |
+| AXI4 | 815.024 | 1,456.350 | +78.69% | Latched configuration and one write slot with refill bubbles |
+
+External Yosys 0.52, ABC and Nangate45 typical cells. These are single-flow measurements of specific implementations. The control-only APB versions require invalid payloads to be ignored and are unsuitable for mandatory data wiping. The extra AXI4 storage has a substantial cost. Physical timing and full protocol certification are outside this experiment.
+
+[Design intent and reproduction](Rust/docs/intent.en.md) · [AMBA sources](Rust/benchmarks/amba/) · [Language and limits](Rust/docs/language.en.md)
+
+## Checks in 0.4.0
+
+- Follow synchronizer Q pins, other registers, inputs and buffer branches separately. Repeats and slices track source bits. The default `-f 32` is an RTL design budget.
+- `-B` partitions eligible FSM writes and synchronous reset controls. Try the [example](Rust/tutorial/guard.cv) with `cargo run --locked --offline -- tutorial/guard.cv -B`.
+- Related reset warnings are grouped while SDC retains each endpoint. Module constants can size inputs. Use `outclk PCLK = HCLK;` to forward an input clock in the same domain.
 
 ## CDC branch scope in 0.3.1
 

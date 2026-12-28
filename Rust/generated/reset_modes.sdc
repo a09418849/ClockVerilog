@@ -7,10 +7,17 @@ if {![string is double -strict $CV_PERIOD_clk] || !($CV_PERIOD_clk > 0 && $CV_PE
 # rst_n -> @(negedge clk); logical first-stage register: rst_n_sync_1 (3 stages)
 set CV_SYNC_1_FIRST_D {}
 if {$CV_SYNC_1_FIRST_D eq ""} {error "Fill CV_SYNC_1_FIRST_D with mapped first-stage D pin selector"}
+set cv_pins [get_pins $CV_SYNC_1_FIRST_D]
+if {[llength [info commands sizeof_collection]]} {set cv_count [sizeof_collection $cv_pins]} else {set cv_count [llength $cv_pins]}
+if {$cv_count != 1} {error "Fill CV_SYNC_1_FIRST_D with correct mapped pin count"}
 # rst -> @(posedge clk); logical first-stage register: rst_sync_1 (3 stages)
 set CV_SYNC_2_FIRST_D {}
 if {$CV_SYNC_2_FIRST_D eq ""} {error "Fill CV_SYNC_2_FIRST_D with mapped first-stage D pin selector"}
+set cv_pins [get_pins $CV_SYNC_2_FIRST_D]
+if {[llength [info commands sizeof_collection]]} {set cv_count [sizeof_collection $cv_pins]} else {set cv_count [llength $cv_pins]}
+if {$cv_count != 1} {error "Fill CV_SYNC_2_FIRST_D with correct mapped pin count"}
 # Add generated-clock relationships, I/O delay, Gray bus skew and implementation-specific constraints.
 create_clock -name {clk} -period $CV_PERIOD_clk [get_ports {clk}]
+# REVIEW sync-Q path rst_sync_3: 2 estimated RTL loads. Check mapped Q and branch pins, transitions and capacitance.
 set_false_path -to [get_pins $CV_SYNC_1_FIRST_D]
 set_false_path -to [get_pins $CV_SYNC_2_FIRST_D]

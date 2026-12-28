@@ -20,6 +20,15 @@ mkdir -p build
 ./target/release/clockverilog --help
 ```
 
+## Designing with 0.4.0
+
+Specify observable timing before choosing reset, latency and crossing policies. In `pip()`, parentheses place stage boundaries and the second argument checks the maximum internal depth. Bypass operands are aligned automatically. [Design intent, synchronizer loads and Verilog comparisons](docs/intent.en.md)
+
+```sh
+cargo run --locked --offline -- examples/pipeline.cv
+cargo run --locked --offline -- tutorial/guard.cv -B --check
+```
+
 ## CDC branch scope in 0.3.1
 
 Only `if_cdc`, `else if_cdc` and `else_cdc` permit a reviewed cross-domain register read in their own branch. Nested conditions start a new scope. Plain `if`, `else if` and `else` reject unsynchronized foreign data even inside a marked branch. [Example](tutorial/cdc_branches.cv) · [Branch rules](docs/language.en.md#cdc-branches)
@@ -47,7 +56,7 @@ The first command intentionally fails. It identifies the 64-bit guard in `leaf.c
 | `-i N` | Warn at N operand bits in reductions and comparisons, default 32 |
 | `-d N` / `-l N` | Warn at N serial wire selections / dependent wire operations, defaults 3 / 32 |
 | `-s N` | Minimum synchronizer stages, 2–64, default 3 |
-| `-B` / `-b N` | Try branching simple guards, target 16 per branch, minimum 2 |
+| `-B` / `-b N` | Try branching simple guards and eligible FSM writes, target 16 per branch, minimum 2 |
 | `--buffer-cell NAME` | Use an external non-inverting cell with A/Z pins, requires your library |
 | `--no-attributes` | Omit FSM and synchronizer hints in emitted RTL |
 | `-p CLOCK=PERIOD` | Fill a positive top-level clock period in SDC, repeat for multiple clocks |
@@ -130,7 +139,7 @@ The state machine uses the specified codes. The default transition returns to `I
 - Combine the former FSM declaration and body. Put `begin` directly after the event and close with `endfsm`. Define dependencies first. Labels are private to the FSM. Targets with the same event share one `case`, and a transition and its data actions share the same branch guard.
 - Write `{4}` after an array name for four words indexed from 0 through 3. Only one dimension is supported. The depth must be a power of two from 2 to 1024. Assigning an eight-bit constant to `rf.d[:][7:0]` updates every word. Reads select one address.
 - Keep `?:` to one level. Express priority with clocked branches or decode mutually exclusive controls. Extend data with concatenation and replication. Reduction operands follow the usual clock-domain rules.
-- `rst.sync` needs clock edges. The example uses `!rst_n.force` for a direct active-low reset. Each target produces a `W_RESET_FORCE` warning. With the clock stopped, only `mode` resets immediately because its event includes the reset edge. Both `sampled` and `rf` wait for a rising clock edge. Check reset release timing.
+- `rst.sync` needs clock edges. The example uses `!rst_n.force` for a direct active-low reset. One `W_RESET_FORCE` warning covers matching endpoints of a reset clause. With the clock stopped, only `mode` resets immediately because its event includes the reset edge. Both `sampled` and `rf` wait for a rising clock edge. Check reset release timing.
 
 For a 32-word, 32-bit bank, see [bank32.cv](tutorial/bank32.cv) and its [generated RTL](tutorial/bank32.v).
 

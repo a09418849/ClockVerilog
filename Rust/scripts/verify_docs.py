@@ -1,6 +1,7 @@
 """Run after verify.py and verify_controls.py. Check both translations against fresh RTL."""
 from pathlib import Path
 import re
+import json
 import sys
 from textwrap import dedent
 
@@ -52,8 +53,20 @@ def main():
         if top.exists():
             if (ROOT / sources[0]).read_text() not in top.read_text():
                 raise AssertionError(f"stale top-level example in {language}")
-            if pairs.split("\n\n")[4] not in top.read_text():
-                raise AssertionError(f"stale results table in {language}")
+            page=top.read_text()
+            pipeline=dedent("\n".join((ROOT/"examples/pipeline.cv").read_text().splitlines()[11:13]))
+            if pipeline not in page:
+                raise AssertionError(f"stale pip example in {language}")
+            amba=json.loads((ROOT/"benchmarks/amba.json").read_text())
+            logic=json.loads((ROOT/"benchmarks/logic.json").read_text())
+            comparisons=[(logic["hand"],logic["pip"])]
+            for name, alt in amba.items():
+                if not name.endswith("_original"):
+                    comparisons.append((amba[name.rsplit("_",1)[0]+"_original"],alt))
+            for old,new in comparisons:
+                x,y=old["area_um2"],new["area_um2"]
+                if f"| {x:,.3f} | {y:,.3f} | {(y/x-1)*100:+.2f}% |" not in page:
+                    raise AssertionError(f"stale comparison in {language}: {x} -> {y}")
         print(f"PASS {language} README, {len(excerpts)} language excerpts and {len(blocks)} design snippets")
 
 
