@@ -1,0 +1,8 @@
+module pack_flag(
+    inclk src;
+    inclk clk;
+    input en @(posedge src);
+    output mask;
+);
+    wire [8:0] mask @(posedge clk) = {8'b0,en.sync(3)};
+endmodule

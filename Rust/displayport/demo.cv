@@ -1,0 +1,36 @@
+// Fully synthesizable four-clock self-test with a non-stallable video source.
+// Hold reset through disconnect and until all four clocks are running.
+module dp_demo(inclk pclk; inclk tx_clk; inclk link; inclk rx_clk;
+    inrst rst; input hpd @(posedge pclk); input take @(posedge rx_clk);
+    output run; output failed; output tx_error; output overrun;
+    output lane0; output lane1; output valid; output even; output odd;
+    output sof; output eol; output mvid; output nvid; output width; output height;
+    output msa_valid; output locked; output fault; output overflow;);
+    reg ack @(posedge pclk);
+    reg [1:0] answer @(posedge pclk);
+    reg [7:0] response @(posedge pclk);
+    dp_policy host(.pclk(pclk),.rst(rst),.hpd(hpd),.reply(ack.q),
+        .status(answer.q),.read_byte(response.q),.req(wire req),.wr(wire wr),
+        .addr(wire [11:0] addr),.value(wire [7:0] value),.tps2(wire tps2),
+        .run(wire run),.failed(wire failed));
+    dp_bars tpg(.vclk(tx_clk),.rst(rst),.ready(1'b1),
+        .valid(wire de),.even(wire [23:0] x),.odd(wire [23:0] y),
+        .hsync(wire hs),.vsync(wire vs),.sof(wire first),.eol(wire last));
+    dp_720p tx(.pclk(pclk),.vclk(tx_clk),.link(link),.rst(rst),.run(run),.tps2(tps2),
+        .valid(de),.even(x),.odd(y),.ready(wire ready),.lane0(wire [9:0] lane0),
+        .lane1(wire [9:0] lane1),.tx_error(wire tx_error));
+    wire overrun = de && !ready;
+    dp_sink rx(.link(link),.vclk(rx_clk),.rst(rst),
+        .lane0(lane0),.lane1(lane1),.take(take),.valid(wire valid),
+        .even(wire [23:0] even),.odd(wire [23:0] odd),.sof(wire sof),.eol(wire eol),
+        .mvid(wire [23:0] mvid),.nvid(wire [23:0] nvid),.width(wire [15:0] width),
+        .height(wire [15:0] height),.msa_valid(wire msa_valid),.cr_ok(wire cr),
+        .eq_ok(wire eq),.locked(wire locked),.fault(wire fault),.overflow(wire overflow));
+    dp_dpcd downstream(.pclk(pclk),.link(link),.rst(rst),.req(req),.wr(wr),.addr(addr),
+        .value(value),.cr_ok(cr),.eq_ok(eq),.reply(wire reply),
+        .status(wire [1:0] status),.read_byte(wire [7:0] rb));
+    if (rst.sync(3)) ack.d = 1'b0;
+    else ack.d = reply;
+    answer.d = status;
+    response.d = rb;
+endmodule

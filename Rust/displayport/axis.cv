@@ -1,0 +1,50 @@
+// Two RGB888 pixels per beat, even pixel in the low 24 bits.
+// TUSER is SOF, TLAST is EOL. No byte enables or partial beats.
+module dp_axis_tx(inclk clk; inrst rst; input [47:0] tdata @(posedge clk);
+    input tuser @(posedge clk); input tlast @(posedge clk);
+    input tvalid @(posedge clk); input ready @(posedge clk);
+    output tready; output valid; output even; output odd; output malformed.q;);
+    parameter PAIRS = 640;
+    parameter ROWS = 720;
+    reg [15:0] x @(posedge clk);
+    reg [15:0] y @(posedge clk);
+    reg malformed @(posedge clk);
+    wire tready = ready && !rst.sync(3);
+    wire valid = tvalid && !rst.sync(3);
+    wire [23:0] even = tdata[23:0];
+    wire [23:0] odd = tdata[47:24];
+    wire first = x.q == 16'd0 && y.q == 16'd0;
+    wire last = x.q == PAIRS - 1;
+    if (rst.sync(3)) begin
+        x.d = 16'd0;
+        y.d = 16'd0;
+        malformed.d = 1'b0;
+    end else if (valid && tready) begin
+        if (first != tuser || last != tlast) malformed.d = 1'b1;
+        if (last) begin
+            x.d = 16'd0;
+            if (y.q == ROWS - 1) y.d = 16'd0;
+            else y.d = y.q + 16'd1;
+        end else x.d = x.q + 16'd1;
+    end
+endmodule
+
+// The sink answers a successful take one cycle later. Capture that response
+// if downstream readiness disappears. Never overwrite a stalled beat.
+module dp_axis_rx(inclk clk; inrst rst; input [23:0] even @(posedge clk);
+    input [23:0] odd @(posedge clk); input sof @(posedge clk); input eol @(posedge clk);
+    input valid @(posedge clk); input tready @(posedge clk);
+    output take; output tdata; output tuser; output tlast; output tvalid;);
+    reg [49:0] saved @(posedge clk);
+    reg holding @(posedge clk);
+    wire [49:0] live = {sof,eol,odd,even};
+    wire [49:0] beat = holding.q ? saved.q : live;
+    wire [47:0] tdata = beat[47:0];
+    wire tuser = beat[49];
+    wire tlast = beat[48];
+    wire tvalid = (holding.q || valid) && !rst.sync(3);
+    wire take = !rst.sync(3) && (!tvalid || tready);
+    if (rst.sync(3) || tready) holding.d = 1'b0;
+    else if (valid) holding.d = 1'b1;
+    if (valid && !tready) saved.d = live;
+endmodule

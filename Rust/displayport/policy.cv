@@ -1,0 +1,83 @@
+// Byte-wide native AUX transaction boundary. req stays high until an answer.
+// One idle cycle separates attempts. ACK=0, NACK=1, DEFER=2.
+module dp_policy(inclk pclk; inrst rst; input hpd @(posedge pclk);
+    input reply @(posedge pclk); input [1:0] status @(posedge pclk);
+    input [7:0] read_byte @(posedge pclk);
+    output req; output wr; output addr; output value; output tps2.q;
+    output run.q; output failed.q;);
+    // Fields: write flag, 12-bit DPCD address, data.
+    localparam [20:0] commands {8} = {
+        21'h110200,21'h20200,21'h110222,21'h20200,
+        21'h110221,21'h110102,21'h110006,21'h00100
+    };
+    reg [2:0] step @(posedge pclk);
+    reg [4:0] timer @(posedge pclk);
+    reg [2:0] retries @(posedge pclk);
+    reg gap @(posedge pclk);
+    reg tps2 @(posedge pclk);
+    reg run @(posedge pclk);
+    reg failed @(posedge pclk);
+    wire [20:0] command = commands[step.q];
+    wire wr = command[20];
+    wire [11:0] addr = command[19:8];
+    wire [7:0] value = command[7:0];
+    wire req = hpd && !failed.q && !run.q && !gap.q && !rst.sync(3);
+    wire cr_wait = step.q == 3'd4 && (read_byte & 8'h11) != 8'h11;
+    wire eq_wait = step.q == 3'd6 && (read_byte & 8'h77) != 8'h77;
+    wire retry = !reply || status == 2'd2 || cr_wait || eq_wait;
+    wire reject = status == 2'd1 || status == 2'd3 || (step.q == 3'd0 && read_byte < 8'd6);
+    if (rst.sync(3) || !hpd) begin
+        step.d = 3'd0;
+        timer.d = 5'd0;
+        retries.d = 3'd0;
+        gap.d = 1'b1;
+        tps2.d = 1'b0;
+        run.d = 1'b0;
+        failed.d = 1'b0;
+    end else if (gap.q) gap.d = 1'b0;
+    else if (req) begin
+        if (reply || timer.q == 5'd31) begin
+            timer.d = 5'd0;
+            gap.d = 1'b1;
+            if (reply && status != 2'd2 && reject) failed.d = 1'b1;
+            else if (retry) begin
+                if (retries.q == 3'd4) failed.d = 1'b1;
+                else retries.d = retries.q + 3'd1;
+            end else begin
+                retries.d = 3'd0;
+                if (step.q == 3'd5) tps2.d = 1'b1;
+                if (step.q == 3'd7) run.d = 1'b1;
+                else step.d = step.q + 3'd1;
+            end
+        end else timer.d = timer.q + 5'd1;
+    end
+endmodule
+
+// Minimal byte responder. Digital training evidence crosses as sticky levels.
+module dp_dpcd(inclk pclk; inclk link; inrst rst; input req @(posedge pclk);
+    input wr @(posedge pclk); input [11:0] addr @(posedge pclk);
+    input [7:0] value @(posedge pclk); input cr_ok @(posedge link);
+    input eq_ok @(posedge link); output reply; output status; output read_byte;);
+    reg rate @(posedge pclk);
+    reg lanes @(posedge pclk);
+    reg [1:0] pattern @(posedge pclk);
+    wire rate_cmd = wr && addr == 12'h100 && value == 8'h06;
+    wire lanes_cmd = wr && addr == 12'h101 && value == 8'h02;
+    wire train_cmd = wr && addr == 12'h102 && (value == 8'h21 || value == 8'h22 || value == 8'h00);
+    if (rst.sync(3)) begin
+        rate.d = 1'b0;
+        lanes.d = 1'b0;
+        pattern.d = 2'd0;
+    end else if (req) begin
+        if (rate_cmd) rate.d = 1'b1;
+        if (lanes_cmd) lanes.d = 1'b1;
+        if (train_cmd) pattern.d = value[1:0];
+    end
+    wire reply = req && !rst.sync(3);
+    wire supported = rate_cmd || lanes_cmd || train_cmd || (!wr && (addr == 12'h001 || addr == 12'h202));
+    wire [1:0] status = supported ? 2'd0 : 2'd1;
+    wire cr @(posedge pclk) = rate.q && lanes.q && cr_ok.sync(3);
+    wire eq @(posedge pclk) = cr && pattern.q == 2'd2 && eq_ok.sync(3);
+    wire [7:0] flags = {1'b0,eq,eq,cr,1'b0,eq,eq,cr};
+    wire [7:0] read_byte = addr == 12'h001 ? 8'h06 : flags;
+endmodule

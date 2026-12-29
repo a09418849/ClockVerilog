@@ -9,5 +9,6 @@ module array_concat(
     reg [15:0] result @(posedge clk);
     if (en)
         buffer.d[address][15:0] = {8'b0, data};
-    result.d = buffer.q[address][15:0];
+    wire [1:0] read_address = address.group("read");
+    result.d = buffer.q[read_address][15:0];
 endmodule

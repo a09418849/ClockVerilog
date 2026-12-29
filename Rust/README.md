@@ -20,7 +20,17 @@ mkdir -p build
 ./target/release/clockverilog --help
 ```
 
-## Designing with 0.4.0
+## Compiler checks and video example in 0.5.0
+
+A single-element concatenation cannot alias a synchronizer. [Packing nine bits](tutorial/packing.cv) is legal. Dynamic array addresses contribute to fanout, disjoint static words can have separate owners, and the compiler supports constant tables and named instance parameters. See the [language guide](docs/language.en.md).
+
+The [two-lane DisplayPort experiment](displayport/README.md) checks two 720p frames across four clocks, covering 1,843,200 pixels. Upstream comparisons cover the codec, scrambler and SDP parity. Full link interoperability, PHY and board testing remain open. Check all modules from the Rust directory.
+
+```sh
+cargo run --locked --offline -- -B displayport/*.cv --check --top dp_demo
+```
+
+## Designing with 0.5.0
 
 Specify observable timing before choosing reset, latency and crossing policies. In `pip()`, parentheses place stage boundaries and the second argument checks the maximum internal depth. Bypass operands are aligned automatically. [Design intent, synchronizer loads and Verilog comparisons](docs/intent.en.md)
 

@@ -2,7 +2,7 @@
 
 **English** · [繁體中文](axioms.zh-TW.md)
 
-## Designing with 0.4.0
+## Designing with 0.5.0
 
 Specify observable timing before choosing reset, latency and crossing policies. In `pip()`, parentheses place stage boundaries and the second argument checks the maximum internal depth. Bypass operands are aligned automatically. [Design intent, synchronizer loads and Verilog comparisons](intent.en.md)
 

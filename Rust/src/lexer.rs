@@ -68,7 +68,7 @@ pub fn lex(src: &str) -> Result<Vec<Token>> {
         .any(|s| b[i..].starts_with(s.as_bytes()))
         {
             i += 2
-        } else if b"(){}[],:;.=@+-*/%&|^!~?<>".contains(&b[i]) {
+        } else if b"#(){}[],:;.=@+-*/%&|^!~?<>".contains(&b[i]) {
             i += 1
         } else {
             return Err(Diagnostic::new(

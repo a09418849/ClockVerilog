@@ -1,0 +1,39 @@
+// One character per link clock. Advance on K symbols too, reseed after SR.
+// Equivalent to eight MSB-first steps of x^16 + x^5 + x^4 + x^3 + 1.
+module dp_whiten(inclk clk; inrst rst; input enable @(posedge clk);
+    input [8:0] din @(posedge clk); output dout;);
+    reg [15:0] lfsr @(posedge clk);
+    wire [15:0] taps = {8'd0,lfsr.q[15:8]};
+    wire [15:0] next_lfsr = {lfsr.q[7:0],8'd0} ^ taps ^ (taps << 3) ^ (taps << 4) ^ (taps << 5);
+    if (rst.sync(3) || din == 9'h11c)
+        lfsr.d = 16'hffff;
+    else if (enable)
+        lfsr.d = next_lfsr;
+    wire [7:0] mask = {lfsr.q[8],lfsr.q[9],lfsr.q[10],lfsr.q[11],lfsr.q[12],lfsr.q[13],lfsr.q[14],lfsr.q[15]};
+    wire [8:0] dout = (enable && !din[8]) ? {1'b0,din[7:0] ^ mask} : din;
+endmodule
+
+module dp_lane_tx(inclk clk; inrst rst; input [8:0] raw @(posedge clk);
+    input scramble @(posedge clk); output serial.q; output bad;);
+    dp_whiten whitening(.clk(clk),.rst(rst),.enable(scramble),.din(raw),.dout(wire [8:0] whitened));
+    reg disparity @(posedge clk);
+    dp_encode encoder(.clk(clk),.symbol(whitened),.rd(disparity.q),
+        .code(wire [9:0] encoded),.next_rd(wire after),.illegal(wire bad));
+    reg [9:0] serial @(posedge clk);
+    if (rst.sync(3)) disparity.d = 1'b0;
+    else disparity.d = after;
+    serial.d = encoded;
+endmodule
+
+module dp_lane_rx(inclk clk; inrst rst; input [9:0] serial @(posedge clk);
+    output raw; output invalid; output bad_rd; output locked.q;);
+    reg disparity @(posedge clk);
+    reg locked @(posedge clk);
+    dp_decode decoder(.clk(clk),.code(serial),.rd(disparity.q),
+        .symbol(wire [8:0] atom),.next_rd(wire after),.invalid(wire invalid),.bad_rd(wire bad_rd));
+    if (rst.sync(3)) disparity.d = 1'b0;
+    else disparity.d = after;
+    if (rst.sync(3) || invalid || bad_rd) locked.d = 1'b0;
+    else if (atom == 9'h11c) locked.d = 1'b1;
+    dp_whiten whitening(.clk(clk),.rst(rst),.enable(locked.q),.din(atom),.dout(wire [8:0] raw));
+endmodule

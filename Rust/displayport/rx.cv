@@ -1,0 +1,167 @@
+// Detect an MSA independently from the TX slot counter. Count payload bytes
+// after the second SS. Validate repeated Mvid, framing and selected timing fields.
+module dp_msa(inclk clk; inrst rst; input [8:0] a @(posedge clk);
+    input [8:0] b @(posedge clk); input locked @(posedge clk);
+    output mvid.q; output nvid.q; output width.q; output height.q;
+    output valid.q; output malformed;);
+    reg [4:0] count @(posedge clk);
+    reg prev_ss @(posedge clk);
+    reg active @(posedge clk);
+    reg valid @(posedge clk);
+    reg [23:0] mvid @(posedge clk);
+    reg [23:0] nvid @(posedge clk);
+    reg [15:0] width @(posedge clk);
+    reg [15:0] height @(posedge clk);
+    wire ss = a == 9'h15c && b == 9'h15c;
+    wire se = a == 9'h1fd && b == 9'h1fd;
+    wire start = prev_ss.q && ss;
+    wire data_slot = active.q && !a[8] && !b[8];
+    wire repeat_m = count.q >= 5'd9 && count.q <= 5'd11;
+    wire [7:0] low = count.q == 5'd10 ? mvid.q[15:8] : mvid.q[7:0];
+    wire [7:0] expected = count.q == 5'd9 ? mvid.q[23:16] : low;
+    wire mismatch = repeat_m && (a[7:0] != expected || b[7:0] != expected);
+    wire malformed = active.q && ((se && count.q != 5'd18) ||
+        (!se && (!data_slot || count.q >= 5'd18 || mismatch)) ||
+        (count.q < 5'd3 && a != b));
+    if (rst.sync(3) || !locked) begin
+        prev_ss.d = 1'b0;
+        active.d = 1'b0;
+        count.d = 5'd0;
+        valid.d = 1'b0;
+    end else begin
+        prev_ss.d = ss;
+        if (start) begin
+            active.d = 1'b1;
+            count.d = 5'd0;
+            valid.d = 1'b0;
+        end else if (malformed) begin
+            active.d = 1'b0;
+            valid.d = 1'b0;
+        end else if (se && active.q) begin
+            active.d = 1'b0;
+            valid.d = 1'b1;
+        end else if (data_slot) count.d = count.q + 5'd1;
+    end
+    if (data_slot && count.q < 5'd3) mvid.d = {mvid.q[15:0],a[7:0]};
+    if (data_slot && count.q >= 5'd14 && count.q <= 5'd16) nvid.d = {nvid.q[15:0],a[7:0]};
+    if (data_slot && (count.q == 5'd12 || count.q == 5'd13)) begin
+        width.d = {width.q[7:0],a[7:0]};
+        height.d = {height.q[7:0],b[7:0]};
+    end
+endmodule
+
+module dp_sink(inclk link; inclk vclk; inrst rst;
+    input [9:0] lane0 @(posedge link); input [9:0] lane1 @(posedge link);
+    input take @(posedge vclk);
+    output valid; output even; output odd; output sof; output eol;
+    output mvid; output nvid; output width; output height; output msa_valid;
+    output cr_ok.q; output eq_ok.q; output locked; output fault.q; output overflow.q;);
+    dp_lane_rx left_rx(.clk(link),.rst(rst),.serial(lane0),
+        .raw(wire [8:0] a),.invalid(wire ce0),.bad_rd(wire de0),.locked(wire lock0));
+    dp_lane_rx right_rx(.clk(link),.rst(rst),.serial(lane1),
+        .raw(wire [8:0] b),.invalid(wire ce1),.bad_rd(wire de1),.locked(wire lock1));
+    // Digital training observer, before the first SR. Two lanes must agree.
+    reg [3:0] streak @(posedge link);
+    reg [2:0] pos @(posedge link);
+    reg cr_ok @(posedge link);
+    reg eq_ok @(posedge link);
+    wire good = a == b && !(ce0 || ce1 || de0 || de1);
+    wire d10 = good && a == 9'h04a;
+    wire comma = good && a == 9'h1bc;
+    if (rst.sync(3)) begin
+        streak.d = 4'd0;
+        cr_ok.d = 1'b0;
+        pos.d = 3'd0;
+        eq_ok.d = 1'b0;
+    end else if (!lock0) begin
+        if (!d10) streak.d = 4'd0;
+        else if (streak.q == 4'd7) cr_ok.d = 1'b1;
+        else streak.d = streak.q + 4'd1;
+        if (pos.q < 3'd2 && comma) pos.d = pos.q + 3'd1;
+        else if (pos.q == 3'd2 && good && a == 9'h0cb) pos.d = 3'd3;
+        else if (pos.q >= 3'd3 && d10) begin
+            if (pos.q == 3'd7 && cr_ok.q) eq_ok.d = 1'b1;
+            pos.d = pos.q + 3'd1;
+        end else pos.d = 3'd0;
+    end
+    wire locked = lock0 && lock1;
+    dp_msa parse(.clk(link),.rst(rst),.a(a),.b(b),.locked(locked),
+        .mvid(wire [23:0] mvid),.nvid(wire [23:0] nvid),
+        .width(wire [15:0] width),.height(wire [15:0] height),
+        .valid(wire msa_valid),.malformed(wire malformed));
+    reg active @(posedge link);
+    reg [1:0] phase @(posedge link);
+    reg [3:0] pairs @(posedge link);
+    reg [15:0] red @(posedge link);
+    reg [15:0] green @(posedge link);
+    reg fault @(posedge link);
+    reg overflow @(posedge link);
+    wire be = a == 9'h1fb && b == 9'h1fb;
+    wire fs = a == 9'h1fe && b == 9'h1fe;
+    wire fe = a == 9'h1f7 && b == 9'h1f7;
+    wire data_slot = active.q && !a[8] && !b[8];
+    wire push = data_slot && phase.q == 2'd2 && pairs.q < 4'd8;
+    reg filling @(posedge link);
+    reg [3:0] fill_count @(posedge link);
+    reg [15:0] column @(posedge link);
+    reg [15:0] line @(posedge link);
+    wire final_pair = column.q + 16'd2 == width;
+    wire first_pair = column.q == 16'd0 && line.q == 16'd0;
+    if (rst.sync(3) || !locked || !msa_valid) begin
+        column.d = 16'd0;
+        line.d = 16'd0;
+    end else if (push) begin
+        if (final_pair) begin
+            column.d = 16'd0;
+            line.d = line.q + 16'd1;
+        end else column.d = column.q + 16'd2;
+    end
+    if (rst.sync(3) || !locked) begin
+        active.d = 1'b0;
+        filling.d = 1'b0;
+        phase.d = 2'd0;
+        pairs.d = 4'd0;
+        fill_count.d = 4'd0;
+    end else if (be && msa_valid) begin
+        active.d = 1'b1;
+        pairs.d = 4'd0;
+        phase.d = 2'd0;
+    end else if (fs) begin
+        active.d = 1'b0;
+        filling.d = 1'b1;
+        fill_count.d = 4'd0;
+    end else if (fe) begin
+        filling.d = 1'b0;
+        active.d = column.q != 16'd0;
+        pairs.d = 4'd0;
+    end
+    else if (filling.q) fill_count.d = fill_count.q + 4'd1;
+    else if (data_slot) begin
+        if (phase.q == 2'd2) begin
+            phase.d = 2'd0;
+            pairs.d = pairs.q + 4'd1;
+        end else phase.d = phase.q + 2'd1;
+    end
+    if (data_slot && phase.q == 2'd0) red.d = {b[7:0],a[7:0]};
+    if (data_slot && phase.q == 2'd1) green.d = {b[7:0],a[7:0]};
+    wire [23:0] rgb0 = {red.q[7:0],green.q[7:0],a[7:0].group("blue")};
+    wire [23:0] rgb1 = {red.q[15:8],green.q[15:8],b[7:0].group("blue")};
+    wire framing = (a[8] != b[8]) || (a[8] && a != b) ||
+        (fs && (!active.q || pairs.q != 4'd8 || phase.q != 2'd0)) ||
+        (fe && (!filling.q || fill_count.q != 4'd9)) ||
+        (active.q && a[8] && !fs) || (filling.q && a[8] && !fe) ||
+        (be && !msa_valid) || (data_slot && pairs.q >= 4'd8);
+    if (rst.sync(3)) fault.d = 1'b0;
+    else if (locked && (ce0 || ce1 || de0 || de1 || malformed || framing)) fault.d = 1'b1;
+
+    dp_pair_fifo queue(.wr_clk(link),.rd_clk(vclk),.rst(rst),
+        .push(push),.pop(take),.even({first_pair,final_pair,rgb0}),.odd({2'd0,rgb1}),
+        .full(wire full),.empty(wire empty),.batch(wire batch),.primed(wire primed),
+        .valid(wire valid),.first(wire [25:0] out0),.second(wire [25:0] out1));
+    if (rst.sync(3)) overflow.d = 1'b0;
+    else if (push && full) overflow.d = 1'b1;
+    wire [23:0] even = out0[23:0];
+    wire [23:0] odd = out1[23:0];
+    wire sof = valid && out0[25];
+    wire eol = valid && out0[24];
+endmodule

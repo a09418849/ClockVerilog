@@ -20,6 +20,16 @@ cargo test --locked --offline
 
 [命令列與範例](Rust/README.zh-TW.md) · [語法](Rust/docs/language.zh-TW.md) · [驗證範圍](Rust/docs/verification.zh-TW.md) · [既有 Verilog 模組](verification/verilog-ip.zh-TW.md)
 
+## 0.5.0 的編譯檢查與影像範例
+
+單項串接無法替同步器另取別名。真正的[九位元串接](Rust/tutorial/packing.cv)可以編譯。動態陣列位址納入扇出檢查，互不重疊的常數字可分別驅動，並支援常數查表與具名實例參數。詳見[語言說明](Rust/docs/language.zh-TW.md)。
+
+[雙通道 DisplayPort 實驗](Rust/displayport/README.zh-TW.md)在四個時脈下逐一核對兩幀 720p，共 1,843,200 個像素。上游比對涵蓋編解碼、擾碼及 SDP 同位元。完整鏈路互通、實體層及板卡仍待驗證。從 Rust 目錄執行以下指令即可檢查全部模組。
+
+```sh
+cargo run --locked --offline -- -B displayport/*.cv --check --top dp_demo
+```
+
 ## 用 `pip()` 對齊不同長度的資料路徑
 
 同一筆輸入要算兩個乘積再加上偏移量。下方兩行來自[完整範例](Rust/examples/pipeline.cv)，分別指定一級與兩級內部流水線。

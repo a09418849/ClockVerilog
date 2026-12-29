@@ -316,6 +316,7 @@ pub enum Bind {
 }
 #[derive(Debug, Clone)]
 pub struct Instance {
+    pub overrides: Vec<(String, Expr)>,
     pub module: String,
     pub name: String,
     pub pins: Vec<(String, Bind)>,

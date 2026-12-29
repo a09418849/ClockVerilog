@@ -1,6 +1,8 @@
 use crate::ast::*;
 use crate::consteval;
+mod arrays;
 mod distribution;
+mod specialize;
 use distribution::Distribution;
 pub use distribution::{Branch, LoadEstimate};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -280,6 +282,7 @@ pub fn compile(modules: Vec<Module>, options: &Options) -> Result<Output> {
         order.push(m.name.clone());
         names.insert(m.name.clone(), m);
     }
+    specialize::expand(&mut names, &mut order, options)?;
     let mut out = Output {
         verilog: "`default_nettype none\n".into(),
         metadata: Metadata {
@@ -487,6 +490,7 @@ struct Compiler {
     declared: BTreeSet<String>,
     generated: BTreeSet<String>,
     owners: BTreeMap<String, Span>,
+    word_owners: BTreeMap<String, BTreeMap<usize, Span>>,
     state_scope: Option<String>,
     dec: Vec<String>,
     assign: Vec<String>,
@@ -543,13 +547,6 @@ fn merge_domain(a: Option<Domain>, b: Option<Domain>, sp: Span) -> Result<Option
         }
     }
     Ok(a.or(b))
-}
-fn pure_sync(e: &Expr) -> bool {
-    match &e.ungroup().k {
-        ExprKind::Method(src, m, _) => m == "sync" || (m == "group" && pure_sync(src)),
-        ExprKind::Index(x, _) | ExprKind::Slice(x, _, _) => pure_sync(x),
-        _ => false,
-    }
 }
 fn contains_sync(e: &Expr) -> bool {
     matches!(&e.k,ExprKind::Method(_,m,_) if m=="sync")
@@ -627,6 +624,7 @@ impl Compiler {
             declared: BTreeSet::new(),
             generated: BTreeSet::new(),
             owners: BTreeMap::new(),
+            word_owners: BTreeMap::new(),
             state_scope: None,
             dec: vec![],
             assign: vec![],
@@ -802,6 +800,11 @@ impl Compiler {
             Id(n) => {
                 let s = self.sym(n, x.span)?;
                 match s.kind {
+                    Kind::Constant if s.depth > 0 => Err(Diagnostic::new(
+                        "TABLE_INDEX",
+                        x.span,
+                        format!("read {n}[address]"),
+                    )),
                     Kind::Reg => Err(Diagnostic::new(
                         "BARE_REG",
                         x.span,
@@ -935,7 +938,11 @@ impl Compiler {
             if let ExprKind::Member(id, mem) = &base.k {
                 if mem == m {
                     if let Some(n) = id.id() {
-                        if self.syms.get(n).map_or(false, |s| s.depth > 0) {
+                        if self
+                            .syms
+                            .get(n)
+                            .is_some_and(|s| s.kind == Kind::Reg && s.depth > 0)
+                        {
                             return Some((n.into(), word.as_ref().clone(), h.clone(), l.clone()));
                         }
                     }
@@ -1080,6 +1087,9 @@ impl Compiler {
     }
     fn anchors(&self, x: &Expr, out: &mut BTreeSet<Domain>, allow_reset: bool) -> Result<()> {
         use ExprKind::*;
+        if let Some((_, idx)) = self.lookup(x) {
+            return self.anchors(idx, out, allow_reset);
+        }
         if let Some((n, idx, _, _)) = self.array_parts(x, "q") {
             let s = self.sym(&n, x.span)?;
             if let Some(d) = s.domain {
@@ -1329,6 +1339,13 @@ impl Compiler {
         ctx: Option<&CrossCtx>,
     ) -> Result<Value> {
         use ExprKind::*;
+        if let Some((table, idx)) = self.lookup(x) {
+            let a = self.addr(idx, &table, d)?;
+            self.operand(&a, idx.span);
+            let mut v = Value::data(format!("{}({})", table.net, a.text), table.width, a.domain);
+            v.constant = a.constant;
+            return Ok(v);
+        }
         if let Some((n, addr, h, l)) = self.array_parts(x, "q") {
             if matches!(addr.k, All) {
                 return Err(bad_selector(addr.span));
@@ -1349,20 +1366,7 @@ impl Compiler {
             let text = if let Some(i) = word {
                 Self::bank(&n, i, hi, lo, s.width)
             } else {
-                let aw = a.width;
-                // Power-of-two banks and exact-width addresses guarantee complete coverage.
-                // Pair adjacent words first, reducing the selection depth to log2(depth).
-                let mut layer: Vec<_> = (0..s.depth)
-                    .map(|i| Self::bank(&n, i, hi, lo, s.width))
-                    .collect();
-                for bit in 0..aw {
-                    let sel = format!("(({} & {aw}'d{}) != {aw}'d0)", a.text, 1usize << bit);
-                    layer = layer
-                        .chunks_exact(2)
-                        .map(|pair| format!("({sel} ? {} : {})", pair[1], pair[0]))
-                        .collect();
-                }
-                layer.remove(0)
+                self.read_bank(&s, &a, hi, lo, addr.span)
             };
             let mut v = Value::data(text, w, s.domain.clone());
             v.source = Some(RegisterRead {
@@ -1518,8 +1522,31 @@ impl Compiler {
                 };
                 let dom = merge_domain(ad, bd, x.span)?;
                 let w = bin_width(op, left.width, right.width);
-                self.operand(&left, a.span);
-                self.operand(&right, b.span);
+                let text = format!("({} {op} {})", left.text, right.text);
+                // Preserve four-state Verilog. A mapper can still erase a binary
+                // identity gate, exposing the original sync-Q load to its users.
+                let identity = |arg: &Expr| match (op.as_str(), self.num(arg).ok()) {
+                    ("|" | "^", Some(0)) | ("&", Some(1)) => true,
+                    _ => false,
+                };
+                let transparent = if left.width == 1 && right.width == 1 {
+                    if contains_sync(a) && identity(b) {
+                        Some(&left)
+                    } else if contains_sync(b) && identity(a) {
+                        Some(&right)
+                    } else {
+                        None
+                    }
+                } else {
+                    None
+                };
+                if let Some(source) = transparent.filter(|v| self.origins(v)[0].is_some()) {
+                    self.record_origin(&text, source);
+                    self.warnings.push(format!("warning[W_SYNC_TRANSPARENT]: {}: a one-bit identity may disappear during mapping; counting loads at the synchronization source",self.m.name));
+                } else {
+                    self.operand(&left, a.span);
+                    self.operand(&right, b.span);
+                }
                 if w == 1 {
                     self.check_fanin(
                         op,
@@ -1529,7 +1556,7 @@ impl Compiler {
                 }
                 Ok(Value {
                     constant: left.constant && right.constant,
-                    ..Value::data(format!("({} {op} {})", left.text, right.text), w, dom)
+                    ..Value::data(text, w, dom)
                 })
             }
             Concat(xs) => {
@@ -1588,7 +1615,14 @@ impl Compiler {
                     {
                         text = self.split_select(&a.text, &b, &z, c.span)?;
                     } else if !a.constant {
-                        self.consume(&a.text, b.width.max(z.width), c.span);
+                        let load = if b.width == z.width {
+                            b.width.saturating_sub(self.common_bits(t, f))
+                        } else {
+                            b.width.max(z.width)
+                        };
+                        if load != 0 {
+                            self.consume(&a.text, load, c.span);
+                        }
                     }
                     self.operand(&z, x.span);
                 }
@@ -1637,9 +1671,6 @@ impl Compiler {
             let mut path = longest(rhs, &self.mux_paths);
             if path.last().is_some_and(String::is_empty) {
                 *path.last_mut().unwrap() = d.name.clone();
-                if path.len() >= self.opts.mux_depth {
-                    self.warnings.push(format!("warning[W_MUX_DEPTH]: {} serial selections: {}; review timing or independent decoding",path.len(),path.join(" -> ")))
-                }
             }
             if !path.is_empty() {
                 self.mux_paths.insert(d.name.clone(), path);
@@ -1662,6 +1693,9 @@ impl Compiler {
                 .rhs
                 .as_ref()
                 .ok_or_else(|| Diagnostic::new("CONST", d.span, "constant requires expression"))?;
+            if let Some(size) = &d.array {
+                return self.table(d, size, rhs, width);
+            }
             let w = if d.width.is_none() { 32 } else { width };
             let value = if let ExprKind::Unary(op, arg) = &rhs.ungroup().k {
                 if op == "-" && d.width.is_some() && w <= 128 {
@@ -1764,12 +1798,13 @@ impl Compiler {
                 "wire must be defined at declaration",
             )
         })?;
-        if pure_sync(rhs) {
+        if self.pure_sync(rhs) {
             return Err(Diagnostic::new(
                 "SYNC_ALIAS",
                 rhs.span,
                 "a pure synchronization chain must be visible at its consuming expression",
-            ));
+            ).help("use .sync(n) at the consumer; braces or one repetition do not add logic")
+            .help("for real packing, declare the full width, e.g. wire [8:0] mask @(posedge clk) = {8'b0, en.sync(3)};"));
         }
         let reset = d.kind == DeclKind::WireReset;
         if reset && d.width.is_some() {
@@ -2041,7 +2076,11 @@ impl Compiler {
         Ok(())
     }
     fn owner(&mut self, n: &str, sp: Span) -> Result<()> {
-        if let Some(first) = self.owners.insert(n.into(), sp) {
+        if let Some(first) = self
+            .owners
+            .insert(n.into(), sp)
+            .or_else(|| self.word_owners.get(n)?.values().next().copied())
+        {
             Err(Diagnostic::new(
                 "MULTIDRIVER",
                 sp,
@@ -2206,7 +2245,7 @@ impl Compiler {
         branch: Option<CdcBranch>,
         guards: &[String],
     ) -> Result<Vec<String>> {
-        if pure_sync(r) {
+        if self.pure_sync(r) {
             return Err(Diagnostic::new(
                 "SYNC_ALIAS",
                 r.span,
@@ -2302,6 +2341,12 @@ impl Compiler {
                     Self::bank(&target.name, i, target.hi, target.lo, s.width),
                     v.text
                 )]);
+            }
+            for source in self.origins(&idx).into_iter().flatten() {
+                self.consume(&source, s.depth, r.span);
+            }
+            for source in self.origins(&v).into_iter().flatten() {
+                self.consume(&source, s.depth - 1, r.span);
             }
             return Ok((0..s.depth)
                 .map(|i| {
@@ -2572,9 +2617,13 @@ impl Compiler {
                     "FSM arrow outside case/default/statrst",
                 ));
             }
-            self.owner(&n, s.span)?;
-            self.writes(std::slice::from_ref(s), &n)?;
             let sym = self.sym(&n, s.span)?;
+            if sym.depth > 0 {
+                self.claim_words(&n, s)?;
+            } else {
+                self.owner(&n, s.span)?;
+                self.writes(std::slice::from_ref(s), &n)?;
+            }
             let ev = sym
                 .event
                 .ok_or_else(|| Diagnostic::new("D_TARGET", s.span, "target is not a DFF"))?;
@@ -2721,7 +2770,7 @@ impl Compiler {
                 }
                 self.owner(n, l.span)?;
                 let v = self.expr(r, sym.domain, false, None)?;
-                if pure_sync(r) || v.width != sym.width {
+                if self.pure_sync(r) || v.width != sym.width {
                     return Err(Diagnostic::new(
                         "PAD_WRITE",
                         r.span,
@@ -2969,7 +3018,7 @@ impl Compiler {
                         })?;
                         if let Domain::Clock(edge, clock) = &fd.ev.domain {
                             let dom = self.context(rhs, Some(fd.ev.domain.clone()), false)?;
-                            if pure_sync(rhs) {
+                            if self.pure_sync(rhs) {
                                 return Err(Diagnostic::new(
                                     "SYNC_ALIAS",
                                     rhs.span,
@@ -4035,7 +4084,7 @@ impl Compiler {
         }
         Ok(())
     }
-    fn lower(&mut self) -> Result<(String, Vec<PortInfo>)> {
+    fn resolve_constants(&mut self) -> Result<()> {
         // Resolve module constants before port widths. Freeze them in the RTL so
         // the simulator cannot silently override widths that were type checked.
         let mut pending: Vec<_> = self
@@ -4069,6 +4118,10 @@ impl Compiler {
             }
             pending = deferred;
         }
+        Ok(())
+    }
+    fn lower(&mut self) -> Result<(String, Vec<PortInfo>)> {
+        self.resolve_constants()?;
         self.port_inputs()?;
         if self.m.external {
             let mut signature = vec![];
@@ -4112,7 +4165,10 @@ impl Compiler {
             }
         }
         for (n, s) in &self.syms {
-            if s.kind == Kind::Reg && !self.owners.contains_key(n) {
+            if s.kind == Kind::Reg
+                && !self.owners.contains_key(n)
+                && !self.word_owners.contains_key(n)
+            {
                 return Err(Diagnostic::new(
                     "UNDRIVEN_REG",
                     self.m.span,
@@ -4212,6 +4268,15 @@ impl Compiler {
         let mut names = self.emit_syncs()?;
         self.emit_events(&mut names)?;
         self.finish_distribution(&names)?;
+        let mut paths = self
+            .mux_paths
+            .values()
+            .filter(|p| p.len() >= self.opts.mux_depth)
+            .collect::<Vec<_>>();
+        paths.sort_by_key(|p| std::cmp::Reverse(p.len()));
+        if let Some(path) = paths.first() {
+            self.warnings.push(format!("warning[W_MUX_DEPTH]: {} serial selections: {}; {} named paths at threshold or deeper in {}; review timing or independent decoding",path.len(),path.join(" -> "),paths.len(),self.m.name))
+        }
         for ((signal, domain, low, async_reset, _), destinations) in &self.dist.reset_groups {
             let check = if *async_reset {
                 "asynchronous, check recovery/removal and release"

@@ -74,6 +74,12 @@ impl Compiler {
             .collect()
     }
 
+    pub(super) fn record_origin(&mut self, text: &str, source: &Value) {
+        self.dist
+            .lanes
+            .insert(net(text).to_owned(), self.origins(source));
+    }
+
     pub(super) fn alias(&mut self, name: &str, width: usize, v: &Value, sp: Span) {
         let mut lanes = self.origins(v);
         if lanes.iter().all(Option::is_none) {
@@ -203,7 +209,7 @@ impl Compiler {
     }
 
     // Repeated control uses can share a root without replicating a synchronizer.
-    fn route(&mut self, src: &str, load: usize, span: Span) -> String {
+    pub(super) fn route(&mut self, src: &str, load: usize, span: Span) -> String {
         if !self.opts.auto_buffer {
             self.consume(src, load, span);
             return src.to_owned();

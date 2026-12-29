@@ -2,7 +2,7 @@
 
 **English** · [繁體中文](verification.zh-TW.md)
 
-## Designing with 0.4.0
+## Designing with 0.5.0
 
 [Design intent, synchronizer loads and Verilog comparisons](intent.en.md)
 
@@ -176,12 +176,12 @@ reports. Install the timing tools and cell library separately.
 - Experimental frontend; no mature standardized HDL, optimizer, full
   Verilog/SystemVerilog parser or mature LSP.
 - The .cv extension and extern module signature are provisional choices.
-- No parameter overrides, signed arithmetic, arbitrary-precision numeric
+- No positional parameter overrides, signed arithmetic, arbitrary-precision numeric
   constants, generate loops, general RAM inference, or formal CDC proof.
 - Logical domain metadata is not physical netlist identity.
 - Pure synchronization aliases are prohibited syntactically, but
   algebraic expressions can simplify; not a proof of every possible
   attempt to conceal timing.
-- Conservative single owner per entire DFF/array; different edges
+- One owner per DFF or static array word, with exclusive array ownership for dynamic writes. different edges
   treated as separate domains; no arbitrary liveness/guard proof.
 - Drivers of shared open-drain nets need integrated design review.

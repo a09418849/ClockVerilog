@@ -554,7 +554,7 @@ impl Parser {
         }
         let width = self.range()?;
         let name = self.name()?;
-        let array = if kind == DeclKind::Reg && self.eat("{") {
+        let array = if matches!(kind, DeclKind::Reg | DeclKind::Localparam) && self.eat("{") {
             let count = self.expr(0).map_err(|_| {
                 Diagnostic::new("ARRAY_DEPTH", self.sp(), "expected a word count")
                     .help("declare reg [31:0] rf {32} @(posedge clk);")
@@ -796,6 +796,22 @@ impl Parser {
     fn instance(&mut self) -> Result<Instance> {
         let s = self.sp();
         let module = self.name()?;
+        let mut overrides = Vec::new();
+        if self.eat("#") {
+            self.need("(")?;
+            loop {
+                self.need(".")?;
+                let key = self.name()?;
+                self.need("(")?;
+                let value = self.expr(0)?;
+                self.need(")")?;
+                overrides.push((key, value));
+                if !self.eat(",") {
+                    break;
+                }
+            }
+            self.need(")")?;
+        }
         let name = self.name()?;
         self.need("(")?;
         let mut pins = vec![];
@@ -838,6 +854,7 @@ impl Parser {
         self.need(")")?;
         self.need(";")?;
         Ok(Instance {
+            overrides,
             module,
             name,
             pins,
@@ -865,6 +882,14 @@ impl Parser {
                         return Err(Diagnostic::new("SYNTAX", self.sp(), "missing endmodule"));
                     }
                     let item = match self.peek() {
+                        "enum" | "struct" | "typedef" => {
+                            return Err(Diagnostic::new(
+                                "EXPLICIT_STORAGE",
+                                self.sp(),
+                                "declare hardware explicitly as wire or reg",
+                            )
+                            .help("use localparam for named values and slices for fields"))
+                        }
                         "memory" | "grayptr" | "arst" => {
                             return Err(Diagnostic::new(
                                 "REMOVED_PRIMITIVE",
@@ -891,7 +916,10 @@ impl Parser {
                             body.push(Item::FsmDecl(n.clone(), ev, s.join(self.prev())));
                             Item::Fsm(self.fsm(n, s)?)
                         }
-                        x if Self::is_id(x) && Self::is_id(self.next(1)) && self.next(2) == "(" => {
+                        x if Self::is_id(x)
+                            && (self.next(1) == "#"
+                                || Self::is_id(self.next(1)) && self.next(2) == "(") =>
+                        {
                             Item::Instance(self.instance()?)
                         }
                         _ => Item::Stmt(self.stmt()?),

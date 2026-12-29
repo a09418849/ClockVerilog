@@ -1,0 +1,66 @@
+// VESA 1280x720 timing in pairs. A stall holds all counters and the output.
+// Horizontal positions are counted from sync start, two samples per beat.
+module dp_bars(inclk vclk; inrst rst; input ready @(posedge vclk);
+    output valid; output even; output odd; output hsync; output vsync;
+    output sof; output eol;);
+    reg [9:0] x @(posedge vclk);
+    reg [9:0] y @(posedge vclk);
+    reg [7:0] frame @(posedge vclk);
+    wire valid = x.q >= 10'd130 && x.q < 10'd770 && y.q >= 10'd25 && y.q < 10'd745;
+    wire hsync = x.q < 10'd20;
+    wire vsync = y.q < 10'd5;
+    wire sof = x.q == 10'd130 && y.q == 10'd25;
+    wire eol = x.q == 10'd769 && valid;
+    if (rst.sync(3)) begin
+        x.d = 10'd0;
+        y.d = 10'd0;
+        frame.d = 8'd0;
+    end else if (ready || !valid) begin
+        if (x.q == 10'd824) begin
+            x.d = 10'd0;
+            if (y.q == 10'd749) begin
+                y.d = 10'd0;
+                frame.d = frame.q + 8'd1;
+            end else y.d = y.q + 10'd1;
+        end else x.d = x.q + 10'd1;
+    end
+    // Eight vertical bars and a changing line/frame identification byte.
+    reg [6:0] offset @(posedge vclk);
+    reg [2:0] bar @(posedge vclk);
+    if (!valid || rst.sync(3)) begin
+        offset.d = 7'd0;
+        bar.d = 3'd0;
+    end else if (ready) begin
+        if (offset.q == 7'd79) begin
+            offset.d = 7'd0;
+            bar.d = bar.q + 3'd1;
+        end else offset.d = offset.q + 7'd1;
+    end
+    localparam [23:0] palette {8} = {24'h000000,24'h0000ff,24'hff0000,24'hff00ff,
+        24'h00ff00,24'h00ffff,24'hffff00,24'hffffff};
+    wire [23:0] rgb = palette[bar.q];
+    wire [7:0] tag = y.q[7:0] ^ frame.q;
+    wire [23:0] even = {rgb[23:8],rgb[7:0] ^ tag};
+    wire [23:0] odd = even ^ 24'h000001;
+endmodule
+
+module dp_720p(inclk pclk; inclk vclk; inclk link; inrst rst;
+    input run @(posedge pclk); input tps2 @(posedge pclk);
+    input valid @(posedge vclk); input [23:0] even @(posedge vclk);
+    input [23:0] odd @(posedge vclk); output ready;
+    output lane0; output lane1; output tx_error;);
+    dp_source #(.HD(1)) source(.pclk(pclk),.vclk(vclk),.link(link),.rst(rst),
+        .run(run),.tps2(tps2),.valid(valid),.even(even),.odd(odd),.ready(wire ready),
+        .lane0(wire [9:0] lane0),.lane1(wire [9:0] lane1),.tx_error(wire tx_error));
+endmodule
+
+// Retain the compact default specialization as a separately usable top.
+module dp_compact(inclk pclk; inclk vclk; inclk link; inrst rst;
+    input run @(posedge pclk); input tps2 @(posedge pclk);
+    input valid @(posedge vclk); input [23:0] even @(posedge vclk);
+    input [23:0] odd @(posedge vclk); output ready;
+    output lane0; output lane1; output tx_error;);
+    dp_source source(.pclk(pclk),.vclk(vclk),.link(link),.rst(rst),
+        .run(run),.tps2(tps2),.valid(valid),.even(even),.odd(odd),.ready(wire ready),
+        .lane0(wire [9:0] lane0),.lane1(wire [9:0] lane1),.tx_error(wire tx_error));
+endmodule

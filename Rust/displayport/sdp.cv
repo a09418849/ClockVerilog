@@ -1,0 +1,32 @@
+// Nibble lookup for GF(16) with modulus x^4+x+1.
+// Each result packs two feedback coefficients, 3*f and 2*f.
+module dp_rs_step(inclk clk; input [7:0] state @(posedge clk);
+    input [3:0] nibble @(posedge clk); output updated;);
+    localparam [7:0] coeff {16} = {
+        8'h2d,8'h1f,8'h49,8'h7b,8'he5,8'hd7,8'h81,8'hb3,
+        8'h9e,8'hac,8'hfa,8'hc8,8'h56,8'h64,8'h32,8'h00
+    };
+    wire [7:0] updated = coeff[nibble ^ state[7:4]] ^ {state[3:0],4'd0};
+endmodule
+
+// External packet word interface. Header bytes are separate code words.
+// Four bytes of data share one parity byte. Bits [3:0] enter first.
+module dp_sdp_parity(inclk clk; input [31:0] data @(posedge clk);
+    input header @(posedge clk); input [31:0] received @(posedge clk);
+    output parity; output mismatch;);
+    dp_rs_step n0(.clk(clk),.state(8'd0),.nibble(data[3:0]),.updated(wire [7:0] s0));
+    dp_rs_step n1(.clk(clk),.state(s0),.nibble(data[7:4]),.updated(wire [7:0] s1));
+    wire [7:0] init2 = header ? 8'd0 : s1;
+    dp_rs_step n2(.clk(clk),.state(init2),.nibble(data[11:8]),.updated(wire [7:0] s2));
+    dp_rs_step n3(.clk(clk),.state(s2),.nibble(data[15:12]),.updated(wire [7:0] s3));
+    wire [7:0] init4 = header ? 8'd0 : s3;
+    dp_rs_step n4(.clk(clk),.state(init4),.nibble(data[19:16]),.updated(wire [7:0] s4));
+    dp_rs_step n5(.clk(clk),.state(s4),.nibble(data[23:20]),.updated(wire [7:0] s5));
+    wire [7:0] init6 = header ? 8'd0 : s5;
+    dp_rs_step n6(.clk(clk),.state(init6),.nibble(data[27:24]),.updated(wire [7:0] s6));
+    dp_rs_step n7(.clk(clk),.state(s6),.nibble(data[31:28]),.updated(wire [7:0] s7));
+    wire [31:0] hb = {s7[3:0],s7[7:4],s5[3:0],s5[7:4],s3[3:0],s3[7:4],s1[3:0],s1[7:4]};
+    wire [31:0] db = {24'd0,hb[31:24]};
+    wire [31:0] parity = header ? hb : db;
+    wire mismatch = header ? (received != parity) : (received[7:0] != parity[7:0]);
+endmodule

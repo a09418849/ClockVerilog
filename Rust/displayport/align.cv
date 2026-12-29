@@ -1,0 +1,56 @@
+// Optional raw-PMA adapter. Search both K28.5 polarities at all ten offsets.
+// Require three consistent comma observations before accepting the offset.
+module dp_align(inclk clk; inrst rst; input [9:0] chunk @(posedge clk);
+    output word; output aligned; output offset.q;);
+    reg [9:0] previous @(posedge clk);
+    reg [3:0] candidate @(posedge clk);
+    reg [1:0] hits @(posedge clk);
+    reg [3:0] offset @(posedge clk);
+    reg [13:0] age @(posedge clk);
+    reg acquired @(posedge clk);
+    previous.d = chunk;
+    wire [19:0] window = {chunk,previous.q};
+    wire hit0 = window[9:0] == 10'h17c || window[9:0] == 10'h283;
+    wire hit1 = window[10:1] == 10'h17c || window[10:1] == 10'h283;
+    wire hit2 = window[11:2] == 10'h17c || window[11:2] == 10'h283;
+    wire hit3 = window[12:3] == 10'h17c || window[12:3] == 10'h283;
+    wire hit4 = window[13:4] == 10'h17c || window[13:4] == 10'h283;
+    wire hit5 = window[14:5] == 10'h17c || window[14:5] == 10'h283;
+    wire hit6 = window[15:6] == 10'h17c || window[15:6] == 10'h283;
+    wire hit7 = window[16:7] == 10'h17c || window[16:7] == 10'h283;
+    wire hit8 = window[17:8] == 10'h17c || window[17:8] == 10'h283;
+    wire hit9 = window[18:9] == 10'h17c || window[18:9] == 10'h283;
+    wire [9:0] mask = {hit9,hit8,hit7,hit6,hit5,hit4,hit3,hit2,hit1,hit0};
+    wire [3:0] index_sum = ({4{hit1}} & 4'd1) |
+        ({4{hit2}} & 4'd2) |
+        ({4{hit3}} & 4'd3) |
+        ({4{hit4}} & 4'd4) |
+        ({4{hit5}} & 4'd5) |
+        ({4{hit6}} & 4'd6) |
+        ({4{hit7}} & 4'd7) |
+        ({4{hit8}} & 4'd8) |
+        ({4{hit9}} & 4'd9);
+    wire single = mask != 10'd0 && (mask & (mask - 10'd1)) == 10'd0;
+    if (rst.sync(3)) begin
+        acquired.d = 1'b0;
+        age.d = 14'd0;
+        hits.d = 2'd0;
+        offset.d = 4'd0;
+        candidate.d = 4'd0;
+    end else if (single) begin
+        age.d = 14'd0;
+        if (candidate.q != index_sum) begin
+            candidate.d = index_sum;
+            hits.d = 2'd1;
+        end else if (hits.q == 2'd2) begin
+            acquired.d = 1'b1;
+            offset.d = candidate.q;
+        end else hits.d = hits.q + 2'd1;
+    end else if (age.q == 14'h3fff) begin
+        acquired.d = 1'b0;
+        hits.d = 2'd0;
+    end else age.d = age.q + 14'd1;
+    wire [19:0] shifted = window >> offset.q;
+    wire [9:0] word = shifted[9:0];
+    wire aligned = acquired.q;
+endmodule

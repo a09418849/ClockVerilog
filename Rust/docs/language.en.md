@@ -2,17 +2,24 @@
 
 **English** · [繁體中文](language.zh-TW.md)
 
-Version 0.4.0. Each code excerpt links to a compiled source file or its generated RTL. For full outputs
+Version 0.5.0. Each code excerpt links to a compiled source file or its generated RTL. For full outputs
 captured from the Rust compiler, see the [counter RTL](../generated/quickstart.v)
 and the asynchronous FIFO [RTL](../generated/async_fifo.v), [Yosys JSON](../generated/async_fifo.json),
 and [SDC template](../generated/async_fifo.sdc). Regenerate the
 [complete set](../generated/) with `python3 scripts/verify.py --with-yosys`.
 
-## Designing with 0.4.0
+## Synchronizer visibility and elaboration in 0.5.0
+
+- `{en.sync(3)}` and `{1{en.sync(3)}}` still expose only one synchronizer tap. Assigning these wrappers as aliases triggers `SYNC_ALIAS`. A real concatenation is legal. The [packing example](../tutorial/packing.cv) declares nine bits for `{8'b0,en.sync(3)}`. A scalar destination truncates the eight high bits and emits `W_TRUNCATE`. Simple one-bit identities with zero or one retain their source load and can emit `W_SYNC_TRANSPARENT`. The compiler preserves the original four-state operation.
+- Use explicit wire and reg declarations. The language excludes enum and struct types. [Constant tables](../displayport/sdp.cv) use a localparam with an explicit packed width of 1 to 128 bits, a power-of-two depth from 2 to 1024 and an exact number of known, equally sized literals. The rightmost entry has index zero. Read with `coeff[index]`. The address carries the clock domain. The backend emits a combinational Verilog function with an unknown default. Each address counts as one lookup port. Check mapped fanout separately.
+- [Named specialization](../displayport/video.cv) evaluates the override in the parent scope, recomputes the child constants and checks widths, domains and loads using the resulting ports. Repeated parameter sets share RTL. Unknown or duplicate overrides, recursive modules, run-time values and overrides of localparam or extern declarations fail. Any design that uses overrides should select its top by name. Generated specialization suffixes are internal.
+- Dynamic bank reads count each address bit at its own mux level. Reading 16 eight-bit words gives 64, 32, 16 and 8 select loads from LSB to MSB. A dynamic write charges address comparisons and data distribution across the bank. [Separate the read branch](../examples/array_concat.cv) or try `-B` before changing limits. The estimate recognizes identical aligned concatenation fields and reports one longest named mux path per module.
+
+## Designing with 0.5.0
 
 [Design intent, synchronizer loads and Verilog comparisons](intent.en.md)
 
-Module-level `parameter` and `localparam` definitions are evaluated in dependency order before port widths. Cyclic or unknown expressions fail. Values are frozen as localparams in RTL. Instance overrides are unsupported. Ordinary signals still require definition before use. See [guard.cv](../tutorial/guard.cv).
+Module-level `parameter` and `localparam` definitions are evaluated in dependency order before port widths. Cyclic or unknown expressions fail. Values are frozen as localparams in RTL. Named instance overrides are resolved before checking each specialization. Ordinary signals still require definition before use. See [guard.cv](../tutorial/guard.cv).
 
 In the header, `outclk PCLK = HCLK;` forwards a local `inclk` only. Data, inversion and gating expressions are rejected. Reset forwarding uses `outrst PRESETn;` with `wirerst PRESETn = HRESETn;`. See the [bridge](../benchmarks/amba/ahb_to_apb.cv).
 
@@ -699,7 +706,7 @@ The JSON array retains its `if_cdc` key. Each entry now includes `branch` (`if_c
 
 ### Broadcast writes and diagnostics
 
-The word count `{N}` is one-dimensional and must be a power of two from 2 through 1024. Use `[:]` only for writes of a full word with an exact-width constant outside marked CDC branches. A broadcast to 256 or more bits triggers `W_ARRAY_FANOUT`. One control root may write disjoint words or bits. A dynamic address potentially overlaps every word. An array still has one owner.
+The word count `{N}` is one-dimensional and must be a power of two from 2 through 1024. Use `[:]` only for writes of a full word with an exact-width constant outside marked CDC branches. A broadcast to 256 or more bits triggers `W_ARRAY_FANOUT`. One control root may write disjoint words or bits. A dynamic address potentially overlaps every word. Independent roots may own disjoint constant word indices. Dynamic or broadcast writes reserve the entire array.
 
 Replace `[:]` with `[*]` in [controls.cv](../tutorial/controls.cv) to reproduce this diagnostic. The compiler gives up to three suggestions per error in priority order.
 
@@ -816,8 +823,8 @@ clocks, Gray skew, I/O delays and technology-specific constraints need
 manual completion. Static metadata does not prove CDC safety.
 
 Supported subset: no implicit net creation; unsigned expressions,
-static ranges, constant elaboration (including `$clog2`), default-fixed
-`parameter` values emitted as localparams, one owner per DFF or array, no
+static ranges, constant elaboration (including `$clog2`), specialized
+`parameter` values emitted as localparams, one owner per DFF or array word, no
 arbitrary procedural loop, no generate, no general RAM inference, no
 signed or SystemVerilog type system. No arbitrary Verilog parser.
 See [verification.md](verification.md).

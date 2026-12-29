@@ -2,17 +2,24 @@
 
 [English](language.en.md) · **繁體中文**
 
-版本 0.4.0。程式片段均連回已編譯的原始碼或實際輸出的 RTL。實際 Rust 編譯產物可參考
+版本 0.5.0。程式片段均連回已編譯的原始碼或實際輸出的 RTL。實際 Rust 編譯產物可參考
 [計數器 RTL](../generated/quickstart.v) 與非同步 FIFO 的
 [RTL](../generated/async_fifo.v)、[Yosys JSON](../generated/async_fifo.json)、
 [SDC 模板](../generated/async_fifo.sdc)。執行 `python3 scripts/verify.py --with-yosys`
 可重新產生[全部輸出](../generated/)。
 
-## 0.4.0 設計與審查
+## 0.5.0 的同步器可見性與編譯期展開
+
+- `{en.sync(3)}` 和 `{1{en.sync(3)}}` 仍然只取用同一個同步器輸出，拿來另取別名會觸發 `SYNC_ALIAS`。真正的多項串接可以使用。[打包範例](../tutorial/packing.cv) 以九位元接收 `{8'b0,en.sync(3)}`。若左側只有一位元，高八位會被截掉，並出現 `W_TRUNCATE`。對於特定與 0 或 1 運算後值不變的單位元寫法，會追蹤同步器來源並提出 `W_SYNC_TRANSPARENT`，保留原本的四態運算。
+- 明確宣告 wire 或 reg。語言不提供 enum 和 struct 型別。[常數查表](../displayport/sdp.cv) 使用 localparam，單筆位寬須明訂為 1 至 128，筆數為 2 至 1024 的二次冪。必須提供剛好相符的已知、等寬常數字面值，最右邊一筆索引為 0。以 `coeff[index]` 讀取，時脈域取自位址。後端輸出帶未知預設值的 Verilog 組合函式，位址負載按查表埠計算，映射後須另查扇出。
+- [具名參數特化](../displayport/video.cv) 先在上層求出覆寫值，再重新計算下層常數，檢查連接埠位寬、時脈域及負載。相同參數組合會共用 RTL。未知或重複參數、遞迴實例、執行期數值、覆寫 localparam 或 extern 都會失敗。建議明確指定頂層名稱，避免依賴編譯器自動產生的特化後綴。
+- 動態陣列讀取按每層多工器計算位址負載。讀取 16 筆八位元資料，從最低位到最高位依序為 64、32、16、8。動態寫入也計入位址比較及資料分送。可先[分開讀取分支](../examples/array_concat.cv)或試用 `-B`。估算會排除串接兩側可證明對齊且相同的欄位。每個模組只列一條最長的具名多工路徑。
+
+## 0.5.0 設計與審查
 
 [設計意圖、同步器與原始 Verilog 對照](intent.zh-TW.md)
 
-模組層級的 `parameter` 和 `localparam` 先按相依關係求值，可用在輸入埠寬。循環相依與無法解析的常數會被拒絕。輸出 RTL 使用固定的 localparam，沒有實例覆寫。其餘資料宣告仍須先定義再使用。見 [guard.cv](../tutorial/guard.cv)。
+模組層級的 `parameter` 和 `localparam` 先按相依關係求值，可用在輸入埠寬。循環相依與無法解析的常數會被拒絕。實例可具名覆寫參數，輸出 RTL 使用固定的 localparam。其餘資料宣告仍須先定義再使用。見 [guard.cv](../tutorial/guard.cv)。
 
 表頭的 `outclk PCLK = HCLK;` 只允許轉送本模組的 `inclk`，禁止資料、反相或閘控運算。既有重置轉送寫成 `outrst PRESETn;` 搭配 `wirerst PRESETn = HRESETn;`。見[橋接器](../benchmarks/amba/ahb_to_apb.cv)。
 
@@ -649,7 +656,7 @@ JSON 沿用 `if_cdc` 陣列名稱。每筆資料增加 `branch`，其值為 `if_
 
 ### 整批寫入與錯誤提示
 
-名稱後的 `{N}` 是字數，限一維、深度為 2 到 1024 的二次冪。只允許在寫入端以 `[:]` 選取所有字，必須指定完整位元範圍並提供等寬常數，不能用在標記跨域的分支。整批寫入達 256 位元時會發出 `W_ARRAY_FANOUT`。同一控制區塊可寫入互不重疊的字或位元。動態位址可能與任何字重疊。每個陣列只能有一個驅動來源。
+名稱後的 `{N}` 是字數，限一維、深度為 2 到 1024 的二次冪。只允許在寫入端以 `[:]` 選取所有字，必須指定完整位元範圍並提供等寬常數，不能用在標記跨域的分支。整批寫入達 256 位元時會發出 `W_ARRAY_FANOUT`。同一控制區塊可寫入互不重疊的字或位元。動態位址可能與任何字重疊。不同區塊可以各自擁有互不重疊的常數字索引。動態或整批寫入保留整個陣列的驅動權。
 
 把 [controls.cv](../tutorial/controls.cv) 的 `[:]` 改成 `[*]` 即可重現下列診斷。每則錯誤最多列出三個建議，按優先順序排列。
 
@@ -757,6 +764,6 @@ CDC setup/hold multicycle endpoint 及 cycle 都要填寫，否則 error。
 generated clock、Gray skew、I/O delay 及物理約束需手動補齊。
 
 目前為 unsigned、靜態位寬及 range、常數運算（含 $clog2）、
-固定 parameter（輸出 localparam）。不提供 signed、parameter override、
+具名參數特化（輸出 localparam）。不提供 signed、
 任意程序迴圈、generate、任意 RAM inference 或 Verilog 原碼 parser。
 詳見[驗證與限制](verification.zh-TW.md)。

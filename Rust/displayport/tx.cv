@@ -1,0 +1,103 @@
+// Two simultaneous RGB888 pixels. A batch consists of eight accepted pairs.
+// Physical link has no ready signal. Wait for an entire TU before sending BE.
+module dp_source(inclk pclk; inclk vclk; inclk link; inrst rst;
+    input run @(posedge pclk); input tps2 @(posedge pclk);
+    input valid @(posedge vclk); input [23:0] even @(posedge vclk);
+    input [23:0] odd @(posedge vclk); output ready;
+    output lane0; output lane1; output tx_error;);
+    parameter [0:0] HD = 1'b0;
+    reg [6:0] unit @(posedge link);
+    reg [6:0] slot @(posedge link);
+    reg [9:0] row @(posedge link);
+    reg [2:0] train @(posedge link);
+    reg [1:0] phase @(posedge link);
+    reg live @(posedge link);
+    wire streaming @(posedge link) = run.sync(3) && !rst.sync(3);
+    wire training2 @(posedge link) = tps2.sync(3) && !streaming;
+    wire enabled @(posedge vclk) = run.sync(3) && !rst.sync(3);
+    wire more = HD && unit.q < 7'd79;
+    wire prefetch = more && slot.q == 7'd66;
+    wire pop = prefetch || (live.q && slot.q >= 7'd31 && slot.q < 7'd55 && phase.q == 2'd0);
+    dp_pair_fifo queue(.wr_clk(vclk),.rd_clk(link),.rst(rst),
+        .push(enabled && valid),.pop(pop),.even({2'd0,even}),.odd({2'd0,odd}),
+        .full(wire full),.empty(wire empty),.batch(wire batch),.primed(wire primed),.valid(wire have_pixel),
+        .first(wire [25:0] a),.second(wire [25:0] b));
+    wire available = HD ? primed : batch;
+    wire ready = enabled && !full;
+    if (!streaming) begin
+        slot.d = 7'd0;
+        live.d = 1'b0;
+        row.d = 10'd0;
+        unit.d = 7'd0;
+    end else if (!live.q) begin
+        if (available) live.d = 1'b1;
+    end else if (slot.q == 7'd95) begin
+        if (available) begin
+            slot.d = 7'd0;
+            if ((HD && row.q == 10'd719) || (!HD && row.q == 10'd3)) row.d = 10'd0;
+            else row.d = row.q + 10'd1;
+            unit.d = 7'd0;
+        end
+    end else if (HD && slot.q == 7'd66 && unit.q < 7'd79) begin
+        slot.d = 7'd32;
+        unit.d = unit.q + 7'd1;
+    end else slot.d = slot.q + 7'd1;
+    if (!training2) train.d = 3'd0;
+    else train.d = train.q + 3'd1;
+    if (slot.q == 7'd66) phase.d = 2'd1;
+    else if (slot.q < 7'd31 || phase.q == 2'd2) phase.d = 2'd0;
+    else phase.d = phase.q + 2'd1;
+    wire [8:0] eq_prefix = train.q == 3'd2 ? 9'h0cb : 9'h04a;
+    wire [8:0] pattern = (training2 && train.q < 3'd2) ? 9'h1bc : eq_prefix;
+
+    // Lane-specific MSA bytes, high byte first. Two 9-byte groups per lane.
+    // Pixel/link ratio 74.25/162 = 15019/32768 to nearest integer.
+    localparam [15:0] attributes {32} = {
+        16'h0000,16'h0000,16'h0000,16'h0000,
+        16'h0000,16'h0020,16'h0000,16'h0080,
+        16'h0000,16'h0410,16'h0000,16'habab,
+        16'h3a3a,16'h0000,16'h0104,16'h0000,
+        16'h0208,16'h0000,16'h062c,16'h0000,
+        16'habab,16'h3a3a,16'h0000,16'h0000,
+        16'h0000,16'h0000,16'h0000,16'h0000,
+        16'h0000,16'h0000,16'h0000,16'h0000
+    };
+    localparam [15:0] hd_attr {32} = {
+        16'h0000,16'h0000,16'h0000,16'h0000,
+        16'h0000,16'h0020,16'h0000,16'h0080,
+        16'h0000,16'hd000,16'h0205,16'habab,
+        16'h3a3a,16'h0000,16'h0528,16'h0000,
+        16'h1904,16'h0001,16'hee72,16'h0206,
+        16'habab,16'h3a3a,16'h0000,16'h0000,
+        16'h0000,16'h0000,16'h0000,16'h0000,
+        16'h0000,16'h0000,16'h0000,16'h0000
+    };
+    wire [15:0] attr = HD ? hd_attr[slot.q[4:0]] : attributes[slot.q[4:0]];
+    wire [15:0] green_blue = phase.q == 2'd2 ? {b[15:8],a[15:8]} : {b[7:0],a[7:0]};
+    wire [15:0] colors = phase.q == 2'd1 ? {b[23:16],a[23:16]} : green_blue;
+    wire frame = row.q == 10'd0;
+    wire pixels = slot.q >= 7'd32 && slot.q <= 7'd55;
+    wire msa = frame && slot.q >= 7'd9 && slot.q <= 7'd26;
+    wire [15:0] blank = (slot.q == 7'd2 || slot.q == 7'd5 || slot.q == 7'd69 || slot.q == 7'd72) ? 16'habab : 16'd0;
+    wire [15:0] header = msa ? attr : blank;
+    wire [15:0] dat = pixels ? colors : header;
+    wire start = (slot.q == 7'd0 && frame) || slot.q == 7'd67;
+    wire ss = frame && (slot.q == 7'd7 || slot.q == 7'd8);
+    wire se = frame && slot.q == 7'd27;
+    wire be = slot.q == 7'd31;
+    wire fs = slot.q == 7'd56;
+    wire fe = slot.q == 7'd66;
+    wire control = start || ss || se || be || fs || fe;
+    wire [7:0] first_k = slot.q == 7'd0 ? 8'h1c : 8'hbc;
+    wire [7:0] kval = ({8{start}} & first_k) | ({8{ss}} & 8'h5c) |
+        ({8{se}} & 8'hfd) | ({8{be}} & 8'hfb) | ({8{fs}} & 8'hfe) | ({8{fe}} & 8'hf7);
+    wire [8:0] s0 = control ? {1'b1,kval} : {1'b0,dat[7:0]};
+    wire [8:0] s1 = control ? {1'b1,kval} : {1'b0,dat[15:8]};
+    wire [8:0] send0 = live.q ? s0 : pattern;
+    wire [8:0] send1 = live.q ? s1 : pattern;
+    dp_lane_tx left_tx(.clk(link),.rst(rst),.raw(send0),.scramble(live.q),
+        .serial(wire [9:0] lane0),.bad(wire err0));
+    dp_lane_tx right_tx(.clk(link),.rst(rst),.raw(send1),.scramble(live.q),
+        .serial(wire [9:0] lane1),.bad(wire err1));
+    wire tx_error = err0 || err1 || (pop && empty) || (pixels && phase.q == 2'd1 && !have_pixel);
+endmodule

@@ -20,7 +20,17 @@ mkdir -p build
 ./target/release/clockverilog --help
 ```
 
-## 0.4.0 設計與審查
+## 0.5.0 的編譯檢查與影像範例
+
+單項串接無法替同步器另取別名。真正的[九位元串接](tutorial/packing.cv)可以編譯。動態陣列位址納入扇出檢查，互不重疊的常數字可分別驅動，並支援常數查表與具名實例參數。詳見[語言說明](docs/language.zh-TW.md)。
+
+[雙通道 DisplayPort 實驗](displayport/README.zh-TW.md)在四個時脈下逐一核對兩幀 720p，共 1,843,200 個像素。上游比對涵蓋編解碼、擾碼及 SDP 同位元。完整鏈路互通、實體層及板卡仍待驗證。從 Rust 目錄執行以下指令即可檢查全部模組。
+
+```sh
+cargo run --locked --offline -- -B displayport/*.cv --check --top dp_demo
+```
+
+## 0.5.0 設計與審查
 
 先描述可以觀察的時序行為，再決定資料重置、延遲與跨域策略。用 `pip()` 的括號指定暫存位置，第二個引數檢查最長內部級數，旁路運算元自動對齊。 [設計意圖、同步器與原始 Verilog 對照](docs/intent.zh-TW.md)
 
