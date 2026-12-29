@@ -80,7 +80,7 @@ fn encode(m: &Metadata, yosys: bool) -> String {
         format!(
             concat!(
                 "{{\"module\":{},\"source\":{},\"source_net\":{},\"source_domain\":{},",
-                "\"domain\":{},\"prefix\":{},\"stages\":{},\"width\":{},\"cross\":{}}}"
+                "\"domain\":{},\"prefix\":{},\"group\":{},\"registers\":{},\"stages\":{},\"width\":{},\"cross\":{}}}"
             ),
             quote(&s.module),
             quote(&s.source),
@@ -88,6 +88,8 @@ fn encode(m: &Metadata, yosys: bool) -> String {
             quote(&s.source_domain.to_string()),
             quote(&s.destination.to_string()),
             quote(&s.prefix),
+            quote(s.label()),
+            list(1..=s.stages, |i| quote(&s.register(i))),
             s.stages,
             s.width,
             flag(s.cross)
@@ -167,9 +169,6 @@ fn encode(m: &Metadata, yosys: bool) -> String {
         quote(if r.asynchronous{"asynchronous"}else{"synchronous"}),
         quote(if r.active_low{"active_low"}else{"active_high"}))
     });
-    let branches = list(&m.branches, |b| {
-        format!("{{\"module\":{},\"source\":{},\"name\":{},\"group\":{},\"width\":{},\"estimated_loads\":{}}}",quote(&b.module),quote(&b.source),quote(&b.name),quote(&b.label),b.width,b.loads)
-    });
     let externals = list(&m.externals, |s| quote(s));
     let loads = list(&m.loads, |v| {
         format!(
@@ -182,7 +181,7 @@ fn encode(m: &Metadata, yosys: bool) -> String {
     });
     let fanout = m.fanout;
     format!(
-        "{{\n\"fanout_limit\":{fanout},\"rtl_loads\":{loads},\"branches\":{branches},\n\"ports\":{{{ports}}},\n\"syncs\":{syncs},\n\"if_cdc\":{crossings},\n\
+        "{{\n\"fanout_limit\":{fanout},\"rtl_loads\":{loads},\n\"ports\":{{{ports}}},\n\"syncs\":{syncs},\n\"if_cdc\":{crossings},\n\
          \"instances\":{instances},\n\"symbols\":{types},\n\"events\":{events},\n\
          \"clock_gates\":{gates},\n\"reset_connections\":{resets},\n\"externals\":{externals}\n}}\n"
     )
@@ -232,6 +231,10 @@ fn physical(d: &Domain, path: &str, clocks: &BTreeMap<String, String>) -> Domain
         Domain::Async(c) => Domain::Async(join(path, c)),
     }
 }
+// Opposite edges of the same physical clock are still timed paths.
+fn same_clock(a: &Domain, b: &Domain) -> bool {
+    a == b || matches!((a,b), (Domain::Clock(_,x),Domain::Clock(_,y)) if x==y)
+}
 /// Returns SDC/Tcl with deliberate mandatory fields. The caller must fill
 /// clocks and mapped endpoint selectors. False paths are only to stage one.
 pub fn sdc(m: &Metadata, top: &str) -> Result<String> {
@@ -261,10 +264,6 @@ pub fn sdc_periods(m: &Metadata, top: &str, periods: &BTreeMap<String, f64>) -> 
         }
     }
     let mut commands = vec![];
-    if m.sdc_fanout {
-        commands.push(format!("set_max_fanout {} [current_design]", m.fanout));
-    }
-
     let mut clocks = BTreeMap::new();
     for p in ports {
         if p.kind == PortKind::InClock {
@@ -317,15 +316,12 @@ pub fn sdc_periods(m: &Metadata, top: &str, periods: &BTreeMap<String, f64>) -> 
         commands: &mut Vec<String>,
         counter: &mut usize,
     ) {
-        for b in m.branches.iter().filter(|b| b.module == modname) {
-            commands.push(format!("# REVIEW group {}: {} -> {} (width {}, estimated RTL loads {}, limit {}). Verify mapped branch and endpoint coverage.",b.label,join(path,&b.source),join(path,&b.name),b.width,b.loads,m.fanout));
-        }
         for load in m
             .loads
             .iter()
             .filter(|v| v.module == modname && v.category == "sync-Q" && v.count > 1)
         {
-            commands.push(format!("# REVIEW sync-Q path {}: {} estimated RTL loads. Check mapped Q and branch pins, transitions and capacitance.",join(path,&load.driver),load.count));
+            commands.push(format!("# REVIEW sync-Q path {}: {} estimated RTL loads. Verify actual mapped loads separately.",join(path,&load.driver),load.count));
         }
         for p in m.ports[modname]
             .iter()
@@ -347,11 +343,18 @@ pub fn sdc_periods(m: &Metadata, top: &str, periods: &BTreeMap<String, f64>) -> 
         for s in m.syncs.iter().filter(|s| s.module == modname) {
             let a = physical(&s.source_domain, path, clocks);
             let b = physical(&s.destination, path, clocks);
-            if a == b {
-                commands.push(format!(
-                    "# {}: same actual domain; no false path",
-                    join(path, &s.prefix)
-                ));
+            let first = join(path, &s.register(1));
+            let last = join(path, &s.register(s.stages));
+            if s.group.is_some() {
+                setup.push(format!("# REVIEW group {}: {first} through {last}. Check chain preservation, reset release and reconvergence. Independent chains can disagree for a cycle.", s.label()));
+            }
+            if same_clock(&a, &b) {
+                let reason = if a == b {
+                    "same actual domain"
+                } else {
+                    "opposite edges of one clock"
+                };
+                commands.push(format!("# {first}: {reason}; no false path"));
                 continue;
             }
             *counter += 1;
@@ -360,15 +363,19 @@ pub fn sdc_periods(m: &Metadata, top: &str, periods: &BTreeMap<String, f64>) -> 
                 buses.entry((bus, b.clone())).or_default().push(key.clone());
             }
             setup.push(format!(
-                "# {} -> {}; logical first-stage register: {}_1 ({} stages)",
-                s.source,
-                b,
-                join(path, &s.prefix),
-                s.stages
+                "# {} -> {}; logical first-stage register: {} ({} stages)",
+                s.source, b, first, s.stages
             ));
             setup.push(format!("set {key} {{}}"));
             setup.push(format!("if {{${key} eq \"\"}} {{error \"Fill {key} with mapped first-stage D pin selector\"}}"));
             check_pins(setup, &key, s.width);
+            if m.syncs.iter().any(|ch| ch.group.is_some()) {
+                // Reject accidentally reused selectors before applying any exceptions.
+                setup.push("set cv_pin_id $cv_pins".into());
+                setup.push("if {[llength [info commands get_object_name]]} {set cv_pin_id [get_object_name $cv_pins]}".into());
+                setup.push(format!("if {{[dict exists $cv_sync_pins $cv_pin_id]}} {{error \"Fill {key} with a distinct mapped first-stage D pin. Check for merged synchronizers\"}}"));
+                setup.push(format!("dict set cv_sync_pins $cv_pin_id {key}"));
+            }
             commands.push(format!("set_false_path -to [get_pins ${key}]"));
         }
         for ((bus, clock), pins) in buses {
@@ -395,7 +402,10 @@ pub fn sdc_periods(m: &Metadata, top: &str, periods: &BTreeMap<String, f64>) -> 
             ));
         }
         for c in m.crossings.iter().filter(|c| c.module == modname) {
-            if physical(&c.from, path, clocks) == physical(&c.to, path, clocks) {
+            if same_clock(
+                &physical(&c.from, path, clocks),
+                &physical(&c.to, path, clocks),
+            ) {
                 continue;
             }
             *counter += 1;
@@ -454,6 +464,9 @@ pub fn sdc_periods(m: &Metadata, top: &str, periods: &BTreeMap<String, f64>) -> 
                 counter,
             );
         }
+    }
+    if m.syncs.iter().any(|ch| ch.group.is_some()) {
+        setup.push("set cv_sync_pins [dict create]".into());
     }
     walk(m, top, "", &clocks, &mut setup, &mut commands, &mut counter);
     setup.push("# Add generated-clock relationships, I/O delay, Gray bus skew and implementation-specific constraints.".into());

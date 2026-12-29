@@ -29,8 +29,28 @@ fn fanout_groups_all_uses_and_allows_output() {
         .replace("sync(3)) low", "sync(3).group(\"left\")) low")
         .replace("sync(3)) high", "sync(3).group(\"right\")) high");
     let branched = compile(&split, &Options::default()).unwrap();
-    assert_eq!(branched.metadata.syncs.len(), 1);
-    assert!(branched.warnings.is_empty());
+    assert_eq!(branched.metadata.syncs.len(), 2);
+    assert!(!branched.warnings.iter().any(|w| w.contains("W_FANOUT")));
+    let narrow = compile(
+        &split,
+        &Options {
+            fanout: 16,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let overload = narrow
+        .warnings
+        .iter()
+        .find(|w| w.contains("W_FANOUT"))
+        .unwrap();
+    assert!(
+        overload.contains("en_sync_3_left")
+            && overload.contains("group left")
+            && overload.contains("24 estimated")
+            && !overload.contains("right")
+    );
+    assert_eq!(narrow.verilog, branched.verilog);
     let exact = compile(
         LOADS,
         &Options {

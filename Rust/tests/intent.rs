@@ -142,18 +142,11 @@ fn fsm_guard_keeps_state_and_full_width_arithmetic() {
         .join("\n");
     assert!(e.contains("W_FANOUT"));
     assert!(e.contains("sum=64") && e.contains("phase_cur=1"));
-    let out = compile(
-        src,
-        &Options {
-            auto_buffer: true,
-            ..Options::default()
-        },
-    )
-    .unwrap();
-    assert_eq!(out.metadata.branches.len(), 10);
+    let out = compile(src, &Options::default()).unwrap();
+    assert!(!out.verilog.contains("buf "));
     assert_eq!(out.verilog.matches("a + b").count(), 1);
     assert_eq!(out.verilog.matches("case (phase_cur)").count(), 1);
-    assert!(out.metadata.branches.iter().all(|b| b.loads <= 16));
+    assert!(out.metadata.loads.iter().any(|l| l.count == 65));
 }
 #[test]
 fn one_reset_warning_keeps_all_reviews() {
@@ -162,7 +155,6 @@ fn one_reset_warning_keeps_all_reviews() {
         src,
         &Options {
             fanout: 91,
-            auto_buffer: true,
             ..Options::default()
         },
     )
@@ -225,30 +217,14 @@ fn forwarded_clock_preserves_parent_domain() {
 #[test]
 fn wide_select_and_mask_share_one_sync_and_keep_tail_bits() {
     let src = include_str!("../tutorial/sync_load.cv");
-    let o = compile(
-        src,
-        &Options {
-            auto_buffer: true,
-            ..Options::default()
-        },
-    )
-    .unwrap();
+    let o = compile(src, &Options::default()).unwrap();
     assert_eq!(o.metadata.syncs.len(), 1);
     assert_eq!(o.metadata.syncs[0].stages, 3);
-    assert_eq!(o.metadata.branches.len(), 10);
-    assert_eq!(
-        o.metadata.branches.iter().map(|b| b.loads).sum::<usize>(),
-        130
-    );
-    assert_eq!(
-        o.metadata.branches.iter().filter(|b| b.loads == 1).count(),
-        2
-    );
     assert!(o
         .metadata
         .loads
         .iter()
-        .any(|x| x.driver == "en_sync_3" && x.count == 10));
+        .any(|x| x.driver == "en_sync_3" && x.count == 130));
     assert_eq!(
         metadata::sdc(&o.metadata, "sync_load")
             .unwrap()

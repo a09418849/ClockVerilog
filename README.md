@@ -20,9 +20,13 @@ No Python, synthesis tool or timing analyzer is needed for these commands. Edit 
 
 [CLI and examples](Rust/README.md) · [Language](Rust/docs/language.en.md) · [Test coverage](Rust/docs/verification.md) · [Verilog IP](verification/verilog-ip.md)
 
-## Diagnostics in 0.5.1
+## Independent synchronizers in 0.6.0
 
-`-f N` defaults to 32. A source above N estimated RTL loads emits `W_FANOUT` with the group, usage sites and loads at each site. Synchronizer taps and their branches get a `.group("name")` suggestion. Exactly N loads are allowed without a warning. Warnings alone return success and allow output. `--check` never writes files. CI that used a nonzero exit status to enforce a fanout budget needs to check the warning explicitly.
+Only an explicit `.sync(n)` accepts `.group("name")`. Each group samples the original source through its own complete chain. Reusing the same group in the same receiving domain shares that chain. The [two-group example](Rust/showcase/groups.cv) emits six synchronization registers. Check the [generated RTL](Rust/showcase/groups.v) and the [SDC template](Rust/showcase/groups.sdc).
+
+**Use separate groups only when consumers can observe the change on different cycles.** For a coherent decision or simultaneous reset release, share one chain. The compiler warns about independent crossings. Synthesis may merge equivalent registers. Review the [rules and migration notes](Rust/docs/language.en.md#distribution).
+
+`-f N` warns above N estimated RTL loads per source (default 32). `W_FANOUT` lists use sites, loads and the group for a synchronizer. Only synchronizer warnings suggest grouping. Changing the threshold leaves RTL and timing constraints unchanged. Warnings allow output. `--check` never writes files.
 
 The compiler resumes at recognizable declarations, control blocks, modules or file boundaries. Errors return a nonzero exit status and preserve existing output files. A conditional block or FSM can report just its first problem. Missing delimiters may force the parser to skip a region. Recheck after fixing errors.
 
@@ -33,7 +37,7 @@ A single-element concatenation cannot alias a synchronizer. [Packing nine bits](
 The [two-lane DisplayPort experiment](Rust/displayport/README.md) checks two 720p frames across four clocks, covering 1,843,200 pixels. Upstream comparisons cover the codec, scrambler and SDP parity. Full link interoperability, PHY and board testing remain open. Check all modules from the Rust directory.
 
 ```sh
-cargo run --locked --offline -- -B displayport/*.cv --check --top dp_demo
+cargo run --locked --offline -- displayport/*.cv --check --top dp_demo
 ```
 
 ## Align operands with `pip()`
@@ -59,32 +63,26 @@ The [handwritten pipeline](Rust/benchmarks/pipeline.v) uses seven clocked assign
 |---|---:|---:|---:|---|
 | Pipeline | 8,128.428 | 8,107.414 | -0.26% | Automatic bypass alignment |
 | APB4 | 672.182 | 667.660 | -0.67% | Full payload reset retained |
-| APB4 / buf | 672.182 | 596.638 | -11.24% | Control reset only. Reset pins 93 → 2, peak 93 → 57 |
-| APB4 / BUF_X1 | 672.182 | 604.884 | -10.01% | Same policy with nine library buffers. Peak 93 → 16 |
+| APB4 / control reset | 672.182 | 596.638 | -11.24% | Reset pins 93 → 2, peak 93 → 57 |
 | AHB-Lite | 1,503.698 | 1,486.408 | -1.15% | SINGLE only. Other modes return a local error |
 | AHB → APB | 766.080 | 770.336 | +0.56% | One capture point, two-cycle ERROR retained |
 | AXI4 | 815.024 | 1,456.350 | +78.69% | Latched configuration and one write slot with refill bubbles |
 
-External Yosys 0.52, ABC and Nangate45 typical cells. These are single-flow measurements of specific implementations. The control-only APB versions require invalid payloads to be ignored and are unsuitable for mandatory data wiping. The extra AXI4 storage has a substantial cost. Physical timing and full protocol certification are outside this experiment.
+External Yosys 0.52, ABC and Nangate45 typical cells. These are single-flow measurements of specific implementations. The control-only APB version requires invalid payloads to be ignored and is unsuitable for mandatory data wiping. The extra AXI4 storage has a substantial cost. Physical timing and full protocol certification are outside this experiment.
 
 [Design intent and reproduction](Rust/docs/intent.en.md) · [AMBA sources](Rust/benchmarks/amba/) · [Language and limits](Rust/docs/language.en.md)
 
-## Checks in 0.4.0
+## RTL checks
 
-- Follow synchronizer Q pins, other registers, inputs and buffer branches separately. Repeats and slices track source bits. The default `-f 32` is an RTL design budget.
-- `-B` partitions eligible FSM writes and synchronous reset controls. Try the [example](Rust/tutorial/guard.cv) with `cargo run --locked --offline -- tutorial/guard.cv -B`.
+- The [wide selection example](Rust/tutorial/sync_load.cv) has two 65-bit uses of one synchronized control. Its Q drives 130 estimated RTL loads.
 - Related reset warnings are grouped while SDC retains each endpoint. Module constants can size inputs. Use `outclk PCLK = HCLK;` to forward an input clock in the same domain.
-
-The [synchronizer example](Rust/tutorial/sync_load.cv) uses `-B` for wide selects and repeated masks. In the 64-bit experiment, synthesis removed portable buffers and left 64 loads on Q. Four retained library buffers reduced the Q load to 4 with 16 sinks per branch.
 
 ## CDC branch scope in 0.3.1
 
 Only `if_cdc`, `else if_cdc` and `else_cdc` permit a reviewed cross-domain register read in their own branch. Nested conditions start a new scope. Plain `if`, `else if` and `else` reject unsynchronized foreign data even inside a marked branch. [Example](Rust/tutorial/cdc_branches.cv) · [Branch rules](Rust/docs/language.en.md#cdc-branches)
 
-## New in 0.3.0
+## Output formats
 
-- Exceeding 32 estimated RTL loads per source or branch now emits a warning. Fan-in and depth produce warnings. Diagnostics show affected files, lines and groups. Review the [limits and migration notes](Rust/README.md#limits).
-- `rst.sync(3).group("gp12")` creates a named buffer branch after a shared synchronizer. `-B` can split simple controls. In the two-leaf test, synthesis removed portable `buf` primitives and peak fanout stayed at 128. A user-supplied buffer cell reduced it to 16 at a cost of 7.980 µm².
 - `--no-attributes` omits vendor hints. `--manifest` writes native metadata. SDC templates require endpoint review. Only explicit `--json` or `--emit json` requests use a locally installed Yosys for netlist export. No synthesis tools, STA programs or cell libraries are shipped.
 
 ## Read and write a register

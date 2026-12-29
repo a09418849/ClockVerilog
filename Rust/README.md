@@ -20,9 +20,13 @@ mkdir -p build
 ./target/release/clockverilog --help
 ```
 
-## Diagnostics in 0.5.1
+## Independent synchronizers in 0.6.0
 
-`-f N` defaults to 32. A source above N estimated RTL loads emits `W_FANOUT` with the group, usage sites and loads at each site. Synchronizer taps and their branches get a `.group("name")` suggestion. Exactly N loads are allowed without a warning. Warnings alone return success and allow output. `--check` never writes files. CI that used a nonzero exit status to enforce a fanout budget needs to check the warning explicitly.
+Only an explicit `.sync(n)` accepts `.group("name")`. Each group samples the original source through its own complete chain. Reusing the same group in the same receiving domain shares that chain. The [two-group example](showcase/groups.cv) emits six synchronization registers. Check the [generated RTL](showcase/groups.v) and the [SDC template](showcase/groups.sdc).
+
+**Use separate groups only when consumers can observe the change on different cycles.** For a coherent decision or simultaneous reset release, share one chain. The compiler warns about independent crossings. Synthesis may merge equivalent registers. Review the [rules and migration notes](docs/language.en.md#distribution).
+
+`-f N` warns above N estimated RTL loads per source (default 32). `W_FANOUT` lists use sites, loads and the group for a synchronizer. Only synchronizer warnings suggest grouping. Changing the threshold leaves RTL and timing constraints unchanged. Warnings allow output. `--check` never writes files.
 
 The compiler resumes at recognizable declarations, control blocks, modules or file boundaries. Errors return a nonzero exit status and preserve existing output files. A conditional block or FSM can report just its first problem. Missing delimiters may force the parser to skip a region. Recheck after fixing errors.
 
@@ -33,7 +37,7 @@ A single-element concatenation cannot alias a synchronizer. [Packing nine bits](
 The [two-lane DisplayPort experiment](displayport/README.md) checks two 720p frames across four clocks, covering 1,843,200 pixels. Upstream comparisons cover the codec, scrambler and SDP parity. Full link interoperability, PHY and board testing remain open. Check all modules from the Rust directory.
 
 ```sh
-cargo run --locked --offline -- -B displayport/*.cv --check --top dp_demo
+cargo run --locked --offline -- displayport/*.cv --check --top dp_demo
 ```
 
 ## Designing with 0.5.0
@@ -42,10 +46,10 @@ Specify observable timing before choosing reset, latency and crossing policies. 
 
 ```sh
 cargo run --locked --offline -- examples/pipeline.cv
-cargo run --locked --offline -- tutorial/guard.cv -B --check
+cargo run --locked --offline -- tutorial/guard.cv --check
 ```
 
-The [synchronizer example](tutorial/sync_load.cv) uses `-B` for wide selects and repeated masks. In the 64-bit experiment, synthesis removed portable buffers and left 64 loads on Q. Four retained library buffers reduced the Q load to 4 with 16 sinks per branch.
+The [wide selection example](tutorial/sync_load.cv) has two 65-bit uses of one synchronized control. Its Q drives 130 estimated RTL loads.
 
 ## CDC branch scope in 0.3.1
 
@@ -56,15 +60,15 @@ cargo run --locked --offline -- tutorial/cdc_branches.cv --check
 ```
 
 <a id="limits"></a>
-## Limits and grouping in 0.3.0
+## RTL limits and grouping
 
 [Five original before/after designs and measured results](docs/optimization.en.md) · [Grouping semantics and portability](docs/language.en.md#distribution)
 
-The first command succeeds with fanout warnings. It identifies the 64-bit guard in `leaf.cv` and both groups in `top.cv`. The second partitions the updates and emits RTL. Hierarchical review entries appear in the SDC template.
+Each leaf has a 64-bit guard. Both reset groups exceed 32 estimated loads. Inspect both first-stage D selectors before using the template.
 
 ```sh
 ./target/release/clockverilog showcase/leaf.cv showcase/top.cv --check
-./target/release/clockverilog showcase/leaf.cv showcase/top.cv -B -b 16 --top top -p clk=10 -o build/top.v --sdc build/top.sdc --manifest build/top.json
+./target/release/clockverilog showcase/leaf.cv showcase/top.cv --top top -p clk=10 -o build/top.v --sdc build/top.sdc --manifest build/top.json
 ```
 
 | Option | Behavior |
@@ -74,11 +78,8 @@ The first command succeeds with fanout warnings. It identifies the 64-bit guard 
 | `-i N` | Warn at N operand bits in reductions and comparisons, default 32 |
 | `-d N` / `-l N` | Warn at N serial wire selections / dependent wire operations, defaults 3 / 32 |
 | `-s N` | Minimum synchronizer stages, 2–64, default 3 |
-| `-B` / `-b N` | Try branching simple guards and eligible FSM writes, target 16 per branch, minimum 2 |
-| `--buffer-cell NAME` | Use an external non-inverting cell with A/Z pins, requires your library |
 | `--no-attributes` | Omit FSM and synchronizer hints in emitted RTL |
 | `-p CLOCK=PERIOD` | Fill a positive top-level clock period in SDC, repeat for multiple clocks |
-| `--sdc-fanout` | Emit design-wide `set_max_fanout` only for supporting tools |
 
 Legacy test budgets are `-f 256` for `apb_master`, `apb_onehot` and `i2c_master`, `-f 64` for `tutorial/controls.cv` and `-f 1024` for `tutorial/bank32.cv`. These examples trigger warnings at the default threshold. A higher limit does not repair a circuit. Review actual loads before changing it.
 

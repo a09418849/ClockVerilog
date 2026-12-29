@@ -2,19 +2,19 @@
 
 [English](verification.md) · **繁體中文**
 
-## 0.5.0 設計與審查
+## 0.6.0 驗證
 
 [設計意圖、同步器與原始 Verilog 對照](intent.zh-TW.md)
 
-[回歸測試](../tests/intent.rs) 核對同步器負載、靜態切片、跨模組連線、FSM 分支、時脈轉送及重置紀錄。`python3 scripts/verify_showcase.py` 另比對有無開啟 `-B` 的 64 位元加法器，重置保持與指定重置值各跑 4,096 拍。舊版本的測試紀錄僅供歷史對照。
+[分群測試](../tests/distribution.rs) 涵蓋完整同步鏈、同群重用、拒絕別名、分群重置及第一級時序例外。[SDC 測試](../scripts/verify_contracts.py) 拒絕漏填、多選和重複腳位，包含不同選取式對應到同一名稱的情況。[RTL 測試](../scripts/verify_showcase.py) 讓其中一群的第一級延後取樣並核對兩個使用端。另外在兩種重置策略下，各用 4,096 拍比對有無屬性的 FSM 加法器。
 
 ## 0.3.1 跨域分支驗證
 
-[分支測試](../tests/cdc_branches.rs) 涵蓋巢狀標記與跨域資料的 256 種組合、混合條件鏈、重置分支、FSM 轉移、診斷與 SDC 條件。執行 `cargo test --offline --locked --test cdc_branches` 即可重跑。選用的 `python3 scripts/verify_showcase.py` 會對預設及 `-B --no-attributes` 兩種輸出各跑 [1,024 組輸入](../tutorial/tb_cdc_branches.v)，檢查穩定資料下的選擇與保持行為，沒有模擬亞穩態。
+[分支測試](../tests/cdc_branches.rs) 涵蓋巢狀標記與跨域資料的 256 種組合、混合條件鏈、重置分支、FSM 轉移、診斷與 SDC 條件。執行 `cargo test --offline --locked --test cdc_branches` 即可重跑。選用的 `python3 scripts/verify_showcase.py` 會對預設及 `--no-attributes` 兩種輸出各跑 [1,024 組輸入](../tutorial/tb_cdc_branches.v)，檢查穩定資料下的選擇與保持行為，沒有模擬亞穩態。
 
-## 0.3.0 驗證
+## 編譯器回歸驗證
 
-本版在 Rust 1.75.0 和 1.101.0 均通過 33 項原生測試。在搜尋路徑中移除合成器與時序工具後，18 個範例、18 份 SDC 模板、105 個非法輸入、外部模組及歷史參考版比對均通過。舊版隨機組合電路的三個輸入估算負載分別為 42、51、49，會觸發新預設限制。另有獨立測試鎖定負載 33 時預設拒絕的行為。
+歷史 Python 參考版沒有 `W_SYNC_TRANSPARENT` 檢查。比對時要求 Rust 在 `a.q.sync(3) & 1'b1` 這個特定測例額外提出警告，其他未預期的警告差異仍會使比對失敗。
 
 `cargo test --locked --offline` 只需 Rust 工具鏈，包含清空執行檔搜尋路徑後的內建範例、原生中繼資料與 SDC 測試。[原創電路對照](optimization.zh-TW.md) 另外記錄 RTL 和映射後的結果。下方 RTL 回歸指令需要 Python 3.9 以上、Icarus Verilog 及 Tcl。只有測試選用的網表匯出時，才需在 `verify.py`、`verify_controls.py`、`verify_docs.py` 加上 `--with-yosys`。
 

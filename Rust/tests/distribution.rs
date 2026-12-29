@@ -9,17 +9,119 @@ fn design(s: &str) -> String {
     )
 }
 #[test]
-fn one_chain_two_branches() {
-    let out = compile(&design("rst.sync(3).group(\"west\")"), &Options::default()).unwrap();
-    assert_eq!(out.metadata.syncs.len(), 1);
-    assert_eq!(out.verilog.matches("buf cvbuf_").count(), 2);
-    assert_eq!(out.verilog.matches(", rst_sync_3)").count(), 2);
-    assert!(out.verilog.contains("rst_sync_3_west"));
+fn complete_sampler_per_group() {
+    let src = include_str!("../showcase/groups.cv");
+    let o = compile(src, &Options::default()).unwrap();
+    assert_eq!(o.metadata.syncs.len(), 2);
+    assert_eq!(o.verilog, include_str!("../showcase/groups.v"));
+    assert_eq!(
+        clockverilog::metadata::sdc(&o.metadata, "groups").unwrap(),
+        include_str!("../showcase/groups.sdc")
+    );
+    assert!(o.warnings.iter().any(|w| w.contains("W_SYNC_GROUP_CDC")));
+    assert!(!o.verilog.contains("buf "));
+    assert_eq!(o.verilog.matches("ASYNC_REG").count(), 6);
+    for (label, target) in [("east", "x"), ("west", "y")] {
+        let chain = o
+            .metadata
+            .syncs
+            .iter()
+            .find(|c| c.label() == label)
+            .unwrap();
+        let mut prev = "en".to_string();
+        for i in 1..=3 {
+            let name = format!("en_sync_{i}_{label}");
+            assert_eq!(chain.register(i), name);
+            assert!(o.verilog.contains(&format!("{name} <= {prev};")));
+            prev = name;
+        }
+        assert!(o
+            .verilog
+            .contains(&format!("if ({prev}) begin\n            {target} <=")));
+    }
+    let sdc = clockverilog::metadata::sdc(&o.metadata, "groups").unwrap();
+    assert_eq!(sdc.matches("set_false_path").count(), 2);
+    assert!(sdc.contains("en_sync_1_east") && sdc.contains("en_sync_1_west"));
+    assert!(!sdc.contains("set_max_fanout"));
+    assert!(o
+        .metadata
+        .loads
+        .iter()
+        .any(|l| l.driver == "en" && l.count == 2));
 }
 #[test]
-fn same_branch_once() {
+fn reuse_only_within_group_and_domain() {
     let out = compile(&design("rst.sync(3).group(\"east\")"), &Options::default()).unwrap();
-    assert_eq!(out.verilog.matches("buf cvbuf_").count(), 1);
+    assert_eq!(out.metadata.syncs.len(), 1);
+    assert_eq!(out.verilog.matches("reg rst_sync_").count(), 3);
+    assert!(out.warnings.is_empty());
+    let mixed = compile(&design("rst.sync(4)"), &Options::default()).unwrap();
+    assert_eq!(mixed.metadata.syncs.len(), 2);
+    assert!(mixed.verilog.contains("rst_sync_4 <= rst_sync_3;"));
+    assert!(mixed.verilog.contains("rst_sync_1_east <= rst;"));
+    let two = design("rst.sync(3).group(\"east\")")
+        .replace("inclk clk;", "inclk clk; inclk bclk;")
+        .replace("reg b @(posedge clk)", "reg b @(posedge bclk)")
+        .replace("b.d = on;", "b.d = 1'b0;");
+    let out = compile(&two, &Options::default()).unwrap();
+    assert_eq!(out.metadata.syncs.len(), 2);
+    assert_ne!(
+        out.metadata.syncs[0].register(1),
+        out.metadata.syncs[1].register(1)
+    );
+    let same = design("on.sync(3).group(\"west\")").replace("rst.sync", "on.sync");
+    let o = compile(&same, &Options::default()).unwrap();
+    assert!(!clockverilog::metadata::sdc(&o.metadata, "m")
+        .unwrap()
+        .contains("set_false_path"));
+    assert!(!o.warnings.iter().any(|w| w.contains("W_SYNC_GROUP_CDC")));
+}
+#[test]
+fn grouped_reset_in_fsm_and_asynchronous_event() {
+    let fsm = include_str!("../examples/fsm_async.cv")
+        .replace("rst.sync(3)", "rst.sync(3).group(\"zone\")");
+    let rtl = compile(&fsm, &Options::default()).unwrap().verilog;
+    assert!(rtl.contains("or posedge rst_sync_3_zone"));
+    assert!(rtl.contains("if (rst_sync_3_zone)"));
+    assert_eq!(rtl.matches("rst_sync_1_zone <= rst;").count(), 1);
+}
+#[test]
+fn reject_non_sync_groups_and_aliases() {
+    for base in [
+        "on",
+        "a.q",
+        "a.d",
+        "on[0]",
+        "a.q[0:0]",
+        "rst",
+        "clk",
+        "rst.force",
+        "(on && on)",
+        "rst.sync",
+        "rst.sync()",
+        "rst.sync(3)[0]",
+        "rst.sync(3).group(\"a\")",
+    ] {
+        let code = design(&format!("{base}.group(\"g\")"));
+        assert_eq!(
+            compile(&code, &Options::default()).unwrap_err().code,
+            "GROUP_SOURCE",
+            "{code}"
+        );
+    }
+    let src =
+        include_str!("../showcase/rhs.cv").replace("if (accepted)", "if (accepted.group(\"x\"))");
+    assert_eq!(
+        compile(&src, &Options::default()).unwrap_err().code,
+        "GROUP_SOURCE"
+    );
+    for expr in ["rst.sync(3).group(\"g\")", "{rst.sync(3).group(\"g\")}"] {
+        let src = design("on").replace("if (on) b.d = on;", &format!("b.d = {expr};"));
+        assert_eq!(
+            compile(&src, &Options::default()).unwrap_err().code,
+            "SYNC_ALIAS"
+        );
+    }
 }
 #[test]
 fn cannot_bypass_stages() {
@@ -93,23 +195,21 @@ fn hierarchy_and_sdc() {
     ] {
         assert!(err.contains(needle), "{err}");
     }
-    assert_eq!(err.matches("= help:").count(), 3);
+    assert_eq!(err.matches("warning[W_FANOUT]").count(), 3);
     let (ok, sdc, err) = cli(&[
-        args[0], args[1], "-B", "-b", "16", "--top", "top", "-p", "clk=10", "--emit", "sdc",
+        args[0], args[1], "--top", "top", "-p", "clk=10", "--emit", "sdc",
     ]);
     assert!(ok, "{err}");
     assert!(
-        sdc.contains("-period 10 ") && sdc.contains("group gp12: rst_sync_3 -> rst_sync_3_gp12")
+        sdc.contains("-period 10 ")
+            && sdc.contains("group gp12: rst_sync_1_gp12 through rst_sync_3_gp12")
     );
     assert!(!sdc.contains("set_max_fanout"));
-    assert_eq!(sdc.matches("set_false_path").count(), 1);
-    assert_eq!(sdc.matches("estimated RTL loads 16").count(), 8);
-    assert!(cli(&["--demo", "--emit", "sdc", "--sdc-fanout"])
-        .1
-        .contains("set_max_fanout 32 [current_design]"));
-    let (ok, data, err) = cli(&[args[0], args[1], "-B", "--emit", "manifest"]);
+    assert_eq!(sdc.matches("set_false_path").count(), 2);
+    assert_eq!(sdc.matches("64 estimated RTL loads").count(), 2);
+    let (ok, data, err) = cli(&[args[0], args[1], "--emit", "manifest"]);
     assert!(
-        ok && data.contains("\"group\":\"gp13\"") && data.contains("\"estimated_loads\":4"),
+        ok && data.contains("\"group\":\"gp13\"") && data.contains("\"estimated_loads\":64"),
         "{err}"
     );
 }
@@ -132,17 +232,20 @@ fn limits_reject_unsafe_values() {
 }
 
 #[test]
-fn data_branches_and_review_warnings() {
-    let (ok, rtl, err) = cli(&[
-        "showcase/rhs.cv",
+fn no_gate_cell_controls_and_review_warnings() {
+    for option in [
         "--buffer-cell",
-        "USER_BUF",
-        "--no-attributes",
-    ]);
-    assert!(
-        ok && rtl.matches("USER_BUF ").count() == 10 && !rtl.contains("(*"),
-        "{err}"
-    );
+        "-B",
+        "--auto-buffer",
+        "-b",
+        "--branch",
+        "--sdc-fanout",
+    ] {
+        let (ok, _, err) = cli(&["--demo", option]);
+        assert!(!ok && err.contains("removed"), "{err}");
+    }
+    let (ok, rtl, err) = cli(&["showcase/rhs.cv", "--no-attributes"]);
+    assert!(ok && !rtl.contains("buf ") && !rtl.contains("(*"), "{err}");
     let (ok, _, err) = cli(&["showcase/alarm_after.cv", "-i", "16", "--check"]);
     assert!(ok && err.contains("W_FANIN"), "{err}");
     let code = "module m(inclk clk; input sel @(posedge clk); input x @(posedge clk); output c;);
@@ -161,10 +264,7 @@ fn data_branches_and_review_warnings() {
     for kind in ["W_MUX_DEPTH", "W_LOGIC_DEPTH"] {
         assert!(out.warnings.iter().any(|w| w.contains(kind)));
     }
-    for flags in [
-        vec!["tutorial/controls.cv"],
-        vec!["tutorial/bank32.cv", "-B"],
-    ] {
+    for flags in [vec!["tutorial/controls.cv"], vec!["tutorial/bank32.cv"]] {
         let (ok, _, err) = cli(&flags);
         assert!(ok && err.contains("W_FANOUT"), "{err}");
     }
@@ -218,4 +318,52 @@ fn repeated_operator_input_counts_as_a_load() {
         }
     )
     .is_ok());
+}
+
+#[test]
+fn keep_opposite_edges_timed_in_sdc() {
+    let src = "module m(inclk c; input p @(posedge c); output r.q;);
+    reg r @(negedge c);
+    if (p.sync(3).group(\"neg\")) r.d = 1'b1;
+    endmodule";
+    let o = compile(src, &Options::default()).unwrap();
+    let sdc = clockverilog::metadata::sdc(&o.metadata, "m").unwrap();
+    assert!(sdc.contains("opposite edges of one clock"));
+    assert!(!sdc.contains("set_false_path"));
+    assert!(o.verilog.contains("always @(negedge c)"));
+}
+
+#[test]
+fn plain_loads_have_no_group_advice() {
+    let o = compile(
+        include_str!("../showcase/rhs.cv"),
+        &Options {
+            fanout: 4,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let diagnostics = o.warnings.join("\n");
+    assert!(diagnostics.contains("W_FANOUT"));
+    assert!(!diagnostics.contains(".group(") && !diagnostics.contains("(group "));
+    assert!(o.metadata.syncs.is_empty());
+}
+
+#[test]
+fn groups_do_not_relax_domain_or_bus_checks() {
+    let src = include_str!("../showcase/groups.cv");
+    for (code, input) in [
+        ("CDC_BUS", src.replace("input en", "input [1:0] en")),
+        ("CDC", src.replace("d[0];", "en;")),
+        ("SYNC_MIN", src.replace("sync(3)", "sync(2)")),
+        (
+            "SYNC_ALIAS",
+            src.replace(
+                "    reg x",
+                "    wire bad @(posedge clk) = en.sync(3).group(\"east\");\n    reg x",
+            ),
+        ),
+    ] {
+        assert_eq!(compile(&input, &Options::default()).unwrap_err().code, code);
+    }
 }

@@ -2,19 +2,19 @@
 
 **English** · [繁體中文](verification.zh-TW.md)
 
-## Designing with 0.5.0
+## Checks in 0.6.0
 
 [Design intent, synchronizer loads and Verilog comparisons](intent.en.md)
 
-[Regression cases](../tests/intent.rs) cover synchronizer loads, slices, child inputs, FSM branches, clock forwarding and reset records. `python3 scripts/verify_showcase.py` compares a 64-bit adder with and without `-B` for 4,096 cycles each with hold and explicit reset values. Earlier version results are historical.
+[Group tests](../tests/distribution.rs) check complete chains, reuse, rejected aliases, grouped resets and first-stage timing exceptions. [SDC tests](../scripts/verify_contracts.py) reject missing, ambiguous and duplicate mapped pins, including different selectors resolving to one name. The [RTL tests](../scripts/verify_showcase.py) inject a delayed first sample into one group and check both consumers. They also compare the FSM adder with and without attributes over 4,096 cycles for each reset policy.
 
 ## 0.3.1 CDC tests
 
-[Branch tests](../tests/cdc_branches.rs) exercise 256 combinations of nested annotations and foreign operands, mixed chains, reset paths, FSM actions, diagnostics and SDC guards. Run `cargo test --offline --locked --test cdc_branches`. The optional `python3 scripts/verify_showcase.py` also runs [1,024 input vectors](../tutorial/tb_cdc_branches.v) with standard output and again with `-B --no-attributes`. This tests selection and hold behavior under stable data, without modeling metastability.
+[Branch tests](../tests/cdc_branches.rs) exercise 256 combinations of nested annotations and foreign operands, mixed chains, reset paths, FSM actions, diagnostics and SDC guards. Run `cargo test --offline --locked --test cdc_branches`. The optional `python3 scripts/verify_showcase.py` also runs [1,024 input vectors](../tutorial/tb_cdc_branches.v) with standard output and again with `--no-attributes`. This tests selection and hold behavior under stable data, without modeling metastability.
 
-## 0.3.0 checks
+## Compiler regression
 
-All 33 native tests passed on Rust 1.75.0 and 1.101.0. With synthesis and timing tools removed from the search path, the 18 examples, 18 SDC templates, 105 invalid inputs, external module checks and historical comparisons passed. The historical random combinational fixture has input load estimates of 42, 51 and 49, all above the new default. A dedicated test requires rejection at 33 loads.
+The historical Python reference has no `W_SYNC_TRANSPARENT` check. The comparison requires this additional Rust warning on the exact `a.q.sync(3) & 1'b1` identity fixture. Unexpected warning differences still fail.
 
 The Rust-only path is `cargo test --locked --offline`. Tests exercise the demo, native metadata and SDC with an empty executable search path. The [original design pairs](optimization.en.md) have separate RTL and mapped measurements. For RTL regression use Python 3.9+, Icarus Verilog and Tcl, with the commands below. Add `--with-yosys` to `verify.py`, `verify_controls.py` and `verify_docs.py` only when testing the optional netlist export.
 

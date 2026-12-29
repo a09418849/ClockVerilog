@@ -4,7 +4,7 @@ mod arrays;
 mod distribution;
 mod specialize;
 use distribution::Distribution;
-pub use distribution::{Branch, LoadEstimate};
+pub use distribution::LoadEstimate;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -90,9 +90,22 @@ pub struct SyncInfo {
     pub source_domain: Domain,
     pub destination: Domain,
     pub prefix: String,
+    pub group: Option<String>,
     pub stages: usize,
     pub width: usize,
     pub cross: bool,
+}
+
+impl SyncInfo {
+    pub fn label(&self) -> &str {
+        self.group.as_deref().unwrap_or("default")
+    }
+    pub fn register(&self, i: usize) -> String {
+        match &self.group {
+            Some(g) => format!("{}_{i}_{g}", self.prefix),
+            None => format!("{}_{i}", self.prefix),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -182,9 +195,7 @@ pub struct DirectReset {
 #[derive(Debug, Clone, Default)]
 pub struct Metadata {
     pub loads: Vec<LoadEstimate>,
-    pub branches: Vec<Branch>,
     pub fanout: usize,
-    pub sdc_fanout: bool,
     pub reset_connections: Vec<DirectReset>,
     pub ports: BTreeMap<String, Vec<PortInfo>>,
     pub syncs: Vec<SyncInfo>,
@@ -208,11 +219,7 @@ pub struct Options {
     pub fanin: usize,
     pub mux_depth: usize,
     pub logic_depth: usize,
-    pub auto_buffer: bool,
-    pub branch: usize,
-    pub buffer_cell: Option<String>,
     pub attributes: bool,
-    pub sdc_fanout: bool,
 }
 impl Default for Options {
     fn default() -> Self {
@@ -222,11 +229,7 @@ impl Default for Options {
             fanin: 32,
             mux_depth: 3,
             logic_depth: 32,
-            auto_buffer: false,
-            branch: 16,
-            buffer_cell: None,
             attributes: true,
-            sdc_fanout: false,
         }
     }
 }
@@ -264,28 +267,12 @@ pub(crate) fn compile_reporting(
         options.mux_depth,
     ]
     .contains(&0)
-        || options.branch < 2
-        || (options.auto_buffer && options.fanout < 2)
     {
         return Err(Diagnostic::new(
             "LIMIT",
             Span::default(),
-            "limits must be positive and branching must be at least two",
+            "limits must be positive",
         ));
-    }
-    if let Some(cell) = &options.buffer_cell {
-        if !cell
-            .as_bytes()
-            .first()
-            .is_some_and(|c| c.is_ascii_alphabetic() || *c == b'_')
-            || !cell.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
-        {
-            return Err(Diagnostic::new(
-                "BUFFER_CELL",
-                Span::default(),
-                "expected a simple Verilog cell identifier",
-            ));
-        }
     }
     let mut names = BTreeMap::new();
     let mut order = vec![];
@@ -306,7 +293,6 @@ pub(crate) fn compile_reporting(
         verilog: "`default_nettype none\n".into(),
         metadata: Metadata {
             fanout: options.fanout,
-            sdc_fanout: options.sdc_fanout,
             ..Metadata::default()
         },
         warnings: vec![],
@@ -387,9 +373,51 @@ pub(crate) fn compile_reporting(
         let before = issues.len();
         let (rtl, ports) = c.lower(issues, blocked)?;
         let broken = blocked || issues.len() > before;
+        // Independent samplers can resolve on different destination cycles.
+        let mut families = BTreeMap::new();
+        for ch in c.syncs.values().filter(|ch| ch.info.cross) {
+            families
+                .entry((&ch.info.source_net, &ch.info.destination))
+                .or_insert_with(Vec::new)
+                .push(ch);
+        }
+        for ((source, domain), family) in families {
+            if family.len() < 2 {
+                continue;
+            }
+            let mut warning = Diagnostic::new("W_SYNC_GROUP_CDC", family[0].span,
+                format!("{n}.{source}: {} independent synchronizers into {domain} may observe transitions on different cycles", family.len()))
+                .help("share one chain for coherent decisions or reset release. Check reconvergence and confirm that synthesis preserved the intended chains");
+            for ch in family {
+                warning.sites.push((
+                    ch.span,
+                    format!(
+                        "group {}: {} through {}",
+                        ch.info.label(),
+                        ch.info.register(1),
+                        ch.info.register(ch.info.stages)
+                    ),
+                ));
+            }
+            issues.push(warning);
+        }
+        // Index the actual emitted stage names once. Never infer a group from
+        // a user signal's spelling or from the presence of a name suffix.
+        let mut taps = BTreeMap::new();
+        for chain in c.syncs.values() {
+            for i in 1..=chain.info.stages {
+                taps.insert(chain.info.register(i), &chain.info);
+            }
+        }
         for (src, uses) in &c.dist.loads {
             let count: usize = uses.iter().map(|a| a.0).sum();
-            let (category, root) = c.classify(src);
+            let root = src.split('[').next().unwrap_or(src);
+            let tap = taps.get(root);
+            let category = if tap.is_some() {
+                "sync-Q"
+            } else {
+                c.classify(root)
+            };
             if count > 1 || category == "sync-Q" {
                 out.metadata.loads.push(LoadEstimate {
                     module: n.into(),
@@ -399,25 +427,24 @@ pub(crate) fn compile_reporting(
                 });
             }
             if count > opts.fanout {
-                let group = c
-                    .dist
-                    .groups
-                    .iter()
-                    .find(|g| g.name == src.split('[').next().unwrap())
-                    .map_or("default", |g| g.label.as_str());
-                let hint = if category == "sync-Q" || c.classify(&root).0 == "sync-Q" {
-                    "keep one synchronizer and split consumers with .sync(n).group(\"east\") and .sync(n).group(\"west\"); verify mapped Q loads"
+                let group = tap
+                    .map(|s| format!(" (group {})", s.label()))
+                    .unwrap_or_default();
+                let hint = if tap.is_some_and(|s| !s.cross) {
+                    "review the same-domain delay and its consumers. Separate .sync(n).group(\"name\") chains may be merged by synthesis"
+                } else if tap.is_some() {
+                    "only for independent consumers, consider .sync(n).group(\"east\") and .sync(n).group(\"west\"). Each chain may sample on a different cycle. Keep one chain if consumers must agree"
                 } else if category == "direct-reset" {
                     "review payload resets and preserve release checks"
                 } else {
-                    "partition consumers by function or try -B; check loads after synthesis"
+                    "review the consumers and their enable conditions. Check actual loads after synthesis"
                 };
                 let mut sites = BTreeMap::new();
                 for &(load, sp) in uses {
                     sites.entry(sp.start).or_insert((sp, 0usize)).1 += load;
                 }
                 let message = format!(
-                    "{n}.{src} (group {group}): {count} estimated RTL loads exceed threshold {} [{category}, source {root}]",
+                    "{n}.{src}{group}: {count} estimated RTL loads exceed threshold {} [{category}, source {root}]",
                     opts.fanout
                 );
                 let mut warning = Diagnostic::new("W_FANOUT", uses[0].1, message).help(hint);
@@ -439,7 +466,7 @@ pub(crate) fn compile_reporting(
             failed.insert(n.to_owned());
             return Ok(());
         }
-        out.metadata.branches.append(&mut c.dist.groups);
+
         summaries.insert(n.into(), c.dist);
         out.verilog.push_str(&rtl);
         out.metadata.ports.insert(n.to_string(), ports);
@@ -563,7 +590,6 @@ struct Compiler {
     array_decls: BTreeMap<String, Span>,
     dist: Distribution,
     child_loads: BTreeMap<(String, String), Vec<(usize, Span)>>,
-    branches: BTreeMap<(String, String), String>,
     mux_paths: BTreeMap<String, Vec<String>>,
     event_info: Vec<EventInfo>,
     gate_info: Vec<GateInfo>,
@@ -602,6 +628,12 @@ fn merge_domain(a: Option<Domain>, b: Option<Domain>, sp: Span) -> Result<Option
         }
     }
     Ok(a.or(b))
+}
+fn sync_base(e: &Expr) -> &Expr {
+    match &e.k {
+        ExprKind::Method(base, m, _) if m == "group" => base,
+        _ => e,
+    }
 }
 fn contains_sync(e: &Expr) -> bool {
     matches!(&e.k,ExprKind::Method(_,m,_) if m=="sync")
@@ -668,7 +700,6 @@ impl Compiler {
             array_decls: BTreeMap::new(),
             dist: Distribution::default(),
             child_loads: BTreeMap::new(),
-            branches: BTreeMap::new(),
             mux_paths: BTreeMap::new(),
             m,
             opts,
@@ -1297,6 +1328,7 @@ impl Compiler {
         x: &Expr,
         src: &Expr,
         args: &[Expr],
+        group: Option<&str>,
         d: Option<Domain>,
     ) -> Result<Value> {
         let to=d.ok_or_else(||Diagnostic::new("SYNC_CONTEXT",x.span,"cannot infer destination clock").help("declare wire ... @(posedge destination_clock) = ... or use inside a destination DFF"))?;
@@ -1363,7 +1395,7 @@ impl Compiler {
         if cross && v.width != 1 {
             return Err(Diagnostic::new("CDC_BUS",x.span,"ordinary multi-bit CDC is not supported").help("use a CDC protocol; explicitly declare each separately synchronized Gray pointer lane or if_cdc data path"));
         }
-        let key = format!("{}|{}|{}", v.text, to, v.width);
+        let key = format!("{}|{}|{}|{}", v.text, to, v.width, group.unwrap_or(""));
         let nkey = format!("__cv_sync_{}", self.syncs.len());
         let prefix = if let Some(s) = self.syncs.get_mut(&key) {
             s.info.stages = s.info.stages.max(n);
@@ -1377,6 +1409,7 @@ impl Compiler {
                 source_domain: from,
                 destination: to.clone(),
                 prefix: prefix.clone(),
+                group: group.map(str::to_owned),
                 stages: n,
                 width: v.width,
                 cross,
@@ -1438,13 +1471,7 @@ impl Compiler {
                 let count = self.num(n)?;
                 let value = self.expr(v, d, allow_reset, ctx)?;
                 let lanes = self.origins(&value);
-                let split = ctx.is_none() && !allow_reset && self.can_branch(&value, count);
-                let src = value.text.clone();
-                let mut result = replicated(count, value, x.span)?;
-                if split {
-                    self.split_repeat(&src, &mut result, x.span);
-                    return Ok(result);
-                }
+                let result = replicated(count, value, x.span)?;
                 self.dist.lanes.insert(
                     result.text.clone(),
                     lanes.iter().cycle().take(result.width).cloned().collect(),
@@ -1488,48 +1515,18 @@ impl Compiler {
                     .first()
                     .and_then(Expr::id)
                     .ok_or_else(|| Diagnostic::new("GROUP_NAME", x.span, "missing group label"))?;
-                let base = src.ungroup();
-                fn named(e: &Expr) -> bool {
-                    match &e.ungroup().k {
-                        Id(_) => true,
-                        Member(a, _) | Index(a, _) | Slice(a, _, _) => named(a),
-                        Method(_, name, _) => name == "sync",
-                        _ => false,
+                if let Method(signal, op, stages) = &src.k {
+                    if op == "sync" && stages.len() == 1 {
+                        return self.expression_sync(x, signal, stages, Some(label), d);
                     }
                 }
-                if !named(base) {
-                    return Err(Diagnostic::new(
-                        "GROUP_SOURCE",
-                        src.span,
-                        "group needs a named RHS source, slice or synchronization tap",
-                    )
-                    .help("give the combinational result a named wire first"));
-                }
-                let v = self.expr(base, d, false, ctx)?;
-                if v.constant
-                    || v.domain.is_none()
-                    || matches!(v.kind, Kind::Reset | Kind::Clock)
-                    || v.text.contains('?')
-                    || v.text.contains('(')
-                {
-                    return Err(Diagnostic::new(
-                        "GROUP_SOURCE",
-                        src.span,
-                        "use a clocked data reference or a synchronized control",
-                    ));
-                }
-                let key = (v.text.clone(), label.to_owned());
-                let branch = if let Some(old) = self.branches.get(&key) {
-                    old.clone()
-                } else {
-                    let name = format!("{}_{}", stem(&base.repr()), label);
-                    self.buffer(&v.text, &name, v.width, label, x.span)?;
-                    self.branches.insert(key, name.clone());
-                    name
-                };
-                Ok(Value::data(branch, v.width, v.domain))
+                Err(Diagnostic::new(
+                    "GROUP_SOURCE",
+                    x.span,
+                    "group requires an explicit .sync(n)",
+                ))
             }
-            Method(src, m, args) if m == "sync" => self.expression_sync(x, src, args, d),
+            Method(src, m, args) if m == "sync" => self.expression_sync(x, src, args, None, d),
             Method(_, m, _) if m == "force" => Err(bad_force(x.span)),
             Method(_, m, _) => Err(Diagnostic::new(
                 "TEMPORAL_CONTEXT",
@@ -1656,20 +1653,9 @@ impl Compiler {
                 let b = self.expr(t, d.clone(), allow_reset, ctx)?;
                 let z = self.expr(f, d, allow_reset, ctx)?;
                 self.operand(&b, x.span);
-                let mut text = format!("({} ? {} : {})", a.text, b.text, z.text);
+                let text = format!("({} ? {} : {})", a.text, b.text, z.text);
                 if b.text != z.text {
-                    // Only fixed-width data references/literals can be sliced
-                    // here without changing Verilog's expression sizing.
-                    let fixed = |e: &Expr| matches!(e.ungroup().k, Id(_) | Member(..) | Lit(_));
-                    if ctx.is_none()
-                        && !allow_reset
-                        && b.width == z.width
-                        && fixed(t)
-                        && fixed(f)
-                        && self.can_branch(&a, b.width)
-                    {
-                        text = self.split_select(&a.text, &b, &z, c.span)?;
-                    } else if !a.constant {
+                    if !a.constant {
                         let load = if b.width == z.width {
                             b.width.saturating_sub(self.common_bits(t, f))
                         } else {
@@ -2457,18 +2443,7 @@ impl Compiler {
                     let yy = self.body(yes, targets, d, yes_cdc.then_some(CdcBranch::If), yg)?;
                     let nn = self.body(no, targets, d, no_cdc.then_some(CdcBranch::Else), ng)?;
                     if !yy.is_empty() || !nn.is_empty() {
-                        if let Some(split) = self.route_guard(
-                            s,
-                            targets,
-                            &g,
-                            cond.span,
-                            &yy,
-                            &nn,
-                            *yes_cdc || *no_cdc,
-                        )? {
-                            out.extend(split);
-                            continue;
-                        }
+                        self.count_guard(s, targets, &g, cond.span)?;
                         out.push(format!("if ({g}) begin"));
                         out.extend(indent(yy));
                         out.push("end".into());
@@ -2603,7 +2578,7 @@ impl Compiler {
         } else {
             c.ungroup()
         };
-        if let ExprKind::Method(src, m, _) = &x.k {
+        if let ExprKind::Method(src, m, _) = &sync_base(x).k {
             if m == "sync"
                 && src
                     .id()
@@ -3028,7 +3003,7 @@ impl Compiler {
                     ExprKind::Unary(op, x) if op == "!" => x.ungroup(),
                     _ => r.ungroup(),
                 };
-                if let ExprKind::Method(src, m, _) = &arg.k {
+                if let ExprKind::Method(src, m, _) = &sync_base(arg).k {
                     if m != "sync" {
                         return Err(bad_force(r.span));
                     }
@@ -3252,40 +3227,6 @@ impl Compiler {
                             }
                         })
                         .sum();
-                    // A synchronous statrst also holds payload registers which
-                    // have no explicit reset assignment. Nonblocking writes later
-                    // in this same process have priority and read pre-edge Q.
-                    // Never apply this rewrite to a reset pin or CDC process.
-                    let cap = self.opts.fanout.min(self.opts.branch);
-                    let simple = self.opts.auto_buffer
-                        && count > cap
-                        && fd.ev.reset.is_none()
-                        && !sense.contains(" or ")
-                        && force_parts(r).is_none()
-                        && !self
-                            .crossings
-                            .iter()
-                            .any(|x| group.contains(&x.destination))
-                        && group
-                            .iter()
-                            .all(|t| t == &self.state_target() || self.syms[t].depth == 0);
-                    if simple {
-                        let mut reset = reset_lines.clone();
-                        for t in &group {
-                            if t != &self.state_target()
-                                && !reset_lines
-                                    .iter()
-                                    .any(|l| l.starts_with(&format!("{t} <= ")))
-                            {
-                                reset.push(format!("{t} <= {t};"));
-                            }
-                        }
-                        if let Some(priority) = self.split_actions(c, r.span, &reset, &[], cap)? {
-                            cases.extend(priority);
-                            self.seq.push(sequential(&sense, cases));
-                            continue;
-                        }
-                    }
                     self.consume(c, count, r.span);
                 }
                 let mut lines = vec![format!("if ({c}) begin")];
@@ -3951,12 +3892,13 @@ impl Compiler {
     }
     fn emit_syncs(&mut self) -> Result<BTreeMap<String, String>> {
         let mut names = BTreeMap::new();
-        let mut counts = BTreeMap::<String, usize>::new();
+        let mut destinations = BTreeMap::<String, BTreeSet<Domain>>::new();
         let mut lanes = BTreeMap::<(&str, &Domain), BTreeSet<usize>>::new();
         for ch in self.syncs.values() {
-            *counts
+            destinations
                 .entry(format!("{}_sync", stem(&ch.info.source)))
-                .or_default() += 1;
+                .or_default()
+                .insert(ch.info.destination.clone());
             if ch.info.cross {
                 if let Some((bus, bit)) = ch.info.source_net.split_once('[') {
                     if let Some(bit) = bit
@@ -3983,12 +3925,13 @@ impl Compiler {
             let ch = self.syncs[&key].clone();
             let src = ch.info.source.clone();
             let stem_name = format!("{}_sync", stem(&src));
-            let prefix = if counts[&stem_name] > 1 {
+            let prefix = if destinations[&stem_name].len() > 1 {
                 format!("{stem_name}_{}", stem(&ch.info.destination.to_string()))
             } else {
                 stem_name
             };
             let placeholder = ch.info.prefix.clone();
+            self.syncs.get_mut(&key).unwrap().info.prefix = prefix;
             let w = ch.info.width;
             let sense = clock_sensitivity(&ch.info.destination)?;
             let mut lines = vec![];
@@ -4001,7 +3944,7 @@ impl Compiler {
                     );
                 }
                 let old = format!("{placeholder}_{i}");
-                let new = format!("{prefix}_{i}");
+                let new = self.syncs[&key].info.register(i);
                 self.gen(&new, ch.span)?;
                 names.insert(old.clone(), new.clone());
                 self.dec.push(format!(
@@ -4023,9 +3966,6 @@ impl Compiler {
                 ));
             }
             self.seq.push(sequential(&sense, lines));
-            if let Some(s) = self.syncs.get_mut(&key) {
-                s.info.prefix = prefix;
-            }
         }
         Ok(names)
     }
@@ -4289,7 +4229,7 @@ impl Compiler {
             // errors about missing outputs or undriven targets.
             let mut names = self.emit_syncs()?;
             self.emit_events(&mut names)?;
-            self.finish_distribution(&names)?;
+            self.finish_distribution(&names);
             return Ok((String::new(), vec![]));
         }
         for (n, s) in &self.syms {
@@ -4413,7 +4353,7 @@ impl Compiler {
         }
         let mut names = self.emit_syncs()?;
         self.emit_events(&mut names)?;
-        self.finish_distribution(&names)?;
+        self.finish_distribution(&names);
         let mut paths = self
             .mux_paths
             .values()

@@ -112,6 +112,6 @@ module dp_pair_fifo(inclk wr_clk; inclk rd_clk; inrst rst;
     reg [25:0] second @(posedge rd_clk);
     if (put) bank_a.d[wp][25:0] = even;
     if (put) bank_b.d[wp][25:0] = odd;
-    if_cdc (get.group("left")) first.d = bank_a.q[rp][25:0];
-    if_cdc (get.group("right")) second.d = bank_b.q[rp][25:0];
+    if_cdc (get) first.d = bank_a.q[rp][25:0];
+    if_cdc (get) second.d = bank_b.q[rp][25:0];
 endmodule

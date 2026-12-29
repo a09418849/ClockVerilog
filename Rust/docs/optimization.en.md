@@ -195,21 +195,27 @@ Mapped area 327.180 → 331.968 µm² (+1.46%) · DFFs 32 → 32
     wire [23:0] window = rotated[23:0];
 ```
 
-## Grouping and physical fanout
+## Independent synchronization and synthesis
 
-[Top](../showcase/top.cv) sends one synchronized reset to two [64-bit leaves](../showcase/leaf.cv). The original guard drives 64 bits per instance. With `-B -b 16` each leaf has four 16-bit updates. The two named branches share a single three-stage chain. The [testbench](../showcase/tb_groups.v) runs 512 cycles per configuration and checks the reset delay after the three startup cycles.
+The [two-group example](../showcase/groups.cv) has two independent consumers. Each requests three sampling edges. [Generated RTL](../showcase/groups.v) contains six synchronization registers. In the [testbench](../showcase/tb_independent.v), delaying only the first west sample by one cycle leaves the east consumer on schedule. This checks RTL connectivity. It does not model analog metastability.
 
-| Compiler options | Mapped buffers | Last sync Q loads | Peak loads | Area (µm²) |
-|---|---:|---:|---:|---:|
-| `-f 64` | 0 | 128 | 128 | 762.622 |
-| `-B` | 0 | 128 | 128 | 762.622 |
-| `-B --buffer-cell BUF_X1` | 10 | 2 | 16 | 770.602 |
+| Yosys 0.52 step | Distinct synchronizer Q nets | Consumer registers |
+|---|---:|---:|
+| `proc -noopt` | 6 | 2 |
+| `synth -top groups` | 3 | 2 |
 
-For each row compile `showcase/leaf.cv showcase/top.cv --no-attributes` with those flags. Use the flow below with top `top` and prepend `read_liberty -lib $LIB`. Count mapped cell input pins per net excluding CK. All three mapped variants passed the same simulation. The generic buffers disappeared during optimization. The library-specific run kept ten cells, costing 7.980 µm². `BUF_X1` is an example name from this external library. The compiler supplies no cell model. Check your own mapped netlist, capacitance and slew. FPGA tools may prefer register replication or dedicated routing.
+The synthesizer merged corresponding stages even with `ASYNC_REG`. Both names survived as aliases of the same signal. Count distinct connections and inspect the driving registers. A reduced RTL load per group gives no guarantee about the implementation. Check the first-stage pins before using the [SDC template](../showcase/groups.sdc). If the mapped design has merged chains, review the implementation and timing constraints before applying exceptions.
+
+Run this optional experiment from the Rust directory. Compare the bit IDs of the six names starting with `en_sync_` in the two netlists.
+
+```sh
+mkdir -p build
+yosys -p 'read_verilog showcase/groups.v; proc -noopt; write_json build/pre.json; synth -top groups; write_json build/post.json'
+```
 
 ## Reproduce the comparison
 
-From `Rust/`, run `cargo test --locked --offline` for compilation alone. For RTL comparisons, install Python and Icarus Verilog and run `python3 scripts/verify_showcase.py`. The script also exercises branching and a local identity buffer model.
+From the Rust directory, run `cargo test --locked --offline` for the compiler tests. Run `python3 scripts/verify_showcase.py` with Icarus Verilog for RTL simulations, including independent sampling and 512 cycles on the two reset groups.
 
 The area table is a separate laboratory measurement with Yosys 0.52 (fee39a328), its external ABC flow and Nangate Open Cell Library typical. Use any synthesis tool with the generated Verilog. To repeat this particular measurement supply your own executables, absolute Liberty path in `LIB` and matching Verilog cell model path in `CELLS`. Use simple paths without spaces in this shell example. The library SHA-256 was `8d540a4d4cf6d09d27c87ad067857a9c0c2eeb023ab7a56e058cd3113db4e9b1`.
 

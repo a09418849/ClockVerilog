@@ -61,8 +61,7 @@ def main():
         other = sorted(set(folder.glob("*.v")) - {ref, tb})
         pairs = [("original", None, []), ("cv", design, ["-f", "512"])]
         if design == "apb":
-            pairs += [("payload", "apb_payload", ["-B"]),
-                      ("cell", "apb_payload", ["-B", "--buffer-cell", "BUF_X1"])]
+            pairs.append(("payload", "apb_payload", []))
         for mode, cv, flags in pairs:
             key = design+"_"+mode
             rtl = key+".v"

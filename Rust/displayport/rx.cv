@@ -144,8 +144,8 @@ module dp_sink(inclk link; inclk vclk; inrst rst;
     end
     if (data_slot && phase.q == 2'd0) red.d = {b[7:0],a[7:0]};
     if (data_slot && phase.q == 2'd1) green.d = {b[7:0],a[7:0]};
-    wire [23:0] rgb0 = {red.q[7:0],green.q[7:0],a[7:0].group("blue")};
-    wire [23:0] rgb1 = {red.q[15:8],green.q[15:8],b[7:0].group("blue")};
+    wire [23:0] rgb0 = {red.q[7:0],green.q[7:0],a[7:0]};
+    wire [23:0] rgb1 = {red.q[15:8],green.q[15:8],b[7:0]};
     wire framing = (a[8] != b[8]) || (a[8] && a != b) ||
         (fs && (!active.q || pairs.q != 4'd8 || phase.q != 2'd0)) ||
         (fe && (!filling.q || fill_count.q != 4'd9)) ||

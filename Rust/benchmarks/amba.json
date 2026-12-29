@@ -20,13 +20,6 @@
     "buffers": 0,
     "ijtag": "PASS"
   },
-  "apb_cell": {
-    "area_um2": 604.884,
-    "peak": 16,
-    "reset": 2,
-    "buffers": 9,
-    "ijtag": "PASS"
-  },
   "ahb_original": {
     "area_um2": 1503.698,
     "peak": 209,

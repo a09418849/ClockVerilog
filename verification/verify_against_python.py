@@ -237,8 +237,8 @@ def verify_sync_topology(manifest, rtl):
             errors.append(f"non-descriptive synchronizer name {prefix}")
         body = []
         for i in range(1, link["stages"] + 1):
-            name = f"{prefix}_{i}"
-            src = link["source_net"] if i == 1 else f"{prefix}_{i - 1}"
+            name = link["registers"][i-1]
+            src = link["source_net"] if i == 1 else link["registers"][i-2]
             body.append(f"{name} <= {src};")
             decl = re.search(rf"(?m)^.*\breg\s+(?:\[[^]]+\]\s+)?{re.escape(name)}\s*;", text)
             if not decl or ('ASYNC_REG = "TRUE"' in decl.group(0)) != link["cross"]:
@@ -296,8 +296,14 @@ def tests_for_fixture(fixture, reference_cli):
                     result["errors"].append(f"{impl}: rejected input left {artifact.name}")
                 info[suffix[1:]+"_sha256"] = sha(artifact)
     result["implementations"] = statuses
-    if statuses["rust"]["warnings"] != statuses["python"]["warnings"]:
-        result["errors"].append(f"warning codes differ: Python {statuses['python']['warnings']}, Rust {statuses['rust']['warnings']}")
+    # The frozen compiler predates the transparent one-bit sync diagnostic.
+    # Require the warning on the specific identity fixture and compare all others.
+    expected = list(statuses["python"]["warnings"])
+    if "wire other @(negedge cb) = a.q.sync(3) & 1'b1;" in case.read_text():
+        expected.append("W_SYNC_TRANSPARENT")
+        result["expected_warning_delta"] = ["W_SYNC_TRANSPARENT"]
+    if statuses["rust"]["warnings"] != sorted(expected):
+        result["errors"].append(f"expected Rust warnings {expected}, got {statuses['rust']['warnings']}")
     if not result["errors"] and not fixture.expected_error:
         python_manifest = json.loads((folder / "python.json").read_text())
         rust_manifest = json.loads((folder / "rust.json").read_text())

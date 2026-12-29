@@ -20,9 +20,13 @@ cargo test --locked --offline
 
 [命令列與範例](Rust/README.zh-TW.md) · [語法](Rust/docs/language.zh-TW.md) · [驗證範圍](Rust/docs/verification.zh-TW.md) · [既有 Verilog 模組](verification/verilog-ip.zh-TW.md)
 
-## 0.5.1 的多筆診斷
+## 0.6.0 的獨立同步鏈
 
-`-f N` 的預設值為 32。單一來源的 RTL 估算負載超過 N 時，編譯器以 `W_FANOUT` 列出群組、使用位置和各處負載。同步器或其分支超限時會建議用 `.group("name")` 分散使用端。剛好等於 N 不警告。只有警告時，編譯會成功並照常輸出，`--check` 則維持不寫檔。原先靠非零退出碼阻擋高扇出設計的 CI，升級時請調整檢查方式。
+只有明寫級數的 `.sync(n)` 能接 `.group("群名")`。各群從原始訊號開始獨立取樣，同一模組內相同來源、目的域與群名會重用同步鏈。[兩群範例](Rust/showcase/groups.cv) 產生六個同步暫存器，可直接查看[編譯出的 RTL](Rust/showcase/groups.v) 與 [SDC 模板](Rust/showcase/groups.sdc)。
+
+**只有能接受不同拍看到變化的使用端才適合分群。** 必須同步決策或同拍解除重置時，請共用同一條鏈。編譯器會警告多條獨立跨域同步鏈的風險。合成器仍可能合併等價暫存器，請參閱[分群規則與升級說明](Rust/docs/language.zh-TW.md#distribution)。
+
+`-f N` 預設為 32。每個來源的 RTL 估算負載超過 N 時，`W_FANOUT` 會列出位置與各處負載。只有同步器的扇出警告會標示群組並提示分群。改動門檻不改變 RTL 或時序約束。只有警告時照常輸出，`--check` 不寫檔。
 
 編譯器會在可辨識的宣告、控制區塊、模組或檔案邊界繼續檢查。出錯時會回傳非零退出碼，保留既有檔案。單一條件區塊或 FSM 可能只列出第一個錯誤。缺少結束標記時，可能跳過部分內容。修正後請重新檢查完整設計。
 
@@ -33,7 +37,7 @@ cargo test --locked --offline
 [雙通道 DisplayPort 實驗](Rust/displayport/README.zh-TW.md)在四個時脈下逐一核對兩幀 720p，共 1,843,200 個像素。上游比對涵蓋編解碼、擾碼及 SDP 同位元。完整鏈路互通、實體層及板卡仍待驗證。從 Rust 目錄執行以下指令即可檢查全部模組。
 
 ```sh
-cargo run --locked --offline -- -B displayport/*.cv --check --top dp_demo
+cargo run --locked --offline -- displayport/*.cv --check --top dp_demo
 ```
 
 ## 用 `pip()` 對齊不同長度的資料路徑
@@ -59,8 +63,7 @@ cargo run --locked --offline -- examples/pipeline.cv
 |---|---:|---:|---:|---|
 | 流水線 | 8,128.428 | 8,107.414 | -0.26% | 自動對齊旁路運算元 |
 | APB4 | 672.182 | 667.660 | -0.67% | 保留完整資料重置 |
-| APB4 / buf | 672.182 | 596.638 | -11.24% | 只重置控制，重置負載 93 → 2，最大扇出 93 → 57 |
-| APB4 / BUF_X1 | 672.182 | 604.884 | -10.01% | 同上並使用 9 個外部緩衝元件，最大扇出 93 → 16 |
+| APB4／只重置控制 | 672.182 | 596.638 | -11.24% | 重置腳 93 → 2，最大扇出 93 → 57 |
 | AHB-Lite | 1,503.698 | 1,486.408 | -1.15% | 只接受 SINGLE，拒絕其他命令 |
 | AHB → APB | 766.080 | 770.336 | +0.56% | 單一命令擷取點，保留兩拍 ERROR |
 | AXI4 | 815.024 | 1,456.350 | +78.69% | 鎖存設定，增加一格寫入緩衝，連續寫入有空拍 |
@@ -69,22 +72,17 @@ cargo run --locked --offline -- examples/pipeline.cv
 
 [設計意圖與驗證方式](Rust/docs/intent.zh-TW.md) · [AMBA 原始碼](Rust/benchmarks/amba/) · [語法與限制](Rust/docs/language.zh-TW.md)
 
-## 0.4.0 的檢查重點
+## RTL 檢查
 
-- 追蹤同步器 Q 端、一般暫存器、輸入與緩衝分支。重複串接和切片按來源位元計算。預設 `-f 32` 是 RTL 設計預算。
-- `-B` 可拆分符合條件的 FSM 寫入及同步重置控制。[試跑範例](Rust/tutorial/guard.cv) 使用 `cargo run --locked --offline -- tutorial/guard.cv -B`。
+- [寬選擇器範例](Rust/tutorial/sync_load.cv) 有兩處 65 位元操作，共用的同步器 Q 端估算負載為 130。
 - 同一重置來源的同類警告會合併，SDC 仍逐一要求確認。模組常數可決定輸入埠寬，`outclk PCLK = HCLK;` 可轉送同域輸入時脈。
-
-[同步器分支範例](Rust/tutorial/sync_load.cv) 可用 `-B` 拆分寬選擇器與重複遮罩。64 位元實測中，合成器移除通用緩衝器後 Q 端仍有 64 個負載。保留四個外部緩衝元件後，Q 端負載降至 4，每個分支負載 16。
 
 ## 0.3.1 的跨域分支範圍
 
 只有 `if_cdc`、`else if_cdc` 和 `else_cdc` 可在各自的分支內明示跨域讀取暫存器。進入內層條件就重新判定。一般 `if`、`else if`、`else` 即使位於已標記的外層，仍會拒絕未同步的跨域資料。 [可編譯範例](Rust/tutorial/cdc_branches.cv) · [分支規則](Rust/docs/language.zh-TW.md#cdc-branches)
 
-## 0.3.0 更新
+## 輸出格式
 
-- 一個來源或分支的 RTL 估算負載超過 32 時，預設提出警告。扇入與深度僅警告。診斷列出檔案、行號及群組。請參閱[限制與升級注意事項](Rust/README.zh-TW.md#limits)。
-- `rst.sync(3).group("gp12")` 在共用同步器後建立具名緩衝分支。`-B` 可拆分簡單控制條件。兩個子模組的實測中，合成器移除通用 `buf`，最大扇出仍為 128。自備緩衝元件後降到 16，面積增加 7.980 µm²。
 - `--no-attributes` 可移除工具屬性，`--manifest` 產生原生中繼資料。SDC 模板仍需核對腳位。只有主動指定 `--json` 或 `--emit json` 匯出網表時會使用本機安裝的 Yosys。專案沒有附帶合成器、時序分析工具及元件庫。
 
 ## 暫存器的讀寫

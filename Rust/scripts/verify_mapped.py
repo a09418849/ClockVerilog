@@ -103,12 +103,12 @@ def verify_mapped_synchronizers(top, manifest, yosys_json):
                 raise AssertionError(f"unexpected edge in mapped suite: {edge}")
             source = mapped_bits(module, path+sync["source_net"])
             clock_bits = mapped_bits(module, path+clock)
-            for index in range(1, sync["stages"] + 1):
-                destination = mapped_bits(module, f"{path}{sync['prefix']}_{index}")
+            for register in sync["registers"]:
+                destination = mapped_bits(module, f"{path}{register}")
                 for src_bit, dst_bit in zip(source, destination):
                     _, pins = dffs[(dst_bit,)]
                     if pins["D"] != [src_bit] or pins["CK"] != clock_bits:
-                        raise AssertionError(f"bad mapped D or CK on {path}{sync['prefix']}_{index}")
+                        raise AssertionError(f"bad mapped D or CK on {path}{register}")
                     checked += 1
                 if len(source) != len(destination) or len(destination) != sync["width"]:
                     raise AssertionError("synchronizer width changed during mapping")

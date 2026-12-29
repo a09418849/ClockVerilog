@@ -78,11 +78,11 @@ fn four_independent_arms() {
 
 #[test]
 fn mixed_chain_and_sibling_writes() {
-    for auto_buffer in [false, true] {
+    for attributes in [false, true] {
         let o = compile(
             EXAMPLE,
             &Options {
-                auto_buffer,
+                attributes,
                 ..Options::default()
             },
         )

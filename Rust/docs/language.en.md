@@ -2,7 +2,7 @@
 
 **English** · [繁體中文](language.zh-TW.md)
 
-Version 0.5.1. Each code excerpt links to a compiled source file or its generated RTL. For full outputs
+Version 0.6.0. Each code excerpt links to a compiled source file or its generated RTL. For full outputs
 captured from the Rust compiler, see the [counter RTL](../generated/quickstart.v)
 and the asynchronous FIFO [RTL](../generated/async_fifo.v), [Yosys JSON](../generated/async_fifo.json),
 and [SDC template](../generated/async_fifo.sdc). Regenerate the
@@ -13,7 +13,7 @@ and [SDC template](../generated/async_fifo.sdc). Regenerate the
 - `{en.sync(3)}` and `{1{en.sync(3)}}` still expose only one synchronizer tap. Assigning these wrappers as aliases triggers `SYNC_ALIAS`. A real concatenation is legal. The [packing example](../tutorial/packing.cv) declares nine bits for `{8'b0,en.sync(3)}`. A scalar destination truncates the eight high bits and emits `W_TRUNCATE`. Simple one-bit identities with zero or one retain their source load and can emit `W_SYNC_TRANSPARENT`. The compiler preserves the original four-state operation.
 - Use explicit wire and reg declarations. The language excludes enum and struct types. [Constant tables](../displayport/sdp.cv) use a localparam with an explicit packed width of 1 to 128 bits, a power-of-two depth from 2 to 1024 and an exact number of known, equally sized literals. The rightmost entry has index zero. Read with `coeff[index]`. The address carries the clock domain. The backend emits a combinational Verilog function with an unknown default. Each address counts as one lookup port. Check mapped fanout separately.
 - [Named specialization](../displayport/video.cv) evaluates the override in the parent scope, recomputes the child constants and checks widths, domains and loads using the resulting ports. Repeated parameter sets share RTL. Unknown or duplicate overrides, recursive modules, run-time values and overrides of localparam or extern declarations fail. Any design that uses overrides should select its top by name. Generated specialization suffixes are internal.
-- Dynamic bank reads count each address bit at its own mux level. Reading 16 eight-bit words gives 64, 32, 16 and 8 select loads from LSB to MSB. A dynamic write charges address comparisons and data distribution across the bank. [Separate the read branch](../examples/array_concat.cv) or try `-B` before changing limits. The estimate recognizes identical aligned concatenation fields and reports one longest named mux path per module.
+- Dynamic bank reads count each address bit at its own mux level. Reading 16 eight-bit words gives 64, 32, 16 and 8 select loads from LSB to MSB. A dynamic write charges address comparisons and data distribution across the bank. The estimate recognizes identical aligned concatenation fields and reports one longest named mux path per module.
 
 ## Designing with 0.5.0
 
@@ -28,17 +28,31 @@ In the header, `outclk PCLK = HCLK;` forwards a local `inclk` only. Data, invers
 
 See [limits and short options](../README.md#limits) and [measured trade-offs](optimization.en.md). All thresholds are compiler arguments. The illustrative defaults are independent of any cell library.
 
-- A quoted group name is a simple identifier other than `default`. Omission leaves the source ungrouped. A named data input, wire, `.q`, static slice or synchronizer tap can feed a branch. Bind computed expressions to a wire first. Grouping cannot waive CDC rules or minimum synchronization depth. Do not branch a raw clock or direct reset with this method.
-- Equal sources and labels in a module reuse one branch. Different groups share the original synchronization chain and add no sequential latency. See [two instances](../showcase/top.cv) and [data branches](../showcase/rhs.cv). A source name ending in `_gp12` identifies the branch for `.group("gp12")`.
+### Independent chains
+
+[groups.cv](../showcase/groups.cv#L11-L12)
+
+~~~verilog
+if (en.sync(3).group("east")) x.d = d[0];
+if (en.sync(3).group("west")) y.d = d[1];
+~~~
+
+- Only an explicit `.sync(n)` accepts one group immediately after it. Use a quoted identifier. The label `default` is reserved for an omitted group. Bare `.sync` and `.sync()` still use the project minimum without grouping. All existing source, width, domain and depth checks apply.
+- In a module the source, receiving clock and edge, width and group identify a chain. Repeated uses share it. Different requested depths in the same group tap different stages of the longest chain. Different groups, including the default, sample the original source independently from stage one. See [all six registers](../showcase/groups.v). Grouping adds no cycles to the requested depth.
+- A synchronizer remains visible at the consumer. Both `wire alias = en.sync(3).group("east");` and `x.d = en.sync(3).group("east");` trigger `SYNC_ALIAS`. Single-element wrappers cannot hide it. Use the tap directly in a condition, a real data expression or a checked input connection. See [two leaf instances](../showcase/top.cv).
+- Remove groups from ordinary inputs, wires, register reads, slices and array words. For example, write `if (flag.q) x.d = d;`. Do not insert a delay merely to restore the old spelling. `rst.force` cannot take a group. A second group or a group after a slice also fails with `GROUP_SOURCE`.
+- `W_SYNC_GROUP_CDC` identifies distinct chains sampling the same crossing into one destination in a module. A transition near an edge can reach them on different cycles. Combining their outputs can create an impossible state. Use one shared chain for coherent enable or reset release. A handshake is appropriate when each transfer must be acknowledged. A warning cannot find all reconvergence through hierarchy.
+- The [SDC template](../showcase/groups.sdc) requests a separate mapped first-stage D selector for each actual crossing. Paths on the same clock (including opposite edges) and interstage paths remain timed. Check each selector and the complete mapped topology. Missing, empty, multiple or repeated first-stage pins fail the Tcl guards before exceptions are applied. For opaque collections, verify identity in your STA tool. A merged chain requires implementation review and a revised constraint set.
+- The manifest records `syncs[].group` and `syncs[].registers` in stage order. Use this array instead of reconstructing names from the prefix. `rtl_loads` identifies individual Q drivers. The former buffer `branches` list is retired.
+- Version 0.6 removes `-B`, `-b`, `--auto-buffer`, `--branch`, `--buffer-cell` and `--sdc-fanout`. The compiler emits behavioral RTL. Technology mapping, drive strength, routing, buffer insertion and physical fanout limits belong to the implementation flow. The compiler never duplicates a synchronizer to satisfy `-f`.
+
 - The budget counts RTL sinks per named source or expression. A control guarding a vector update counts its written bits across both arms once per destination. A broadcast counts all bits, a dynamic store estimates one enable per word, and direct vector data connections count per source bit. Child input costs propagate across known instances. Black boxes, aliases, overlapping slices, generated decode logic, optimization and cell capacitance limit accuracy. Passing the check does not bound mapped fanout. Logic and mux depth are structural warnings on wire expressions, without path delays.
-- `-B` partitions eligible full-width conditional updates after sizing the RHS, then builds a branch tree. Guards above `-f` still generate warnings. Simple FSM actions and synchronous statrst updates can split. Review explicit CDC, async reset and complex updates manually. A `MULTIDRIVER` report points to both writes. Use one priority chain for mutually exclusive operations. For two simultaneous array writers, decode each word separately and resolve same-address collisions locally. A global priority chain could drop a different-address write.
-- The SDC template records branch names and estimates per instance. `--sdc-fanout` adds one design-wide limit. Support and fanout units vary. No new false paths are added for branches. `-p` fills clock periods only. Resolve first-stage pins on the mapped netlist and check Gray-bus skew, maximum delay, reset release and any `if_cdc` protocol independently.
 
 ### Verilog attributes
 
-`(* ... *)` is Verilog-2001 attribute syntax. Tools can ignore specific attributes or assign different semantics. Normal output keeps the existing `ASYNC_REG="TRUE"` on crossing stages and `fsm_encoding="none"` on state registers. Grouping uses standard `buf` primitives with no new attributes or vendor cells by default. No `keep` or `dont_touch` is required. Use `--no-attributes` for a restricted frontend and reapply synchronizer placement and state encoding constraints in the target flow. Check that reset and invalid-state behavior survives mapping.
+Verilog-2001 attributes are optional tool hints. Crossing stages use `ASYNC_REG="TRUE"` and state registers use `fsm_encoding="none"`. Tools may ignore them. Use `--no-attributes` when needed and check the mapped design.
 
-Tested with Icarus `-g2001` and Yosys 0.52 `synth_xilinx -family xc7` and `synth_ice40`, each on the grouped two-leaf design with `-B` and the one-hot controller, both with and without attributes. These checks cover parsing and synthesis only. Vendor tools, timing closure and FPGA hardware were not tested. `--buffer-cell` requires a matching non-inverting A/Z cell supplied separately. Use `--manifest` in this mode.
+The grouped two-leaf example passed Icarus Verilog-2001 parsing and Yosys 0.52 synthesis for XC7 and iCE40 with and without attributes. These tests do not establish physical chain preservation or timing closure.
 
 ## 1. Modules, wire types and source order
 
@@ -197,7 +211,7 @@ the explicit count, with no CDC false path; ordinary CDC sync is single-bit.
 Registered Gray pointer bits may be synchronized individually; the designer
 must constrain bus skew, and must not mistake independent synchronized bits
 for a safe generic multi-bit bus. Sync chains share prefixes by
-(source expression, destination domain); different counts tap distinct
+(source expression, destination domain, group). Different counts tap distinct
 stages. If destinations differ, the name contains the destination.
 
 Forbidden: `wire hidden = remote.q.sync(3);`, `q.d = remote.q.sync(3);`,

@@ -12,15 +12,15 @@
 
 ```sh
 cargo build --release --locked --offline
-./target/release/clockverilog -B displayport/*.cv --check --top dp_demo
+./target/release/clockverilog displayport/*.cv --check --top dp_demo
 mkdir -p build/displayport
-./target/release/clockverilog -B displayport/*.cv --top dp_demo \
+./target/release/clockverilog displayport/*.cv --top dp_demo \
   -o build/displayport/displayport.v --manifest build/displayport/design.json \
   --sdc build/displayport/dp_demo.sdc -p pclk=20 -p tx_clk=26.936064 \
   -p link=6.172848 -p rx_clk=26
 ```
 
-扇出上限維持 32。合成時工具可能移除通用緩衝器。全套模組共留下 17 則審查警告，其中 9 則涉及查表深度，另外選擇鏈、寬比較、格雷碼指標和明示跨域資料各 2 則。每個 FIFO 實例有兩組受讀取條件保護的資料陣列，頂層 SDC 列出共四組跨域路徑。時序分析前必須補上實際映射的端點、格雷碼偏斜及資料穩定時間約束，並檢查合成後的負載和查表路徑時序。
+預設門檻 32 下，編譯器提出 23 筆扇出警告、9 筆查表深度、2 筆選擇深度、2 筆寬比較、2 筆格雷碼位元審查與 2 筆明示跨域傳輸提示。每個 FIFO 的兩個儲存區使用同一讀取條件。頂層 SDC 有四條資料路徑，須核對映射腳位、匯流排偏移及資料穩定時間。
 
 ## 重跑測試
 
@@ -55,18 +55,6 @@ python3 displayport/verify.py --upstream /path/to/DisplayPort
 
 實驗採用固定雙通道 MSA 欄位、簡化的消隱與訓練時序，並在位元組交易層處理部分 DPCD 暫存器。尚未實作原版控制韌體、實體 AUX、完整 HPD 時序、PHY、通道間偏斜校正、板卡移植、主機驅動介面、其他鏈路速率與通道數、10 位元色深、音訊封包排程及時脈恢復。對齊與 SDP 同位元為獨立模組。主迴路以已對齊的碼字為輸入。尚未使用上游完整收發端互測，模擬結果無法證明實體互通、繞線後時序及跨時脈安全。
 
-## 緩衝器為何影響實際扇出
+## 合成後的連線
 
-開啟 `-B` 後，編譯器在各模組估算的同步器末級最高負載為 13。扁平化和最佳化會改變電路。Yosys 0.52 合併了數條相同的重置同步鏈，並移除通用緩衝器。下表統計扁平化後 dp_demo 內每條不同輸出網路所連接的輸入腳數。
-
-| 最高負載 | 通用 buf | 保留 BUF_X1 |
-| --- | ---: | ---: |
-| 同步器末級 Q | 54 | 31 |
-| 其他 DFF 的 Q | 402 | 32 |
-| 明示緩衝器輸出 | 已全部移除 | 26 |
-
-第一輪在 33 條可識別的同步器末級網路中有 2 條超過 32，第二輪為 0 條。第一輪負載最高的普通 DFF 是接收端 FIFO 讀位址最低位。第二輪使用外部提供的 Nangate45 典型條件 Liberty 檔案保留 BUF_X1 邊界，其他邏輯維持通用形式。這項實驗只量連線數，目標製程仍須檢查時序、電容及實體擺放。
-
-```sh
-python3 displayport/pin_counts.py /path/to/NangateOpenCellLibrary_typical.lib
-```
+選用實驗 `python3 displayport/pin_counts.py` 對 `dp_demo` 執行通用合成並展平階層。Yosys 0.52 的實測結果中，33 條可識別的同步器末級輸出有 2 條超過 32 個輸入腳，最高為 54。接收 FIFO 位址最低位驅動了 402 個輸入腳。這些是該次合成的連線計數，時序、電容及布局仍須另外檢查。

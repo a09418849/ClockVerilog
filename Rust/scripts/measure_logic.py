@@ -54,10 +54,6 @@ def measure(name, top):
                 raise AssertionError(f"{name}: unexpected internal Q load")
         if prev != [pin]:
             raise AssertionError(f"{name}: driver is not stage 3 Q")
-        if name.endswith("_cell"):
-            leaves = [c["connections"] for c in cells if c["type"]=="BUF_X1"]
-            if len(leaves)!=4 or any(c["A"]!=prev or loads[c["Z"][0]]!=16 for c in leaves):
-                raise AssertionError(f"{name}: unexpected buffer distribution")
     return dict(driver=driver, sinks=sinks, peak=max(loads.values(), default=0),
                 cells=Counter(c["type"] for c in cells))
 
@@ -86,11 +82,6 @@ endmodule
 """)
             run(BIN, name+".cv", "-f", "64", "-o", name+".v")
             results[name] = measure(name,name)
-            if mode=="sync" and kind!="equal":
-                for suffix, flags in [("_auto", []), ("_cell", ["--buffer-cell","BUF_X1"])]:
-                    key = name+suffix
-                    run(BIN, name+".cv", "-B", *flags, "-o", key+".v")
-                    results[key] = measure(key,name)
     print(json.dumps(results, indent=2))
     (OUT/"metrics.json").write_text(json.dumps(results,indent=2)+"\n")
 

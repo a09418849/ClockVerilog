@@ -99,8 +99,8 @@ if {![string is integer -strict $CV_CDC_13_HOLD] || $CV_CDC_13_HOLD < 0} {error 
 # Add generated-clock relationships, I/O delay, Gray bus skew and implementation-specific constraints.
 create_clock -name {wr_clk} -period $CV_PERIOD_wr_clk [get_ports {wr_clk}]
 create_clock -name {rd_clk} -period $CV_PERIOD_rd_clk [get_ports {rd_clk}]
-# REVIEW sync-Q path u_control/rst_sync_posedge_rd_clk_3: 15 estimated RTL loads. Check mapped Q and branch pins, transitions and capacitance.
-# REVIEW sync-Q path u_control/rst_sync_posedge_wr_clk_3: 15 estimated RTL loads. Check mapped Q and branch pins, transitions and capacitance.
+# REVIEW sync-Q path u_control/rst_sync_posedge_rd_clk_3: 15 estimated RTL loads. Verify actual mapped loads separately.
+# REVIEW sync-Q path u_control/rst_sync_posedge_wr_clk_3: 15 estimated RTL loads. Verify actual mapped loads separately.
 set_false_path -to [get_pins $CV_SYNC_1_FIRST_D]
 set_false_path -to [get_pins $CV_SYNC_2_FIRST_D]
 set_false_path -to [get_pins $CV_SYNC_3_FIRST_D]

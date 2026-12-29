@@ -24,9 +24,9 @@ if {[llength [info commands sizeof_collection]]} {set cv_count [sizeof_collectio
 if {$cv_count != 1} {error "Fill CV_SYNC_3_FIRST_D with correct mapped pin count"}
 # Add generated-clock relationships, I/O delay, Gray bus skew and implementation-specific constraints.
 create_clock -name {clk} -period $CV_PERIOD_clk [get_ports {clk}]
-# REVIEW sync-Q path rst_sync_3: 41 estimated RTL loads. Check mapped Q and branch pins, transitions and capacitance.
-# REVIEW sync-Q path scl_i_sync_3: 7 estimated RTL loads. Check mapped Q and branch pins, transitions and capacitance.
-# REVIEW sync-Q path sda_i_sync_3: 3 estimated RTL loads. Check mapped Q and branch pins, transitions and capacitance.
+# REVIEW sync-Q path rst_sync_3: 41 estimated RTL loads. Verify actual mapped loads separately.
+# REVIEW sync-Q path scl_i_sync_3: 7 estimated RTL loads. Verify actual mapped loads separately.
+# REVIEW sync-Q path sda_i_sync_3: 3 estimated RTL loads. Verify actual mapped loads separately.
 set_false_path -to [get_pins $CV_SYNC_1_FIRST_D]
 set_false_path -to [get_pins $CV_SYNC_2_FIRST_D]
 set_false_path -to [get_pins $CV_SYNC_3_FIRST_D]

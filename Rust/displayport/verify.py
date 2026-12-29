@@ -58,12 +58,12 @@ def main():
         raise SystemExit('Stale codec.cv')
     run(['cargo','build','--locked','--offline','--release'],cwd=ROOT.parent)
     sources = sorted(ROOT.glob('*.cv'))
-    run([CV,'-B',*sources,'-o',RTL,'--manifest',OUT/'design.json'],log='warnings.log')
+    run([CV,*sources,'-o',RTL,'--manifest',OUT/'design.json'],log='warnings.log')
     for top, periods in [('dp_720p', (20,26.936064,6.172848)), ('dp_sink',(None,26,6.172848)),
                          ('dp_dpcd',(20,None,6.172848)), ('dp_policy',(20,None,None))]:
         clocks = [s for clk,v in zip(('pclk','vclk','link'),periods) if v for s in ('-p',f'{clk}={v}')]
-        run([CV,'-B',*sources,'--top',top,'--emit','sdc',*clocks,'-o',OUT/(top+'.sdc')])
-    run([CV,'-B',*sources,'--top','dp_demo','--emit','sdc','-p','pclk=20',
+        run([CV,*sources,'--top',top,'--emit','sdc',*clocks,'-o',OUT/(top+'.sdc')])
+    run([CV,*sources,'--top','dp_demo','--emit','sdc','-p','pclk=20',
          '-p','tx_clk=26.936064','-p','rx_clk=26','-p','link=6.172848','-o',OUT/'dp_demo.sdc'])
     run(['iverilog','-g2005','-tnull',RTL])
     print('PASS build, Verilog-2001, SDC templates. Inspect', OUT/'warnings.log', flush=True)

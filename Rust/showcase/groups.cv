@@ -1,0 +1,13 @@
+module groups(
+    inclk src;
+    inclk clk;
+    input en @(posedge src);
+    input [1:0] d @(posedge clk);
+    output x.q;
+    output y.q;
+);
+    reg x @(posedge clk);
+    reg y @(posedge clk);
+    if (en.sync(3).group("east")) x.d = d[0];
+    if (en.sync(3).group("west")) y.d = d[1];
+endmodule

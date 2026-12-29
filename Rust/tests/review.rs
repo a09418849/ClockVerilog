@@ -42,16 +42,9 @@ fn bank_selectors() {
         .warnings
         .join("\n");
     assert!(w.contains("W_FANOUT") && w.contains("64") && w.contains("sync-Q"));
-    let o = compile(
-        src,
-        &Options {
-            auto_buffer: true,
-            ..Default::default()
-        },
-    )
-    .unwrap();
+    let o = compile(src, &Options::default()).unwrap();
     assert_eq!(o.metadata.syncs.len(), 1);
-    assert!(o.verilog.contains("buf cvbuf_"));
+    assert!(!o.verilog.contains("buf "));
 }
 #[test]
 fn word_ownership() {
@@ -197,15 +190,10 @@ fn displayport_top_design() {
         .map(|p| std::fs::read_to_string(p).unwrap())
         .collect::<Vec<_>>()
         .join("\n");
-    let out = compile(
-        &source,
-        &Options {
-            auto_buffer: true,
-            ..Default::default()
-        },
-    )
-    .unwrap();
+    let out = compile(&source, &Options::default()).unwrap();
     assert!(out.verilog.contains("module dp_demo("));
-    assert!(out.metadata.loads.iter().all(|l| l.count <= 32));
+    assert!(out.metadata.loads.iter().any(|l| l.count > 32));
+    assert!(out.warnings.iter().any(|w| w.contains("W_FANOUT")));
+    assert!(!out.verilog.contains("buf "));
     assert!(!out.warnings.iter().any(|s| s.contains("W_TRUNCATE")));
 }

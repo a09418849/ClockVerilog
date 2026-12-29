@@ -19,11 +19,13 @@ def main():
     with TemporaryDirectory() as d:
         folder = Path(d)
         rtl = folder / "pairs.v"
-        for flags in ([], ["--no-attributes"], ["-B", "-b", "4"]):
+        for flags in ([], ["--no-attributes"]):
             run([BIN, *sorted(SRC.glob("*_*.cv")), *flags, "-o", rtl], check=True)
             simulate(folder, "tb_pairs", [rtl])
+            run([BIN, SRC/"groups.cv", *flags, "-o", rtl], check=True)
+            simulate(folder, "tb_independent", [rtl])
         tutorial = ROOT / "tutorial"
-        for flags in (["-f","130"], ["-B"], ["-B","-b","7","--no-attributes"]):
+        for flags in (["-f","130"], [], ["--no-attributes"]):
             run([BIN, tutorial/"sync_load.cv", *flags, "-o", rtl], check=True)
             simulate(folder, "tb_sync_load", [rtl], tutorial)
         baseline = folder / "baseline.v"
@@ -32,17 +34,14 @@ def main():
             design.write_text((tutorial/"guard.cv").read_text().replace("-> READY;", "-> READY" + (init or ";"), 1))
             run([BIN, design, "-f", "65", "-o", baseline], check=True)
             baseline.write_text(baseline.read_text().replace("module guard(", "module baseline("))
-            run([BIN, design, "-B", "-o", rtl], check=True)
+            run([BIN, design, "--no-attributes", "-o", rtl], check=True)
             simulate(folder, "tb_guard", [rtl, baseline], tutorial)
-        for flags in ([], ["-B", "--no-attributes"]):
+        for flags in ([], ["--no-attributes"]):
             run([BIN, tutorial/"cdc_branches.cv", *flags, "-o", rtl], check=True)
             simulate(folder, "tb_cdc_branches", [rtl], tutorial)
-        model = folder / "cell.v"
-        model.write_text("module USER_BUF(input A,output Z); assign Z=A; endmodule\n")
-        for flags in (["-f", "64"], ["-B", "--no-attributes"],
-                      ["-B", "-b", "4", "--buffer-cell", "USER_BUF"]):
+        for flags in (["-f", "64"], ["--no-attributes"], []):
             run([BIN, SRC/"top.cv", SRC/"leaf.cv", *flags, "-o", rtl], check=True)
-            simulate(folder, "tb_groups", [rtl, model])
+            simulate(folder, "tb_groups", [rtl])
 
 
 if __name__ == "__main__":

@@ -20,9 +20,13 @@ mkdir -p build
 ./target/release/clockverilog --help
 ```
 
-## 0.5.1 的多筆診斷
+## 0.6.0 的獨立同步鏈
 
-`-f N` 的預設值為 32。單一來源的 RTL 估算負載超過 N 時，編譯器以 `W_FANOUT` 列出群組、使用位置和各處負載。同步器或其分支超限時會建議用 `.group("name")` 分散使用端。剛好等於 N 不警告。只有警告時，編譯會成功並照常輸出，`--check` 則維持不寫檔。原先靠非零退出碼阻擋高扇出設計的 CI，升級時請調整檢查方式。
+只有明寫級數的 `.sync(n)` 能接 `.group("群名")`。各群從原始訊號開始獨立取樣，同一模組內相同來源、目的域與群名會重用同步鏈。[兩群範例](showcase/groups.cv) 產生六個同步暫存器，可直接查看[編譯出的 RTL](showcase/groups.v) 與 [SDC 模板](showcase/groups.sdc)。
+
+**只有能接受不同拍看到變化的使用端才適合分群。** 必須同步決策或同拍解除重置時，請共用同一條鏈。編譯器會警告多條獨立跨域同步鏈的風險。合成器仍可能合併等價暫存器，請參閱[分群規則與升級說明](docs/language.zh-TW.md#distribution)。
+
+`-f N` 預設為 32。每個來源的 RTL 估算負載超過 N 時，`W_FANOUT` 會列出位置與各處負載。只有同步器的扇出警告會標示群組並提示分群。改動門檻不改變 RTL 或時序約束。只有警告時照常輸出，`--check` 不寫檔。
 
 編譯器會在可辨識的宣告、控制區塊、模組或檔案邊界繼續檢查。出錯時會回傳非零退出碼，保留既有檔案。單一條件區塊或 FSM 可能只列出第一個錯誤。缺少結束標記時，可能跳過部分內容。修正後請重新檢查完整設計。
 
@@ -33,7 +37,7 @@ mkdir -p build
 [雙通道 DisplayPort 實驗](displayport/README.zh-TW.md)在四個時脈下逐一核對兩幀 720p，共 1,843,200 個像素。上游比對涵蓋編解碼、擾碼及 SDP 同位元。完整鏈路互通、實體層及板卡仍待驗證。從 Rust 目錄執行以下指令即可檢查全部模組。
 
 ```sh
-cargo run --locked --offline -- -B displayport/*.cv --check --top dp_demo
+cargo run --locked --offline -- displayport/*.cv --check --top dp_demo
 ```
 
 ## 0.5.0 設計與審查
@@ -42,10 +46,10 @@ cargo run --locked --offline -- -B displayport/*.cv --check --top dp_demo
 
 ```sh
 cargo run --locked --offline -- examples/pipeline.cv
-cargo run --locked --offline -- tutorial/guard.cv -B --check
+cargo run --locked --offline -- tutorial/guard.cv --check
 ```
 
-[同步器分支範例](tutorial/sync_load.cv) 可用 `-B` 拆分寬選擇器與重複遮罩。64 位元實測中，合成器移除通用緩衝器後 Q 端仍有 64 個負載。保留四個外部緩衝元件後，Q 端負載降至 4，每個分支負載 16。
+[寬選擇器範例](tutorial/sync_load.cv) 有兩處 65 位元操作，共用的同步器 Q 端估算負載為 130。
 
 ## 0.3.1 的跨域分支範圍
 
@@ -56,15 +60,15 @@ cargo run --locked --offline -- tutorial/cdc_branches.cv --check
 ```
 
 <a id="limits"></a>
-## 0.3.0 負載限制與分群
+## RTL 負載限制與分群
 
 [五組原創電路前後對照與實測](docs/optimization.zh-TW.md) · [分群語意及可攜性](docs/language.zh-TW.md#distribution)
 
-第一條指令會成功並提出扇出警告，指出 `leaf.cv` 中的 64 位元控制條件及 `top.cv` 中的兩個群組。第二條會拆分更新範圍並產生 RTL。SDC 模板會列出各階層的審核資訊。
+每個子模組的控制條件影響 64 位元，兩個重置群組都超過預設的 32。使用 SDC 前須逐一核對兩群第一級的 D 腳。
 
 ```sh
 ./target/release/clockverilog showcase/leaf.cv showcase/top.cv --check
-./target/release/clockverilog showcase/leaf.cv showcase/top.cv -B -b 16 --top top -p clk=10 -o build/top.v --sdc build/top.sdc --manifest build/top.json
+./target/release/clockverilog showcase/leaf.cv showcase/top.cv --top top -p clk=10 -o build/top.v --sdc build/top.sdc --manifest build/top.json
 ```
 
 | 選項 | 用途 |
@@ -74,11 +78,8 @@ cargo run --locked --offline -- tutorial/cdc_branches.cv --check
 | `-i N` | 縮減與比較運算的運算元位數達 N 時警告，預設 32 |
 | `-d N` / `-l N` | 線路連續選擇層數／相依運算層數達 N 時警告，預設 3／32 |
 | `-s N` | 同步鏈最少級數，範圍 2–64，預設 3 |
-| `-B` / `-b N` | 嘗試拆分簡單控制條件及符合條件的 FSM 寫入，每支目標 16，最少 2 |
-| `--buffer-cell NAME` | 指定外部非反相緩衝元件，腳位 A/Z，需自備元件庫 |
 | `--no-attributes` | 移除 RTL 中的 FSM 與同步器屬性 |
 | `-p CLOCK=PERIOD` | 在 SDC 填入頂層時脈正週期，多個時脈可重複指定 |
-| `--sdc-fanout` | 僅在支援時輸出全設計 `set_max_fanout` |
 
 重現舊版測試時，`apb_master`、`apb_onehot`、`i2c_master` 使用 `-f 256`，`tutorial/controls.cv` 使用 `-f 64`，`tutorial/bank32.cv` 使用 `-f 1024`。這些較寬的範例預設會觸發扇出警告。調整限制不會修復電路，請先檢查實際負載。
 

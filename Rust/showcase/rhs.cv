@@ -11,7 +11,7 @@ module rhs(
     reg [31:0] y @(posedge clk_i);
     flag.d = en;
     wire accepted = en && flag.q;
-    if (flag.q.group("east")) x.d = d;
-    if (accepted.group("west")) y.d = d;
-    wire [7:0] echo = x.q[7:0].group("byte");
+    if (flag.q) x.d = d;
+    if (accepted) y.d = d;
+    wire [7:0] echo = x.q[7:0];
 endmodule

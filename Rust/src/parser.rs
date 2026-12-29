@@ -418,9 +418,16 @@ impl Parser {
                         .and_then(|s| s.strip_suffix('"'))
                         .unwrap_or("");
                     if !Self::is_id(label) || label == "default" {
-                        return Err(Diagnostic::new("GROUP_NAME",arg.span,"expected a quoted identifier, e.g. group(\"gp12\"); omit group for the default branch"));
+                        return Err(Diagnostic::new("GROUP_NAME",arg.span,"expected a quoted identifier, e.g. group(\"gp12\"); omit group for the default chain"));
                     }
                     self.need(")")?;
+                    if !matches!(&x.k, ExprKind::Method(_, op, args) if op == "sync" && args.len() == 1)
+                    {
+                        return Err(Diagnostic::new("GROUP_SOURCE", start.join(self.prev()),
+                            "only an explicit .sync(n) can be followed by .group(\"name\")")
+                            .help("use plain data, wire or .q references directly")
+                            .help("for independently sampled controls, write en.sync(3).group(\"east\") at the consumer"));
+                    }
                     ExprKind::Method(
                         Box::new(x),
                         m,

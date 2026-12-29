@@ -12,15 +12,15 @@ Run from the Rust directory in a POSIX shell with Rust 1.75+ and a system linker
 
 ```sh
 cargo build --release --locked --offline
-./target/release/clockverilog -B displayport/*.cv --check --top dp_demo
+./target/release/clockverilog displayport/*.cv --check --top dp_demo
 mkdir -p build/displayport
-./target/release/clockverilog -B displayport/*.cv --top dp_demo \
+./target/release/clockverilog displayport/*.cv --top dp_demo \
   -o build/displayport/displayport.v --manifest build/displayport/design.json \
   --sdc build/displayport/dp_demo.sdc -p pclk=20 -p tx_clk=26.936064 \
   -p link=6.172848 -p rx_clk=26
 ```
 
-The load limit stays at 32. Portable buffers may disappear during optimization. There are 17 review warnings across the complete set of modules. Nine concern table depth, two flag long selection chains, two flag wide comparisons, two cover Gray pointer lanes and two mark explicit data crossings. Each FIFO instance has two guarded payload banks. The top-level SDC enumerates all four paths. Supply mapped endpoints, Gray skew and data stability constraints before timing analysis. Check the actual mapped loads and the timing of the lookup tables.
+At the default threshold of 32 the compiler reports 23 fanout warnings, nine table depth warnings, two selection depth warnings, two wide comparisons, two Gray lane reviews and two explicit CDC transfers. Each FIFO has two banks under the same read guard. Review all four payload paths in the top SDC, mapped endpoints, bus skew and stability windows.
 
 ## Reproduce the tests
 
@@ -55,18 +55,6 @@ The HD run uses Verilator 5 with timing support, Make and C++20. The synthesis o
 
 The lab framing uses a fixed two-lane MSA layout, shortened blanking/training rules and a byte transaction model of selected DPCD registers. The original policy firmware, native electrical AUX, full HPD timing, PHY, lane deskew, board ports, driver API, other link rates and lane counts, 10-bit color, audio packet scheduling and clock recovery remain outside this implementation. Alignment and SDP parity are standalone blocks. The main loop receives aligned code groups. An upstream device has not been used as a complete source or sink. The simulations do not establish interoperability, post-route timing or CDC safety.
 
-## Why the buffer implementation matters
+## Mapped connections
 
-With `-B`, the compiler estimated at most 13 loads on any final synchronization stage across these modules. Flattening and optimization change the circuit. Yosys 0.52 merged several matching reset chains and removed portable buffers. The following counts are input pin connections per distinct output net in the flattened dp_demo design.
-
-| Maximum load | Portable buf | Retained BUF_X1 |
-| --- | ---: | ---: |
-| Final synchronizer Q | 54 | 31 |
-| Other DFF Q | 402 | 32 |
-| Explicit buffer output | None left | 26 |
-
-Two of 33 identifiable final synchronizer nets exceeded 32 in the first run. None exceeded 32 in the second. The busiest ordinary Q in the first run was the low read-address bit of the receive FIFO. The second run uses a separately supplied Nangate45 typical Liberty file to retain BUF_X1 boundaries. Other logic stays generic. This experiment measures connectivity only. A target flow must still check timing, capacitance and physical placement.
-
-```sh
-python3 displayport/pin_counts.py /path/to/NangateOpenCellLibrary_typical.lib
-```
+The optional `python3 displayport/pin_counts.py` experiment runs generic flattened synthesis on `dp_demo`. With Yosys 0.52, two of 33 identifiable final synchronizer outputs drove over 32 input pins. The largest had 54. The low receive FIFO address bit drove 402 pins. These are connectivity counts for this synthesis run. Timing, capacitance and placement remain to be checked.

@@ -82,45 +82,21 @@ impl Compiler {
         lo: usize,
         span: Span,
     ) -> String {
-        let cap = if self.opts.auto_buffer {
-            self.opts.branch.min(self.opts.fanout)
-        } else {
-            hi - lo + 1
-        };
         let aw = a.width;
-        let mut parts = Vec::new();
-        let lanes = self.origins(a);
-        for bottom in (lo..=hi).step_by(cap) {
-            let top = hi.min(bottom + cap - 1);
-            let width = top + 1 - bottom;
-            let mut layer: Vec<_> = (0..s.depth)
-                .map(|i| Self::bank(&s.net, i, top, bottom, s.width))
-                .collect();
-            for (bit, origin) in lanes.iter().enumerate().take(aw) {
-                let sel = format!("(({} & {aw}'d{}) != {aw}'d0)", a.text, 1usize << bit);
-                if let Some(src) = origin {
-                    self.dist.lanes.insert(sel.clone(), vec![Some(src.clone())]);
-                }
-                layer = layer
-                    .chunks_exact(2)
-                    .map(|pair| {
-                        let key = if origin.is_some() {
-                            self.route(&sel, width, span)
-                        } else {
-                            sel.clone()
-                        };
-                        format!("({key} ? {} : {})", pair[1], pair[0])
-                    })
-                    .collect();
+        let mut layer: Vec<_> = (0..s.depth)
+            .map(|i| Self::bank(&s.net, i, hi, lo, s.width))
+            .collect();
+        for (bit, origin) in self.origins(a).iter().enumerate().take(aw) {
+            let sel = format!("(({} & {aw}'d{}) != {aw}'d0)", a.text, 1usize << bit);
+            if let Some(src) = origin {
+                self.consume(src, (hi - lo + 1) * (layer.len() / 2), span);
             }
-            parts.push(layer.remove(0));
+            layer = layer
+                .chunks_exact(2)
+                .map(|pair| format!("({sel} ? {} : {})", pair[1], pair[0]))
+                .collect();
         }
-        parts.reverse();
-        if parts.len() == 1 {
-            parts.remove(0)
-        } else {
-            format!("{{{}}}", parts.join(", "))
-        }
+        layer.remove(0)
     }
     pub(super) fn lookup<'a>(&self, x: &'a Expr) -> Option<(Symbol, &'a Expr)> {
         if let ExprKind::Index(a, i) = &x.k {

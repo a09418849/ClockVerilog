@@ -195,21 +195,27 @@
     wire [23:0] window = rotated[23:0];
 ```
 
-## 分群與實體扇出
+## 獨立取樣與合成
 
-[上層](../showcase/top.cv) 把同一個同步重置送到兩個 [64 位元子模組](../showcase/leaf.cv)。原始條件在每個實例控制 64 個位元。使用 `-B -b 16` 後每個實例分成四段，各更新 16 個位元。兩個具名分支共用一條三級同步鏈。[測試平台](../showcase/tb_groups.v) 對每個設定執行 512 拍，從初始化三拍後開始檢查重置延遲。
+[分群範例](../showcase/groups.cv) 讓兩個使用端各自取樣三級。[編譯出的 RTL](../showcase/groups.v) 包含六個同步暫存器。[測試平台](../showcase/tb_independent.v) 刻意讓 west 第一級晚一拍取樣，確認 east 使用端仍按原時序更新。此測試驗證 RTL 連線，未模擬類比亞穩態。
 
-| 編譯選項 | 映射後緩衝器 | 同步鏈末級 Q 負載 | 最大扇出 | 面積（µm²） |
-|---|---:|---:|---:|---:|
-| `-f 64` | 0 | 128 | 128 | 762.622 |
-| `-B` | 0 | 128 | 128 | 762.622 |
-| `-B --buffer-cell BUF_X1` | 10 | 2 | 16 | 770.602 |
+| Yosys 0.52 步驟 | 相異的同步暫存器 Q 網路 | 使用端暫存器 |
+|---|---:|---:|
+| `proc -noopt` | 6 | 2 |
+| `synth -top groups` | 3 | 2 |
 
-各列以 `showcase/leaf.cv showcase/top.cv --no-attributes` 加上對應參數編譯。套用下方流程，頂層改為 `top` 並在讀取 RTL 前加入 `read_liberty -lib $LIB`。每條網路統計映射後的元件輸入腳，排除 CK。三種網表均通過相同模擬。通用緩衝器在最佳化時被移除。實體元件版本保留十個緩衝器，增加 7.980 µm²。`BUF_X1` 是此次外部元件庫的名稱，編譯器沒有附帶元件模型。仍需檢查自己的映射網表、電容和轉換時間。FPGA 流程可能更適合用暫存器複製或專用繞線。
+即使帶有 `ASYNC_REG`，本次合成仍將兩群對應的各級合併。兩個名稱都留下，但指向同一條網路。應核對相異的連線與驅動暫存器。RTL 每群負載降低無法保證實作結果。使用 [SDC 模板](../showcase/groups.sdc) 前須核對第一級腳位。如果映射時合併了同步鏈，先重新審查實作和約束，再套用時序例外。
+
+可從 Rust 目錄執行下列選用實驗，比對兩份網表中六個以 `en_sync_` 開頭的訊號所對應的位元編號。
+
+```sh
+mkdir -p build
+yosys -p 'read_verilog showcase/groups.v; proc -noopt; write_json build/pre.json; synth -top groups; write_json build/post.json'
+```
 
 ## 重現方式
 
-在 `Rust/` 下執行 `cargo test --locked --offline` 即可檢查編譯。若要比對 RTL，安裝 Python 和 Icarus Verilog 後執行 `python3 scripts/verify_showcase.py`。腳本也會測試分支及簡單的直通緩衝器模型。
+由 Rust 目錄執行 `cargo test --locked --offline` 可驗證編譯器。備妥 Icarus Verilog 後，執行 `python3 scripts/verify_showcase.py` 進行 RTL 模擬，包含獨立取樣及兩群重置的 512 拍測試。
 
 表格為獨立的外部實驗，使用 Yosys 0.52（fee39a328）、外部 ABC 流程及 Nangate Open Cell Library 典型條件。可自行選擇接受 Verilog 的合成器。若要重現本次數值，請自行提供工具，以 `LIB` 設定 Liberty 絕對路徑、`CELLS` 設定對應 Verilog 元件模型路徑。以下指令範例使用不含空白的路徑。元件庫 SHA-256 為 `8d540a4d4cf6d09d27c87ad067857a9c0c2eeb023ab7a56e058cd3113db4e9b1`.
 

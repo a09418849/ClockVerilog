@@ -117,6 +117,17 @@ def compile_sdc(source, name):
 
 
 def extra_sdc_checks():
+    text = compile_sdc((ROOT/"showcase/groups.cv").read_text(), "independent-groups")
+    first, second = "CV_SYNC_1_FIRST_D", "CV_SYNC_2_FIRST_D"
+    values = {"CV_PERIOD_clk":"10", "CV_PERIOD_src":"12", first:"east/D", second:"west/D"}
+    if check_tcl(render_sdc(text,values), "groups-ok").count("FALSE_PATH") != 2:
+        raise AssertionError("expected a separate first-stage D selector per group")
+    for bad, suffix in [("", "missing"), ("west/D west/Q", "wide"), ("east/D", "duplicate")]:
+        check_tcl(render_sdc(text, {**values, second:bad}), "groups-"+suffix, second)
+    # Distinct strings can resolve to the same underlying object.
+    alias = "proc get_object_name {pins} {return merged/D}\n" + text
+    check_tcl(render_sdc(alias, values), "groups-merged", second)
+
     text = compile_sdc(SAME_ACTUAL, "same-actual-clock")
     if "same actual domain; no false path" not in text or "set_false_path" in text:
         raise AssertionError("mapped clocks sharing identity must not receive an async false path")

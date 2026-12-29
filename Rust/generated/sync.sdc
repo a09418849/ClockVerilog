@@ -30,7 +30,7 @@ if {$cv_count != 1} {error "Fill CV_SYNC_3_FIRST_D with correct mapped pin count
 create_clock -name {src_clk} -period $CV_PERIOD_src_clk [get_ports {src_clk}]
 create_clock -name {clk_a} -period $CV_PERIOD_clk_a [get_ports {clk_a}]
 create_clock -name {clk_b} -period $CV_PERIOD_clk_b [get_ports {clk_b}]
-# REVIEW sync-Q path remote_q_sync_posedge_clk_a_3: 2 estimated RTL loads. Check mapped Q and branch pins, transitions and capacitance.
+# REVIEW sync-Q path remote_q_sync_posedge_clk_a_3: 2 estimated RTL loads. Verify actual mapped loads separately.
 set_false_path -to [get_pins $CV_SYNC_1_FIRST_D]
 set_false_path -to [get_pins $CV_SYNC_2_FIRST_D]
 set_false_path -to [get_pins $CV_SYNC_3_FIRST_D]
