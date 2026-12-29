@@ -54,3 +54,19 @@ The HD run uses Verilator 5 with timing support, Make and C++20. The synthesis o
 ## Boundaries
 
 The lab framing uses a fixed two-lane MSA layout, shortened blanking/training rules and a byte transaction model of selected DPCD registers. The original policy firmware, native electrical AUX, full HPD timing, PHY, lane deskew, board ports, driver API, other link rates and lane counts, 10-bit color, audio packet scheduling and clock recovery remain outside this implementation. Alignment and SDP parity are standalone blocks. The main loop receives aligned code groups. An upstream device has not been used as a complete source or sink. The simulations do not establish interoperability, post-route timing or CDC safety.
+
+## Why the buffer implementation matters
+
+With `-B`, the compiler estimated at most 13 loads on any final synchronization stage across these modules. Flattening and optimization change the circuit. Yosys 0.52 merged several matching reset chains and removed portable buffers. The following counts are input pin connections per distinct output net in the flattened dp_demo design.
+
+| Maximum load | Portable buf | Retained BUF_X1 |
+| --- | ---: | ---: |
+| Final synchronizer Q | 54 | 31 |
+| Other DFF Q | 402 | 32 |
+| Explicit buffer output | None left | 26 |
+
+Two of 33 identifiable final synchronizer nets exceeded 32 in the first run. None exceeded 32 in the second. The busiest ordinary Q in the first run was the low read-address bit of the receive FIFO. The second run uses a separately supplied Nangate45 typical Liberty file to retain BUF_X1 boundaries. Other logic stays generic. This experiment measures connectivity only. A target flow must still check timing, capacitance and physical placement.
+
+```sh
+python3 displayport/pin_counts.py /path/to/NangateOpenCellLibrary_typical.lib
+```
