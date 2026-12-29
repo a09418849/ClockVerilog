@@ -232,6 +232,24 @@ impl Default for Options {
 }
 
 pub fn compile(modules: Vec<Module>, options: &Options) -> Result<Output> {
+    let mut issues = vec![];
+    let mut out = compile_reporting(modules, options, &mut issues)?;
+    out.warnings.extend(issues.iter().map(ToString::to_string));
+    Ok(out)
+}
+
+pub(crate) fn compile_reporting(
+    modules: Vec<Module>,
+    options: &Options,
+    issues: &mut Vec<Diagnostic>,
+) -> Result<Output> {
+    if modules.is_empty() {
+        return Err(Diagnostic::new(
+            "MODULE",
+            Span::default(),
+            "source contains no module",
+        ));
+    }
     if !(2..=64).contains(&options.sync_min) {
         return Err(Diagnostic::new(
             "SYNC_MIN",
@@ -273,16 +291,17 @@ pub fn compile(modules: Vec<Module>, options: &Options) -> Result<Output> {
     let mut order = vec![];
     for m in modules {
         if names.contains_key(&m.name) {
-            return Err(Diagnostic::new(
+            issues.push(Diagnostic::new(
                 "MODULE_DUP",
                 m.span,
                 format!("duplicate module {}", m.name),
             ));
+            continue;
         }
         order.push(m.name.clone());
         names.insert(m.name.clone(), m);
     }
-    specialize::expand(&mut names, &mut order, options)?;
+    specialize::expand(&mut names, &mut order, options, issues)?;
     let mut out = Output {
         verilog: "`default_nettype none\n".into(),
         metadata: Metadata {
@@ -294,7 +313,7 @@ pub fn compile(modules: Vec<Module>, options: &Options) -> Result<Output> {
     };
     let mut visiting = BTreeSet::new();
     let mut summaries = BTreeMap::new();
-    let mut failures = Vec::new();
+    let mut failed = BTreeSet::new();
     fn visit(
         n: &str,
         names: &BTreeMap<String, Module>,
@@ -302,9 +321,10 @@ pub fn compile(modules: Vec<Module>, options: &Options) -> Result<Output> {
         visiting: &mut BTreeSet<String>,
         out: &mut Output,
         summaries: &mut BTreeMap<String, Distribution>,
-        failures: &mut Vec<(Span, String)>,
+        issues: &mut Vec<Diagnostic>,
+        failed: &mut BTreeSet<String>,
     ) -> Result<()> {
-        if out.metadata.ports.contains_key(n) {
+        if out.metadata.ports.contains_key(n) || failed.contains(n) {
             return Ok(());
         }
         let m = names.get(n).ok_or_else(|| {
@@ -323,15 +343,36 @@ pub fn compile(modules: Vec<Module>, options: &Options) -> Result<Output> {
         }
         for item in &m.body {
             if let Item::Instance(i) = item {
-                visit(&i.module, names, opts, visiting, out, summaries, failures)?
+                if names.contains_key(&i.module) {
+                    if let Err(e) = visit(
+                        &i.module, names, opts, visiting, out, summaries, issues, failed,
+                    ) {
+                        issues.push(e);
+                        failed.insert(i.module.clone());
+                    }
+                }
             }
         }
+        visiting.remove(n);
         let mut c = Compiler::new(m.clone(), opts.clone(), out.metadata.ports.clone());
+        // A broken child has no reliable port signature. Check unrelated items
+        // in the parent without pretending the failed instance is valid.
+        c.m.body
+            .retain(|it| !matches!(it,Item::Instance(i) if failed.contains(&i.module)));
+        // Parsing and specialization may already have discarded a driver.
+        // Its absence cannot prove that a register is undriven.
+        let blocked = c.m.body.len() != m.body.len()
+            || issues.iter().any(|d| {
+                !d.code.starts_with("W_") && (m.span.start..m.span.end).contains(&d.span.start)
+            });
         for item in &m.body {
             if let Item::Instance(i) = item {
+                let Some(child) = summaries.get(&i.module) else {
+                    continue;
+                };
                 for (pin, _) in &i.pins {
                     let prefix = format!("{pin}[");
-                    for (key, loads) in summaries[&i.module].loads.range(pin.clone()..) {
+                    for (key, loads) in child.loads.range(pin.clone()..) {
                         if key != pin && !key.starts_with(pin) {
                             break;
                         }
@@ -343,7 +384,9 @@ pub fn compile(modules: Vec<Module>, options: &Options) -> Result<Output> {
                 }
             }
         }
-        let (rtl, ports) = c.lower()?;
+        let before = issues.len();
+        let (rtl, ports) = c.lower(issues, blocked)?;
+        let broken = blocked || issues.len() > before;
         for (src, uses) in &c.dist.loads {
             let count: usize = uses.iter().map(|a| a.0).sum();
             let (category, root) = c.classify(src);
@@ -362,19 +405,39 @@ pub fn compile(modules: Vec<Module>, options: &Options) -> Result<Output> {
                     .iter()
                     .find(|g| g.name == src.split('[').next().unwrap())
                     .map_or("default", |g| g.label.as_str());
-                let mut seen = BTreeSet::new();
-                for &(_, span) in uses {
-                    if seen.insert(span.start) {
-                        let detail = c
-                            .dist
-                            .consumers
-                            .get(&span.start)
-                            .map(|v| format!("; destinations: {v}"))
-                            .unwrap_or_default();
-                        failures.push((span,format!("{n}.{src} (group {group}): {count} estimated RTL loads exceed limit {} [{category}, source {root}]{detail}",opts.fanout)));
-                    }
+                let hint = if category == "sync-Q" || c.classify(&root).0 == "sync-Q" {
+                    "keep one synchronizer and split consumers with .sync(n).group(\"east\") and .sync(n).group(\"west\"); verify mapped Q loads"
+                } else if category == "direct-reset" {
+                    "review payload resets and preserve release checks"
+                } else {
+                    "partition consumers by function or try -B; check loads after synthesis"
+                };
+                let mut sites = BTreeMap::new();
+                for &(load, sp) in uses {
+                    sites.entry(sp.start).or_insert((sp, 0usize)).1 += load;
                 }
+                let message = format!(
+                    "{n}.{src} (group {group}): {count} estimated RTL loads exceed threshold {} [{category}, source {root}]",
+                    opts.fanout
+                );
+                let mut warning = Diagnostic::new("W_FANOUT", uses[0].1, message).help(hint);
+                for (_, (sp, load)) in sites {
+                    let mut label = if load == 0 {
+                        "instance connection".to_string()
+                    } else {
+                        format!("{load} estimated load(s)")
+                    };
+                    if let Some(dest) = c.dist.consumers.get(&sp.start) {
+                        label.push_str(&format!("; destinations: {dest}"));
+                    }
+                    warning.sites.push((sp, label));
+                }
+                issues.push(warning);
             }
+        }
+        if broken {
+            failed.insert(n.to_owned());
+            return Ok(());
         }
         out.metadata.branches.append(&mut c.dist.groups);
         summaries.insert(n.into(), c.dist);
@@ -402,35 +465,27 @@ pub fn compile(modules: Vec<Module>, options: &Options) -> Result<Output> {
                 }));
         }
         out.warnings.extend(c.warnings);
-        visiting.remove(n);
         Ok(())
     }
     for n in order {
-        visit(
+        if let Err(e) = visit(
             &n,
             &names,
             options,
             &mut visiting,
             &mut out,
             &mut summaries,
-            &mut failures,
-        )?
+            issues,
+            &mut failed,
+        ) {
+            issues.push(e);
+            failed.insert(n);
+        }
     }
-    if !failures.is_empty() {
-        let (span, msg) = failures.remove(0);
-        let hint = if msg.contains("[sync-Q,") {
-            "keep one synchronizer; distribute its output with .group(\"name\") and check the mapped Q pin"
-        } else if msg.contains("[direct-reset,") {
-            "check whether every payload register needs reset; preserve release checks"
-        } else {
-            "partition consumers by function or reduce wide control enables"
-        };
-        let mut error = Diagnostic::new("FANOUT", span, msg)
-            .help(hint)
-            .help("inspect mapped input pins; an RTL estimate is not a physical fanout measurement")
-            .help("review the target technology before changing the limit with -f N");
-        error.additional = failures;
-        return Err(error);
+    if let Some(index) = issues.iter().position(|d| !d.code.starts_with("W_")) {
+        let mut first = issues.remove(index);
+        first.additional = std::mem::take(issues);
+        return Err(first);
     }
     out.verilog.push_str("`default_nettype wire\n");
     Ok(out)
@@ -4120,9 +4175,87 @@ impl Compiler {
         }
         Ok(())
     }
-    fn lower(&mut self) -> Result<(String, Vec<PortInfo>)> {
-        self.resolve_constants()?;
-        self.port_inputs()?;
+    fn lower_item(&mut self, item: &Item) -> Result<()> {
+        match item {
+            Item::Decl(d) if matches!(d.kind, DeclKind::Parameter | DeclKind::Localparam) => (),
+            Item::Decl(d) => self.decl(d)?,
+            Item::Stmt(s) => {
+                if !self.special_assign(s)? {
+                    self.group(s)?
+                }
+            }
+            Item::FsmDecl(n, e, sp) => self.fsm_decl(n, e, *sp)?,
+            Item::Fsm(f) => self.fsm(f)?,
+            Item::Instance(i) => self.instance(i)?,
+        }
+        Ok(())
+    }
+
+    // Reset only the mutable lowering state. Child interfaces and their load
+    // summaries were computed earlier and can be reused without cloning.
+    fn restart(&mut self) {
+        let mut clean = Self::new(
+            self.m.clone(),
+            self.opts.clone(),
+            std::mem::take(&mut self.interfaces),
+        );
+        clean.child_loads = std::mem::take(&mut self.child_loads);
+        *self = clean;
+    }
+
+    fn prepare(&mut self, issues: &mut Vec<Diagnostic>) -> Result<()> {
+        loop {
+            let Err(e) = self.resolve_constants().and_then(|_| self.port_inputs()) else {
+                return Ok(());
+            };
+            let covers = |sp: Span| sp.start <= e.span.start && e.span.start < sp.end;
+            if let Some(i) = self.m.ports.iter().position(|p| covers(p.span)) {
+                self.m.ports.remove(i);
+            } else if let Some(i) = self.m.body.iter().position(|item| {
+                matches!(item, Item::Decl(d) if matches!(d.kind, DeclKind::Localparam | DeclKind::Parameter)
+                    && covers(d.span))
+            }) {
+                self.m.body.remove(i);
+            } else {
+                return Err(e);
+            }
+            issues.push(e);
+            self.restart();
+        }
+    }
+
+    // Replay only on failure. Partial writes, names and loads from a rejected
+    // root must not leak into subsequent checks.
+    fn lower_body(&mut self, issues: &mut Vec<Diagnostic>) -> Result<()> {
+        let items = std::mem::take(&mut self.m.body);
+        let mut accepted = Vec::new();
+        for item in &items {
+            if let Err(e) = self.lower_item(item) {
+                issues.push(e);
+                self.m.body = items.iter().filter(|item| {
+                    matches!(item, Item::Decl(d) if matches!(d.kind, DeclKind::Parameter | DeclKind::Localparam))
+                }).cloned().collect();
+                self.restart();
+                self.resolve_constants()?;
+                self.port_inputs()?;
+                for &prior in &accepted {
+                    self.lower_item(prior)?;
+                }
+            } else {
+                accepted.push(item)
+            }
+        }
+        self.m.body = items;
+        Ok(())
+    }
+
+    fn lower(
+        &mut self,
+        issues: &mut Vec<Diagnostic>,
+        blocked: bool,
+    ) -> Result<(String, Vec<PortInfo>)> {
+        let before = issues.len();
+        self.prepare(issues)?;
         if self.m.external {
             let mut signature = vec![];
             let ports = self.m.ports.clone();
@@ -4150,35 +4283,37 @@ impl Compiler {
             }
             return Ok((String::new(), signature));
         }
-        for item in self.m.body.clone() {
-            match item {
-                Item::Decl(d) if matches!(d.kind, DeclKind::Parameter | DeclKind::Localparam) => (),
-                Item::Decl(d) => self.decl(&d)?,
-                Item::Stmt(s) => {
-                    if !self.special_assign(&s)? {
-                        self.group(&s)?;
-                    }
-                }
-                Item::FsmDecl(n, e, sp) => self.fsm_decl(&n, &e, sp)?,
-                Item::Fsm(f) => self.fsm(&f)?,
-                Item::Instance(i) => self.instance(&i)?,
-            }
+        self.lower_body(issues)?;
+        if blocked || issues.len() > before {
+            // Report loads on the accepted subset. Skip cascading end-of-module
+            // errors about missing outputs or undriven targets.
+            let mut names = self.emit_syncs()?;
+            self.emit_events(&mut names)?;
+            self.finish_distribution(&names)?;
+            return Ok((String::new(), vec![]));
         }
         for (n, s) in &self.syms {
             if s.kind == Kind::Reg
                 && !self.owners.contains_key(n)
                 && !self.word_owners.contains_key(n)
             {
-                return Err(Diagnostic::new(
+                issues.push(Diagnostic::new(
                     "UNDRIVEN_REG",
-                    self.m.span,
+                    self.m
+                        .body
+                        .iter()
+                        .find_map(|it| match it {
+                            Item::Decl(d) if &d.name == n => Some(d.span),
+                            _ => None,
+                        })
+                        .unwrap_or(self.m.span),
                     format!("{n} never assigned"),
                 ));
             }
         }
         for (n, f) in &self.fsms {
             if f.width == 0 {
-                return Err(Diagnostic::new(
+                issues.push(Diagnostic::new(
                     "FSM_UNDEFINED",
                     f.span,
                     format!("{n} has no body"),
@@ -4188,7 +4323,13 @@ impl Compiler {
         let mut vports = vec![];
         let mut sig = vec![];
         for p in self.m.ports.clone() {
-            let s = self.sym(&p.name, p.span)?;
+            let s = match self.sym(&p.name, p.span) {
+                Ok(s) => s,
+                Err(e) => {
+                    issues.push(e);
+                    continue;
+                }
+            };
             let kind = p.kind;
             let (dir, reg) = match kind {
                 PortKind::Input | PortKind::InClock | PortKind::InReset => ("input", "wire"),
@@ -4201,38 +4342,42 @@ impl Compiler {
                                 Kind::Wire | Kind::Neutral | Kind::Unknown | Kind::Constant
                             ))
                     {
-                        return Err(Diagnostic::new(
+                        issues.push(Diagnostic::new(
                             "OUTPUT_TYPE",
                             p.span,
                             "output requires declared wire or explicit DFF .q",
                         ));
+                        continue;
                     }
                     if s.depth > 0 {
-                        return Err(Diagnostic::new(
+                        issues.push(Diagnostic::new(
                             "OUTPUT_TYPE",
                             p.span,
                             "register array is not a port",
                         ));
+                        continue;
                     }
                     ("output", if p.q { "reg" } else { "wire" })
                 }
                 PortKind::OutClock => {
                     if s.kind != Kind::Clock {
-                        return Err(Diagnostic::new(
+                        issues.push(Diagnostic::new(
                             "OUTPUT_TYPE",
                             p.span,
                             "outclk requires clock",
                         ));
+                        continue;
                     }
                     ("output", "wire")
                 }
                 PortKind::OutReset => {
                     if s.kind != Kind::Reset {
-                        return Err(Diagnostic::new(
+                        issues.push(Diagnostic::new(
                             "OUTPUT_TYPE",
                             p.span,
                             "outrst requires reset",
                         ));
+                        continue;
                     }
                     ("output", "wire")
                 }
@@ -4244,11 +4389,12 @@ impl Compiler {
                     self.assign.push(format!("assign {} = {};", p.name, s.net))
                 }
                 if s.kind == Kind::Constant {
-                    return Err(Diagnostic::new(
+                    issues.push(Diagnostic::new(
                         "OUTPUT_TYPE",
                         p.span,
                         "export constant through explicitly declared wire",
                     ));
+                    continue;
                 }
             }
             vports.push(format!("{dir} {reg} {}{}", bits(s.width), p.name));

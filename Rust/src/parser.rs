@@ -1,7 +1,50 @@
 use crate::ast::*;
 use crate::lexer::{lex, Token};
 pub fn parse(src: &str) -> Result<Vec<Module>> {
-    Parser { t: lex(src)?, i: 0 }.modules()
+    let mut errors = Vec::new();
+    let modules = recover(src, 0, &mut errors);
+    if !errors.is_empty() {
+        let mut first = errors.remove(0);
+        first.additional = errors;
+        return Err(first);
+    }
+    if modules.is_empty() {
+        return Err(Diagnostic::new(
+            "MODULE",
+            Span::default(),
+            "source contains no module",
+        ));
+    }
+    Ok(modules)
+}
+
+pub(crate) fn recover(src: &str, offset: usize, errors: &mut Vec<Diagnostic>) -> Vec<Module> {
+    let first = errors.len();
+    let mut t = lex(src, errors);
+    for e in &mut errors[first..] {
+        e.span.start += offset;
+        e.span.end += offset;
+    }
+    for token in &mut t {
+        token.span.start += offset;
+        token.span.end += offset;
+    }
+    let mut p = Parser { t, i: 0 };
+    let mut mods = vec![];
+    while p.peek() != "<EOF>" {
+        let start = p.i;
+        match p.module(errors) {
+            Ok(m) => mods.push(m),
+            Err(e) => {
+                errors.push(e);
+                p.i = start + 1;
+                while !matches!(p.peek(), "module" | "extern" | "<EOF>") {
+                    p.take();
+                }
+            }
+        }
+    }
+    mods
 }
 struct Parser {
     t: Vec<Token>,
@@ -861,27 +904,42 @@ impl Parser {
             span: s.join(self.prev()),
         })
     }
-    fn modules(&mut self) -> Result<Vec<Module>> {
-        let mut mods = vec![];
-        while self.peek() != "<EOF>" {
-            let s = self.sp();
-            let external = self.eat("extern");
-            self.need("module")?;
-            let name = self.name()?;
-            self.need("(")?;
-            let mut ports = vec![];
-            while self.peek() != ")" {
-                ports.push(self.port(external)?);
-            }
-            self.need(")")?;
-            self.need(";")?;
-            let mut body = vec![];
-            if !external {
-                while self.peek() != "endmodule" {
-                    if self.peek() == "<EOF>" {
-                        return Err(Diagnostic::new("SYNTAX", self.sp(), "missing endmodule"));
+    fn module(&mut self, errors: &mut Vec<Diagnostic>) -> Result<Module> {
+        let s = self.sp();
+        let external = self.eat("extern");
+        self.need("module")?;
+        let name = self.name()?;
+        self.need("(")?;
+        let mut ports = vec![];
+        while self.peek() != ")" {
+            let start = self.i;
+            match self.port(external) {
+                Ok(port) => ports.push(port),
+                Err(e) => {
+                    self.i = start;
+                    while !matches!(self.peek(), ";" | "module" | "endmodule" | "<EOF>") {
+                        self.take();
                     }
-                    let item = match self.peek() {
+                    if !self.eat(";") {
+                        return Err(e);
+                    }
+                    errors.push(e);
+                }
+            }
+        }
+        self.need(")")?;
+        self.need(";")?;
+        let mut body = vec![];
+        if !external {
+            while self.peek() != "endmodule" {
+                if matches!(self.peek(), "<EOF>" | "module" | "extern") {
+                    errors.push(Diagnostic::new("SYNTAX", self.sp(), "missing endmodule"));
+                    break;
+                }
+                let start = self.i;
+                let checkpoint = body.len();
+                let item = (|| -> Result<Item> {
+                    Ok(match self.peek() {
                         "enum" | "struct" | "typedef" => {
                             return Err(Diagnostic::new(
                                 "EXPLICIT_STORAGE",
@@ -923,28 +981,67 @@ impl Parser {
                             Item::Instance(self.instance()?)
                         }
                         _ => Item::Stmt(self.stmt()?),
-                    };
-                    body.push(item);
+                    })
+                })();
+                match item {
+                    Ok(i) => body.push(i),
+                    Err(e) => {
+                        errors.push(e);
+                        body.truncate(checkpoint);
+                        self.resume_item(start);
+                    }
                 }
-                self.need("endmodule")?;
-            } else {
-                self.eat("endmodule");
             }
-            mods.push(Module {
-                name,
-                ports,
-                body,
-                external,
-                span: s.join(self.prev()),
-            })
         }
-        if mods.is_empty() {
-            return Err(Diagnostic::new(
-                "MODULE",
-                Span::default(),
-                "source contains no module",
-            ));
+        self.eat("endmodule");
+        Ok(Module {
+            name,
+            ports,
+            body,
+            external,
+            span: s.join(self.prev()),
+        })
+    }
+
+    // Rescan from the failing item's first token. A failed expression may
+    // already have consumed its semicolon. Never promote a nested branch
+    // to an independent driver in the surrounding module.
+    fn resume_item(&mut self, start: usize) {
+        self.i = start;
+        let fsm = self.peek() == "fsm";
+        let mut depth = 0usize;
+        loop {
+            if matches!(self.peek(), "endmodule" | "module" | "extern" | "<EOF>") {
+                break;
+            }
+            if self.i > start
+                && depth == 0
+                && !fsm
+                && matches!(
+                    self.peek(),
+                    "reg" | "wire" | "wirerst" | "localparam" | "parameter" | "fsm"
+                )
+            {
+                break;
+            }
+            let token = self.take();
+            if fsm {
+                if token.text == "endfsm" {
+                    break;
+                }
+                continue;
+            }
+            match token.text.as_str() {
+                "begin" => depth += 1,
+                "end" => depth = depth.saturating_sub(1),
+                _ => (),
+            }
+            if depth == 0
+                && matches!(token.text.as_str(), ";" | "end")
+                && !matches!(self.peek(), "else" | "else_cdc")
+            {
+                break;
+            }
         }
-        Ok(mods)
     }
 }

@@ -18,7 +18,7 @@ All 33 native tests passed on Rust 1.75.0 and 1.101.0. With synthesis and timing
 
 The Rust-only path is `cargo test --locked --offline`. Tests exercise the demo, native metadata and SDC with an empty executable search path. The [original design pairs](optimization.en.md) have separate RTL and mapped measurements. For RTL regression use Python 3.9+, Icarus Verilog and Tcl, with the commands below. Add `--with-yosys` to `verify.py`, `verify_controls.py` and `verify_docs.py` only when testing the optional netlist export.
 
-The compatibility suite uses a frozen Python reference from Git, allowing `-f 2048` only in the historical comparison. The normal compiler tests separately require rejection of over-budget designs. The comparison covered 90 front-end cases and 22 simulated suites per compiler. To repeat it, run these commands from the repository root in a clone with history.
+The compatibility suite uses a frozen Python reference from Git, allowing `-f 2048` only in the historical comparison. The compiler tests verify warnings and successful output for over-budget designs. The comparison covered 90 front-end cases and 22 simulated suites per compiler. To repeat it, run these commands from the repository root in a clone with history.
 
 ```sh
 mkdir -p build/reference

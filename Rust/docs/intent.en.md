@@ -41,11 +41,11 @@ The first three cases all compile with `-B` at the default budget. The measureme
 
 Run `cargo run --locked --offline -- tutorial/sync_load.cv -B` for [two 65-bit paths](../tutorial/sync_load.cv). Each uses four 16-bit slices and one trailing bit. Both share one chain. Splitting supports single-bit repetition and selectors with equal-width simple references or literals. Context-sensitive arithmetic stays intact. Each mux slice keeps the conditional operator to preserve four-state behavior.
 
-`-f 32` rejects estimates above 32. It is a project default across source categories, independent of the technology. Start review with `sync-Q`. A level synchronizer is shared by source and receiving domain. Place branches **after** the selected tap. Duplicating the synchronizer can introduce inconsistent observations. `.group("name")` and `-B` add no cycles. A portable Verilog buffer may disappear. Verify the mapped Q load and every leaf, transitions, capacitance, routing and release timing. Never rely on a net name alone.
+`-f 32` warns above 32 estimated loads. It is a project default across source categories, independent of the technology. Start review with `sync-Q`. A level synchronizer is shared by source and receiving domain. Place branches **after** the selected tap. Duplicating the synchronizer can introduce inconsistent observations. `.group("name")` and `-B` add no cycles. A portable Verilog buffer may disappear. Verify the mapped Q load and every leaf, transitions, capacitance, routing and release timing. Never rely on a net name alone.
 
 The manifest's `rtl_loads` includes synchronization taps with recorded loads and sources with more than one estimated load. `branches` describes buffer inputs and outputs. A vector branch reports the maximum across its bits. An alias, slice or repeated bit carries its origin to a consumer. The estimator tracks static wiring into known child inputs. It does not predict the final Boolean decomposition, black-box internals, sharing between arbitrary expressions or optimization across module boundaries. High fan-in and depth remain warnings.
 
-In [guard.cv](../tutorial/guard.cv), the enable controls a 64-bit sum and a state bit. The synchronized reset holds the payload while resetting state. Both estimates reach 65. Try these commands from Rust. The first is expected to fail.
+In [guard.cv](../tutorial/guard.cv), the enable controls a 64-bit sum and a state bit. The synchronized reset holds the payload while resetting state. Both estimates reach 65. Try these commands from Rust. The first succeeds with two W_FANOUT warnings.
 
 ```sh
 cargo run --locked --offline -- tutorial/guard.cv --check

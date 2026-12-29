@@ -37,9 +37,11 @@ fn bank_selectors() {
     reg [7:0] mem {16} @(posedge c);
     if(we) mem.d[wa][7:0]=d;
     wire [7:0] y=mem.q[{ra,en.sync(3)}][7:0]; endmodule";
-    let err = compile(src, &Options::default()).unwrap_err();
-    assert_eq!(err.code, "FANOUT");
-    assert!(err.message.contains("64") && err.message.contains("sync-Q"));
+    let w = compile(src, &Options::default())
+        .unwrap()
+        .warnings
+        .join("\n");
+    assert!(w.contains("W_FANOUT") && w.contains("64") && w.contains("sync-Q"));
     let o = compile(
         src,
         &Options {
@@ -73,12 +75,16 @@ fn word_ownership() {
 fn identical_lanes() {
     let src = "module m(inclk c; input s @(posedge c); input [31:0] x @(posedge c); output y;);
     wire [32:0] y = s ? {x[31], x} : {1'b0, x}; endmodule";
-    compile(src, &Options::default()).unwrap();
-    assert_eq!(
+    assert!(compile(src, &Options::default())
+        .unwrap()
+        .warnings
+        .is_empty());
+    assert!(
         compile(&src.replace("1'b0, x", "1'b0, ~x"), &Options::default())
-            .unwrap_err()
-            .code,
-        "FANOUT"
+            .unwrap()
+            .warnings
+            .iter()
+            .any(|w| w.contains("W_FANOUT"))
     );
 }
 #[test]
@@ -138,9 +144,14 @@ fn transparent_sync_and_real_packing() {
         "(en.sync(3) ^ 1'b0)",
         "{8'b0,en.sync(3)}",
     ] {
-        let e = compile(&src.replace("en.sync(3) | 1'b0", expr), &Options::default()).unwrap_err();
-        assert_eq!(e.code, "FANOUT");
-        assert!(e.message.contains("sync-Q"), "{expr}: {e}")
+        let w = compile(&src.replace("en.sync(3) | 1'b0", expr), &Options::default())
+            .unwrap()
+            .warnings
+            .join("\n");
+        assert!(
+            w.contains("W_FANOUT") && w.contains("sync-Q"),
+            "{expr}: {w}"
+        )
     }
     let small = src.replace("[63:0]", "[7:0]").replace("64'd0", "8'd0");
     let o = compile(&small, &Options::default()).unwrap();

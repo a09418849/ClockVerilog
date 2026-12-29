@@ -4,6 +4,7 @@ use super::*;
 
 type Key = (String, BTreeMap<String, u128>);
 struct Context<'a> {
+    issues: &'a mut Vec<Diagnostic>,
     templates: &'a BTreeMap<String, Module>,
     options: &'a Options,
     active: BTreeSet<String>,
@@ -78,35 +79,53 @@ impl Context<'_> {
         self.active.insert(key.0.clone());
         self.cache.insert(key.clone(), m.name.clone());
         let mut scope = Compiler::new(m.clone(), self.options.clone(), BTreeMap::new());
-        scope.resolve_constants()?;
-        for item in &mut m.body {
-            if let Item::Instance(i) = item {
-                let mut overrides = BTreeMap::new();
-                for (n, x) in std::mem::take(&mut i.overrides) {
-                    let value = consteval::evaluate(&x, &scope.consts).map_err(|err| {
-                        err.help("use an unsigned compile-time expression from the parent module")
-                    })?;
-                    if overrides.insert(n.clone(), value).is_some() {
-                        return Err(Diagnostic::new(
-                            "PARAMETER",
-                            x.span,
-                            format!("duplicate override of {n}"),
-                        ));
-                    }
-                }
-                i.module = self.build((i.module.clone(), overrides), i.span)?;
+        // An invalid override must not suppress later instances or statements.
+        // The ordinary lowering pass diagnoses unresolved parent constants.
+        let resolved = scope.resolve_constants().is_ok();
+        m.body.retain_mut(|item| {
+            let Item::Instance(i) = item else { return true };
+            if !resolved && !i.overrides.is_empty() {
+                return false;
             }
-        }
+            match self.child(i, &scope) {
+                Ok(name) => {
+                    i.module = name;
+                    true
+                }
+                Err(e) => {
+                    self.issues.push(e);
+                    false
+                }
+            }
+        });
         self.active.remove(&key.0);
         let name = m.name.clone();
         self.output.insert(name.clone(), m);
         Ok(name)
+    }
+
+    fn child(&mut self, i: &mut Instance, scope: &Compiler) -> Result<String> {
+        let mut overrides = BTreeMap::new();
+        for (n, x) in std::mem::take(&mut i.overrides) {
+            let value = consteval::evaluate(&x, &scope.consts).map_err(|err| {
+                err.help("use an unsigned compile-time expression from the parent module")
+            })?;
+            if overrides.insert(n.clone(), value).is_some() {
+                return Err(Diagnostic::new(
+                    "PARAMETER",
+                    x.span,
+                    format!("duplicate override of {n}"),
+                ));
+            }
+        }
+        self.build((i.module.clone(), overrides), i.span)
     }
 }
 pub(super) fn expand(
     names: &mut BTreeMap<String, Module>,
     order: &mut Vec<String>,
     options: &Options,
+    issues: &mut Vec<Diagnostic>,
 ) -> Result<()> {
     let instances = names.values().flat_map(|m| m.body.iter()).filter_map(|it| {
         if let Item::Instance(i) = it {
@@ -120,6 +139,7 @@ pub(super) fn expand(
     }
     let used: BTreeSet<_> = instances.map(|i| i.module.clone()).collect();
     let mut ctx = Context {
+        issues,
         templates: names,
         options,
         active: BTreeSet::new(),
@@ -127,11 +147,16 @@ pub(super) fn expand(
         output: BTreeMap::new(),
     };
     for n in order.iter().filter(|n| !used.contains(*n)) {
-        ctx.build((n.clone(), BTreeMap::new()), names[n].span)?;
+        if let Err(e) = ctx.build((n.clone(), BTreeMap::new()), names[n].span) {
+            ctx.issues.push(e);
+        }
     }
     let seen: BTreeSet<_> = ctx.cache.keys().map(|k| k.0.clone()).collect();
-    if let Some(n) = order.iter().find(|n| !seen.contains(*n)) {
-        return Err(Diagnostic::new(
+    if let Some(n) = order
+        .iter()
+        .find(|n| ctx.issues.is_empty() && !seen.contains(*n))
+    {
+        ctx.issues.push(Diagnostic::new(
             "INSTANCE_CYCLE",
             names[n].span,
             format!("unreachable recursive hierarchy containing {n}"),

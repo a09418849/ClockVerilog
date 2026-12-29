@@ -20,6 +20,12 @@ cargo test --locked --offline
 
 [命令列與範例](Rust/README.zh-TW.md) · [語法](Rust/docs/language.zh-TW.md) · [驗證範圍](Rust/docs/verification.zh-TW.md) · [既有 Verilog 模組](verification/verilog-ip.zh-TW.md)
 
+## 0.5.1 的多筆診斷
+
+`-f N` 的預設值為 32。單一來源的 RTL 估算負載超過 N 時，編譯器以 `W_FANOUT` 列出群組、使用位置和各處負載。同步器或其分支超限時會建議用 `.group("name")` 分散使用端。剛好等於 N 不警告。只有警告時，編譯會成功並照常輸出，`--check` 則維持不寫檔。原先靠非零退出碼阻擋高扇出設計的 CI，升級時請調整檢查方式。
+
+編譯器會在可辨識的宣告、控制區塊、模組或檔案邊界繼續檢查。出錯時會回傳非零退出碼，保留既有檔案。單一條件區塊或 FSM 可能只列出第一個錯誤。缺少結束標記時，可能跳過部分內容。修正後請重新檢查完整設計。
+
 ## 0.5.0 的編譯檢查與影像範例
 
 單項串接無法替同步器另取別名。真正的[九位元串接](Rust/tutorial/packing.cv)可以編譯。動態陣列位址納入扇出檢查，互不重疊的常數字可分別驅動，並支援常數查表與具名實例參數。詳見[語言說明](Rust/docs/language.zh-TW.md)。
@@ -77,7 +83,7 @@ cargo run --locked --offline -- examples/pipeline.cv
 
 ## 0.3.0 更新
 
-- 一個來源或分支的 RTL 估算負載超過 32 時，預設停止編譯。扇入與深度僅警告。診斷列出檔案、行號及群組。請參閱[限制與升級注意事項](Rust/README.zh-TW.md#limits)。
+- 一個來源或分支的 RTL 估算負載超過 32 時，預設提出警告。扇入與深度僅警告。診斷列出檔案、行號及群組。請參閱[限制與升級注意事項](Rust/README.zh-TW.md#limits)。
 - `rst.sync(3).group("gp12")` 在共用同步器後建立具名緩衝分支。`-B` 可拆分簡單控制條件。兩個子模組的實測中，合成器移除通用 `buf`，最大扇出仍為 128。自備緩衝元件後降到 16，面積增加 7.980 µm²。
 - `--no-attributes` 可移除工具屬性，`--manifest` 產生原生中繼資料。SDC 模板仍需核對腳位。只有主動指定 `--json` 或 `--emit json` 匯出網表時會使用本機安裝的 Yosys。專案沒有附帶合成器、時序分析工具及元件庫。
 

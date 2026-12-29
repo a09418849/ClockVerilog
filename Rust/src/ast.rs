@@ -18,7 +18,8 @@ pub struct Diagnostic {
     pub message: String,
     pub span: Span,
     pub help: Option<String>,
-    pub additional: Vec<(Span, String)>,
+    pub additional: Vec<Diagnostic>,
+    pub sites: Vec<(Span, String)>,
     pub related: Option<(Span, String)>,
 }
 pub type Result<T> = std::result::Result<T, Diagnostic>;
@@ -30,6 +31,7 @@ impl Diagnostic {
             message: message.into(),
             help: None,
             additional: vec![],
+            sites: vec![],
             related: None,
         }
     }
@@ -50,70 +52,67 @@ impl Diagnostic {
         self
     }
     pub fn render(&self, file: &str, source: &str) -> String {
-        let start = self.span.start.min(source.len());
-        let line = source.as_bytes()[..start]
-            .iter()
-            .filter(|&&c| c == b'\n')
-            .count()
-            + 1;
-        let line_start = source.as_bytes()[..start]
-            .iter()
-            .rposition(|&c| c == b'\n')
-            .map_or(0, |n| n + 1);
-        let line_end = source.as_bytes()[start..]
-            .iter()
-            .position(|&c| c == b'\n')
-            .map_or(source.len(), |n| start + n);
-        let col = start - line_start + 1;
-        let caret = self.span.end.min(line_end).saturating_sub(start).max(1);
-        let mut msg = format!(
-            "error[{}]: {}\n --> {}:{}:{}\n  |\n{} | {}\n  | {}{}",
-            self.code,
-            self.message,
-            file,
-            line,
-            col,
-            line,
-            String::from_utf8_lossy(&source.as_bytes()[line_start..line_end]),
-            " ".repeat(col - 1),
-            "^".repeat(caret)
-        );
-        if let Some((span, label)) = &self.related {
-            let pos = span.start.min(source.len());
-            let begin = source.as_bytes()[..pos]
+        self.render_mapped(&|span| (file, source, span))
+    }
+
+    pub fn render_mapped<'a>(&self, locate: &impl Fn(Span) -> (&'a str, &'a str, Span)) -> String {
+        let mut msg = self.to_string();
+        let mut show = |span, mark: char, label: &str| {
+            let (file, source, local) = locate(span);
+            let bytes = source.as_bytes();
+            let start = local.start.min(bytes.len());
+            let line = bytes[..start].iter().filter(|&&b| b == 10).count() + 1;
+            let begin = bytes[..start]
                 .iter()
                 .rposition(|&b| b == 10)
                 .map_or(0, |i| i + 1);
-            let end = source.as_bytes()[pos..]
+            let end = bytes[start..]
                 .iter()
                 .position(|&b| b == 10)
-                .map_or(source.len(), |i| pos + i);
-            let row = 1 + source.as_bytes()[..pos]
-                .iter()
-                .filter(|&&b| b == 10)
-                .count();
+                .map_or(bytes.len(), |i| start + i);
+            let col = start - begin;
+            let len = local.end.min(end).saturating_sub(start).max(1);
             msg.push_str(&format!(
-                "\n{row} | {}\n  | {}{} {label}",
-                String::from_utf8_lossy(&source.as_bytes()[begin..end]),
-                " ".repeat(pos - begin),
-                "-".repeat(span.end.min(end).saturating_sub(pos).max(1))
+                "\n --> {file}:{line}:{}\n  |\n{line} | {}\n  | {}{}",
+                col + 1,
+                String::from_utf8_lossy(&bytes[begin..end]),
+                " ".repeat(col),
+                mark.to_string().repeat(len)
             ));
+            if !label.is_empty() {
+                msg.push(' ');
+                msg.push_str(label);
+            }
+        };
+        if self.sites.is_empty() {
+            show(self.span, '^', "");
         }
-        for (span, text) in &self.additional {
-            msg.push('\n');
-            msg.push_str(&Self::new(self.code, *span, text).render(file, source));
+        for (span, label) in &self.sites {
+            show(*span, '^', label);
+        }
+        if let Some((span, label)) = &self.related {
+            show(*span, '-', label);
         }
         if let Some(h) = &self.help {
             for tip in h.lines().take(3) {
                 msg.push_str(&format!("\n  = help: {tip}"));
             }
         }
+        for diagnostic in &self.additional {
+            msg.push('\n');
+            msg.push_str(&diagnostic.render_mapped(locate));
+        }
         msg
     }
 }
 impl fmt::Display for Diagnostic {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "error[{}]: {}", self.code, self.message)
+        let level = if self.code.starts_with("W_") {
+            "warning"
+        } else {
+            "error"
+        };
+        write!(f, "{level}[{}]: {}", self.code, self.message)
     }
 }
 impl std::error::Error for Diagnostic {}

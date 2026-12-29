@@ -20,6 +20,12 @@ No Python, synthesis tool or timing analyzer is needed for these commands. Edit 
 
 [CLI and examples](Rust/README.md) · [Language](Rust/docs/language.en.md) · [Test coverage](Rust/docs/verification.md) · [Verilog IP](verification/verilog-ip.md)
 
+## Diagnostics in 0.5.1
+
+`-f N` defaults to 32. A source above N estimated RTL loads emits `W_FANOUT` with the group, usage sites and loads at each site. Synchronizer taps and their branches get a `.group("name")` suggestion. Exactly N loads are allowed without a warning. Warnings alone return success and allow output. `--check` never writes files. CI that used a nonzero exit status to enforce a fanout budget needs to check the warning explicitly.
+
+The compiler resumes at recognizable declarations, control blocks, modules or file boundaries. Errors return a nonzero exit status and preserve existing output files. A conditional block or FSM can report just its first problem. Missing delimiters may force the parser to skip a region. Recheck after fixing errors.
+
 ## Compiler checks and video example in 0.5.0
 
 A single-element concatenation cannot alias a synchronizer. [Packing nine bits](Rust/tutorial/packing.cv) is legal. Dynamic array addresses contribute to fanout, disjoint static words can have separate owners, and the compiler supports constant tables and named instance parameters. See the [language guide](Rust/docs/language.en.md).
@@ -77,7 +83,7 @@ Only `if_cdc`, `else if_cdc` and `else_cdc` permit a reviewed cross-domain regis
 
 ## New in 0.3.0
 
-- Exceeding 32 estimated RTL loads per source or branch stops compilation. Fan-in and depth produce warnings. Diagnostics show affected files, lines and groups. Review the [limits and migration notes](Rust/README.md#limits).
+- Exceeding 32 estimated RTL loads per source or branch now emits a warning. Fan-in and depth produce warnings. Diagnostics show affected files, lines and groups. Review the [limits and migration notes](Rust/README.md#limits).
 - `rst.sync(3).group("gp12")` creates a named buffer branch after a shared synchronizer. `-B` can split simple controls. In the two-leaf test, synthesis removed portable `buf` primitives and peak fanout stayed at 128. A user-supplied buffer cell reduced it to 16 at a cost of 7.980 µm².
 - `--no-attributes` omits vendor hints. `--manifest` writes native metadata. SDC templates require endpoint review. Only explicit `--json` or `--emit json` requests use a locally installed Yosys for netlist export. No synthesis tools, STA programs or cell libraries are shipped.
 

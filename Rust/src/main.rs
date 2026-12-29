@@ -1,5 +1,5 @@
 mod yosys;
-use clockverilog::{compile, metadata, Options};
+use clockverilog::{metadata, Options};
 use std::{env, fs, path::PathBuf, process::ExitCode};
 fn usage() {
     println!(
@@ -17,7 +17,7 @@ fn usage() {
   -p CLOCK=PERIOD         Fill a positive period in the template (repeatable)
   --sdc-fanout            Add set_max_fanout for tools supporting this command
   -s, --sync-min N        Minimum synchronizer stages (3, range 2..64)
-  -f, --fanout N          Maximum estimated RTL loads (32, hard error)
+  -f, --fanout N          Warn above N estimated RTL loads (default 32)
   -i, --fanin N           Reduction/comparison warning threshold (32)
   -d, --mux-depth N       Wire mux chain warning threshold (3)
   -l, --logic-depth N     Wire expression depth warning threshold (32)
@@ -117,57 +117,21 @@ fn run() -> std::result::Result<(), String> {
                 .into(),
         );
     }
-    let mut source = String::new();
-    let mut map = vec![];
+    let mut inputs = vec![];
     for p in &files {
         let text = if demo {
             include_str!("../examples/quickstart.cv").to_string()
         } else {
             fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()))?
         };
-        let start = source.len();
-        source.push_str(&text);
-        let end = source.len();
-        source.push('\n');
-        map.push((p, start, end, text));
+        inputs.push((p.display().to_string(), text));
     }
-    let render = |mut e: clockverilog::ast::Diagnostic| {
-        for (p, start, end, text) in &map {
-            if e.span.start >= *start && e.span.start <= *end {
-                e.related = e.related.take().and_then(|(sp, msg)| {
-                    (sp.start >= *start && sp.end <= *end).then(|| {
-                        (
-                            clockverilog::ast::Span {
-                                start: sp.start - start,
-                                end: sp.end - start,
-                            },
-                            msg,
-                        )
-                    })
-                });
-                e.span.start -= *start;
-                e.span.end = e.span.end.saturating_sub(*start);
-                return e.render(&p.display().to_string(), text);
-            }
-        }
-        e.render("<input>", &source)
-    };
-    let compiled = compile(&source, &opts).map_err(|mut e| {
-        let extra = std::mem::take(&mut e.additional);
-        let help = e.help.take();
-        let code = e.code;
-        let mut text = render(e);
-        for (span, msg) in extra {
-            text.push('\n');
-            text.push_str(&render(clockverilog::ast::Diagnostic::new(code, span, msg)));
-        }
-        if let Some(h) = help {
-            for tip in h.lines().take(3) {
-                text.push_str(&format!("\n  = help: {tip}"));
-            }
-        }
-        text
-    })?;
+    let sources = inputs
+        .iter()
+        .map(|(f, s)| (f.as_str(), s.as_str()))
+        .collect::<Vec<_>>();
+    let compiled = clockverilog::compile_files(&sources, &opts)
+        .map_err(|e| clockverilog::render_files(&sources, &e))?;
     for w in &compiled.warnings {
         eprintln!("{w}")
     }

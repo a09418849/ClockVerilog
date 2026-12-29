@@ -20,6 +20,12 @@ mkdir -p build
 ./target/release/clockverilog --help
 ```
 
+## Diagnostics in 0.5.1
+
+`-f N` defaults to 32. A source above N estimated RTL loads emits `W_FANOUT` with the group, usage sites and loads at each site. Synchronizer taps and their branches get a `.group("name")` suggestion. Exactly N loads are allowed without a warning. Warnings alone return success and allow output. `--check` never writes files. CI that used a nonzero exit status to enforce a fanout budget needs to check the warning explicitly.
+
+The compiler resumes at recognizable declarations, control blocks, modules or file boundaries. Errors return a nonzero exit status and preserve existing output files. A conditional block or FSM can report just its first problem. Missing delimiters may force the parser to skip a region. Recheck after fixing errors.
+
 ## Compiler checks and video example in 0.5.0
 
 A single-element concatenation cannot alias a synchronizer. [Packing nine bits](tutorial/packing.cv) is legal. Dynamic array addresses contribute to fanout, disjoint static words can have separate owners, and the compiler supports constant tables and named instance parameters. See the [language guide](docs/language.en.md).
@@ -54,7 +60,7 @@ cargo run --locked --offline -- tutorial/cdc_branches.cv --check
 
 [Five original before/after designs and measured results](docs/optimization.en.md) · [Grouping semantics and portability](docs/language.en.md#distribution)
 
-The first command intentionally fails. It identifies the 64-bit guard in `leaf.cv` and both groups in `top.cv`. The second partitions the updates and emits RTL. Hierarchical review entries appear in the SDC template.
+The first command succeeds with fanout warnings. It identifies the 64-bit guard in `leaf.cv` and both groups in `top.cv`. The second partitions the updates and emits RTL. Hierarchical review entries appear in the SDC template.
 
 ```sh
 ./target/release/clockverilog showcase/leaf.cv showcase/top.cv --check
@@ -64,7 +70,7 @@ The first command intentionally fails. It identifies the 64-bit guard in `leaf.c
 | Option | Behavior |
 |---|---|
 | `--demo` | Compile the built-in counter without an input file |
-| `-f N` | Reject estimates above N loads, default 32 |
+| `-f N` | Warn above N estimated loads and list usage sites, default 32 |
 | `-i N` | Warn at N operand bits in reductions and comparisons, default 32 |
 | `-d N` / `-l N` | Warn at N serial wire selections / dependent wire operations, defaults 3 / 32 |
 | `-s N` | Minimum synchronizer stages, 2–64, default 3 |
@@ -74,7 +80,7 @@ The first command intentionally fails. It identifies the 64-bit guard in `leaf.c
 | `-p CLOCK=PERIOD` | Fill a positive top-level clock period in SDC, repeat for multiple clocks |
 | `--sdc-fanout` | Emit design-wide `set_max_fanout` only for supporting tools |
 
-Legacy test budgets are `-f 256` for `apb_master`, `apb_onehot` and `i2c_master`, `-f 64` for `tutorial/controls.cv` and `-f 1024` for `tutorial/bank32.cv`. These reproduce wide examples that intentionally fail the new default. A higher limit does not repair a circuit. Review actual loads before changing it.
+Legacy test budgets are `-f 256` for `apb_master`, `apb_onehot` and `i2c_master`, `-f 64` for `tutorial/controls.cv` and `-f 1024` for `tutorial/bank32.cv`. These examples trigger warnings at the default threshold. A higher limit does not repair a circuit. Review actual loads before changing it.
 
 ## Clock domains and registers
 

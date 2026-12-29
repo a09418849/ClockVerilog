@@ -83,7 +83,7 @@ fn standalone_with_empty_path() {
 fn hierarchy_and_sdc() {
     let args = ["showcase/leaf.cv", "showcase/top.cv"];
     let (ok, out, err) = cli(&args);
-    assert!(!ok && out.is_empty());
+    assert!(ok && out.contains("module top"));
     for needle in [
         "group gp12",
         "group gp13",
@@ -166,7 +166,7 @@ fn data_branches_and_review_warnings() {
         vec!["tutorial/bank32.cv", "-B"],
     ] {
         let (ok, _, err) = cli(&flags);
-        assert!(!ok && err.contains("FANOUT"), "{err}");
+        assert!(ok && err.contains("W_FANOUT"), "{err}");
     }
 }
 
@@ -204,9 +204,12 @@ fn repeated_operator_input_counts_as_a_load() {
         src.push_str(&format!("\nwire result_{i} = x ^ y;"));
     }
     src.push_str("\nendmodule");
-    let err = compile(&src, &Options::default()).unwrap_err();
-    assert_eq!(err.code, "FANOUT");
-    assert!(err.message.contains("33 estimated RTL loads"));
+    let warnings = compile(&src, &Options::default()).unwrap().warnings;
+    assert_eq!(warnings.len(), 2);
+    for w in warnings {
+        assert!(w.contains("W_FANOUT") && w.contains("33 estimated RTL loads"));
+        assert_eq!(w.matches(" --> ").count(), 33);
+    }
     assert!(compile(
         &src,
         &Options {

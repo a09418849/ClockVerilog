@@ -20,6 +20,12 @@ mkdir -p build
 ./target/release/clockverilog --help
 ```
 
+## 0.5.1 的多筆診斷
+
+`-f N` 的預設值為 32。單一來源的 RTL 估算負載超過 N 時，編譯器以 `W_FANOUT` 列出群組、使用位置和各處負載。同步器或其分支超限時會建議用 `.group("name")` 分散使用端。剛好等於 N 不警告。只有警告時，編譯會成功並照常輸出，`--check` 則維持不寫檔。原先靠非零退出碼阻擋高扇出設計的 CI，升級時請調整檢查方式。
+
+編譯器會在可辨識的宣告、控制區塊、模組或檔案邊界繼續檢查。出錯時會回傳非零退出碼，保留既有檔案。單一條件區塊或 FSM 可能只列出第一個錯誤。缺少結束標記時，可能跳過部分內容。修正後請重新檢查完整設計。
+
 ## 0.5.0 的編譯檢查與影像範例
 
 單項串接無法替同步器另取別名。真正的[九位元串接](tutorial/packing.cv)可以編譯。動態陣列位址納入扇出檢查，互不重疊的常數字可分別驅動，並支援常數查表與具名實例參數。詳見[語言說明](docs/language.zh-TW.md)。
@@ -54,7 +60,7 @@ cargo run --locked --offline -- tutorial/cdc_branches.cv --check
 
 [五組原創電路前後對照與實測](docs/optimization.zh-TW.md) · [分群語意及可攜性](docs/language.zh-TW.md#distribution)
 
-第一條指令刻意觸發錯誤，指出 `leaf.cv` 中的 64 位元控制條件及 `top.cv` 中的兩個群組。第二條會拆分更新範圍並產生 RTL。SDC 模板會列出各階層的審核資訊。
+第一條指令會成功並提出扇出警告，指出 `leaf.cv` 中的 64 位元控制條件及 `top.cv` 中的兩個群組。第二條會拆分更新範圍並產生 RTL。SDC 模板會列出各階層的審核資訊。
 
 ```sh
 ./target/release/clockverilog showcase/leaf.cv showcase/top.cv --check
@@ -64,7 +70,7 @@ cargo run --locked --offline -- tutorial/cdc_branches.cv --check
 | 選項 | 用途 |
 |---|---|
 | `--demo` | 不需輸入檔即可編譯內建計數器 |
-| `-f N` | 估算負載超過 N 時停止編譯，預設 32 |
+| `-f N` | 估算負載超過 N 時警告並列出使用位置，預設 32 |
 | `-i N` | 縮減與比較運算的運算元位數達 N 時警告，預設 32 |
 | `-d N` / `-l N` | 線路連續選擇層數／相依運算層數達 N 時警告，預設 3／32 |
 | `-s N` | 同步鏈最少級數，範圍 2–64，預設 3 |
@@ -74,7 +80,7 @@ cargo run --locked --offline -- tutorial/cdc_branches.cv --check
 | `-p CLOCK=PERIOD` | 在 SDC 填入頂層時脈正週期，多個時脈可重複指定 |
 | `--sdc-fanout` | 僅在支援時輸出全設計 `set_max_fanout` |
 
-重現舊版測試時，`apb_master`、`apb_onehot`、`i2c_master` 使用 `-f 256`，`tutorial/controls.cv` 使用 `-f 64`，`tutorial/bank32.cv` 使用 `-f 1024`。這些較寬的範例預設會觸發錯誤。調整限制不會修復電路，請先檢查實際負載。
+重現舊版測試時，`apb_master`、`apb_onehot`、`i2c_master` 使用 `-f 256`，`tutorial/controls.cv` 使用 `-f 64`，`tutorial/bank32.cv` 使用 `-f 1024`。這些較寬的範例預設會觸發扇出警告。調整限制不會修復電路，請先檢查實際負載。
 
 ## 時脈域與暫存器
 

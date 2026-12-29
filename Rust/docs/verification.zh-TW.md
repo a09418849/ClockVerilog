@@ -18,7 +18,7 @@
 
 `cargo test --locked --offline` 只需 Rust 工具鏈，包含清空執行檔搜尋路徑後的內建範例、原生中繼資料與 SDC 測試。[原創電路對照](optimization.zh-TW.md) 另外記錄 RTL 和映射後的結果。下方 RTL 回歸指令需要 Python 3.9 以上、Icarus Verilog 及 Tcl。只有測試選用的網表匯出時，才需在 `verify.py`、`verify_controls.py`、`verify_docs.py` 加上 `--with-yosys`。
 
-歷史相容性測試從 Git 取出固定的 Python 參考版，僅在舊版比對中使用 `-f 2048`。一般測試另行確認超限設計會被拒絕。比對涵蓋 90 個前端案例和每版 22 組模擬。請從保有 Git 歷史的專案根目錄執行。
+歷史相容性測試從 Git 取出固定的 Python 參考版，僅在舊版比對中使用 `-f 2048`。一般測試另行確認扇出超限時會警告且可正常輸出。比對涵蓋 90 個前端案例和每版 22 組模擬。請從保有 Git 歷史的專案根目錄執行。
 
 ```sh
 mkdir -p build/reference

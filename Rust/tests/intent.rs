@@ -19,11 +19,19 @@ fn sync_masks_and_ternaries_charge_the_same_tap() {
             let source = mask(n, &e);
             let result = compile(&source, &Options::default());
             if n > 32 {
-                let err = result.unwrap_err();
-                assert_eq!(err.code, "FANOUT");
-                assert!(err.message.contains("sync-Q") && err.message.contains("en_sync_3"));
+                let msg = result.unwrap().warnings.join("\n");
+                assert!(
+                    msg.contains("W_FANOUT")
+                        && msg.contains("sync-Q")
+                        && msg.contains("en_sync_3")
+                        && msg.contains(".group(")
+                );
             } else {
-                result.unwrap();
+                assert!(!result
+                    .unwrap()
+                    .warnings
+                    .iter()
+                    .any(|w| w.contains("W_FANOUT")));
             }
             let o = compile(
                 &source,
@@ -66,18 +74,17 @@ fn slicing_a_repeated_alias_only_counts_used_bits() {
         .loads
         .iter()
         .any(|x| x.driver == "en_sync_3" && x.count == 8));
-    assert_eq!(
-        compile(
-            &src,
-            &Options {
-                fanout: 7,
-                ..Options::default()
-            }
-        )
-        .unwrap_err()
-        .code,
-        "FANOUT"
-    );
+    assert!(compile(
+        &src,
+        &Options {
+            fanout: 7,
+            ..Options::default()
+        }
+    )
+    .unwrap()
+    .warnings
+    .iter()
+    .any(|w| w.contains("W_FANOUT")));
     compile(
         &mask(64, "{d[31:0], d[63:32]}"),
         &Options {
@@ -97,9 +104,12 @@ fn repeated_slice_across_instance() {
     child u(.c(c), .a({{x,z}}), .b(wire [19:0] o));
     child v(.c(c), .a({{x,z}}), .b(wire [19:0] p)); endmodule"
     );
-    let err = compile(&src, &Options::default()).unwrap_err();
-    assert_eq!(err.code, "FANOUT");
-    assert!(err.message.contains("m.x") && err.message.contains("40 estimated"));
+    let err = compile(&src, &Options::default())
+        .unwrap()
+        .warnings
+        .join("\n");
+    assert!(err.contains("W_FANOUT"));
+    assert!(err.contains("m.x") && err.contains("40 estimated"));
 }
 #[test]
 fn port_constants_and_forwarding() {
@@ -126,9 +136,12 @@ fn port_constants_and_forwarding() {
 #[test]
 fn fsm_guard_keeps_state_and_full_width_arithmetic() {
     let src = include_str!("../tutorial/guard.cv");
-    let e = compile(src, &Options::default()).unwrap_err();
-    assert_eq!(e.code, "FANOUT");
-    assert!(e.message.contains("sum=64") && e.message.contains("phase_cur=1"));
+    let e = compile(src, &Options::default())
+        .unwrap()
+        .warnings
+        .join("\n");
+    assert!(e.contains("W_FANOUT"));
+    assert!(e.contains("sum=64") && e.contains("phase_cur=1"));
     let out = compile(
         src,
         &Options {
@@ -182,9 +195,12 @@ fn identical_mux_arms_remove_select_cost() {
 fn pipeline_data_masks_obey_the_same_budget() {
     for e in ["pip({64{en}} & d, 0)", "pip(en ? d : 64'd0, 0)"] {
         let s = mask(64, e).replace("en @(posedge src)", "en @(posedge dst)");
-        let err = compile(&s, &Options::default()).unwrap_err();
-        assert_eq!(err.code, "FANOUT");
-        assert!(err.message.contains("64 estimated"));
+        let err = compile(&s, &Options::default())
+            .unwrap()
+            .warnings
+            .join("\n");
+        assert!(err.contains("W_FANOUT"));
+        assert!(err.contains("64 estimated"));
     }
 }
 

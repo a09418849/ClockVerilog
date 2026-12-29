@@ -1,10 +1,10 @@
-use crate::ast::{Diagnostic, Result, Span};
+use crate::ast::{Diagnostic, Span};
 #[derive(Clone, Debug)]
 pub struct Token {
     pub text: String,
     pub span: Span,
 }
-pub fn lex(src: &str) -> Result<Vec<Token>> {
+pub fn lex(src: &str, errors: &mut Vec<Diagnostic>) -> Vec<Token> {
     let b = src.as_bytes();
     let mut i = 0;
     let mut out = Vec::new();
@@ -26,7 +26,7 @@ pub fn lex(src: &str) -> Result<Vec<Token>> {
                 i += 1;
             }
             if i + 1 >= b.len() {
-                return Err(Diagnostic::new(
+                errors.push(Diagnostic::new(
                     "LEX",
                     Span {
                         start,
@@ -34,6 +34,7 @@ pub fn lex(src: &str) -> Result<Vec<Token>> {
                     },
                     "unterminated comment",
                 ));
+                break;
             }
             i += 2;
             continue;
@@ -44,11 +45,18 @@ pub fn lex(src: &str) -> Result<Vec<Token>> {
                 i += 1;
             }
             if b.get(i) != Some(&b'"') {
-                return Err(Diagnostic::new(
+                errors.push(Diagnostic::new(
                     "GROUP_NAME",
                     Span { start, end: i },
                     "expected a quoted ASCII identifier",
                 ));
+                while i < b.len() && !matches!(b[i], b'"' | b'\n' | b';') {
+                    i += 1;
+                }
+                if b.get(i) == Some(&b'"') {
+                    i += 1
+                }
+                continue;
             }
             i += 1;
         } else if b[i].is_ascii_alphabetic() || b[i] == b'_' || b[i] == b'$' {
@@ -71,14 +79,19 @@ pub fn lex(src: &str) -> Result<Vec<Token>> {
         } else if b"#(){}[],:;.=@+-*/%&|^!~?<>".contains(&b[i]) {
             i += 1
         } else {
-            return Err(Diagnostic::new(
+            errors.push(Diagnostic::new(
                 "LEX",
                 Span {
                     start,
-                    end: start + 1,
+                    end: start + src[start..].chars().next().unwrap().len_utf8(),
                 },
-                format!("unexpected byte 0x{:02x}", b[i]),
+                format!(
+                    "unexpected character {:?}",
+                    src[start..].chars().next().unwrap()
+                ),
             ));
+            i += src[start..].chars().next().unwrap().len_utf8();
+            continue;
         }
         out.push(Token {
             text: src[start..i].to_string(),
@@ -92,5 +105,5 @@ pub fn lex(src: &str) -> Result<Vec<Token>> {
             end: b.len(),
         },
     });
-    Ok(out)
+    out
 }
