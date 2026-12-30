@@ -2,7 +2,7 @@
 
 **English** · [繁體中文](axioms.zh-TW.md)
 
-## Designing with 0.5.0
+## Review a design
 
 Specify observable timing before choosing reset, latency and crossing policies. In `pip()`, parentheses place stage boundaries and the second argument checks the maximum internal depth. Bypass operands are aligned automatically. [Design intent, synchronizer loads and Verilog comparisons](intent.en.md)
 
@@ -29,4 +29,5 @@ These rules describe how ClockVerilog represents hardware and checks timing inte
 19. **Keep ternary expressions flat**. Use clocked branches to express priority.
 20. **Share transition guards**. State and data updates with the same event share a control branch. Distinct events use separate processes.
 21. **Preserve operand rules**. Reductions, concatenation and replication require legal right-hand operands and compatible domains.
-22. **Group only explicit synchronizers.** Each `.sync(n).group("name")` identifies a complete chain. Use the same group for coherent decisions. Ordinary data paths have no grouping or cell controls. [Rules](language.en.md#distribution)
+22. **Group only explicit synchronizers.** Each `.sync(n).group("name")` identifies a complete chain. When sharing a decision, read the same stage of one chain in the receiving domain. Ordinary data paths have no grouping or cell controls. [Rules](language.en.md#distribution)
+23. **Capture the accepted transaction.** Use one acceptance condition for the handshake and the register write. Capture data and its sideband fields together. [Worked example](language.en.md#acceptance)

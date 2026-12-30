@@ -8,6 +8,39 @@
 
 [分群測試](../tests/distribution.rs) 涵蓋完整同步鏈、同群重用、拒絕別名、分群重置及第一級時序例外。[SDC 測試](../scripts/verify_contracts.py) 拒絕漏填、多選和重複腳位，包含不同選取式對應到同一名稱的情況。[RTL 測試](../scripts/verify_showcase.py) 讓其中一群的第一級延後取樣並核對兩個使用端。另外在兩種重置策略下，各用 4,096 拍比對有無屬性的 FSM 加法器。
 
+<a id="timing-examples"></a>
+## 重跑時序範例
+
+從 `Rust/` 目錄執行。前兩行只需要 Rust 工具鏈和連結器。後續模擬使用 Icarus Verilog。編譯器輸出 Verilog-2001，測試台使用 SystemVerilog 的 `$fatal`。
+
+```sh
+cargo run --locked --offline -- tutorial/request_slot.cv --check
+cargo build --release --locked --offline
+mkdir -p build/guide
+./target/release/clockverilog tutorial/request_slot.cv -o build/guide/request_slot.v
+iverilog -g2012 -s tb_request_slot -o build/guide/slot build/guide/request_slot.v tests/tb_request_slot.v
+vvp build/guide/slot
+./target/release/clockverilog examples/reset_modes.cv -o build/guide/reset_modes.v
+iverilog -g2012 -s tb_reset_edges -o build/guide/edges build/guide/reset_modes.v tests/tb_reset_edges.v
+vvp build/guide/edges
+```
+
+- [單筆緩衝器測試](../tests/tb_request_slot.v)將 256 個位元組分別搭配兩種行尾值，涵蓋連線不可用、握手後更換輸入、斷線，以及回應停等零到三拍。必須看到 `PASS request_slot accepted=512 retired=512`。
+- [重置時序測試](../tests/tb_reset_edges.v)先送出完全沒有時脈邊緣的重置脈衝，再檢查 [reset_modes.cv](../examples/reset_modes.cv) 兩個上升緣暫存器的重置與解除拍數。必須看到 `PASS reset_edges stopped pulse, assertion and release`。直連路徑另見 [tb_controls.v](../tests/tb_controls.v)。
+- 完整回歸中的 [verify_docs.py](../scripts/verify_docs.py) 會重新編譯這兩個設計，同時檢查程序結束碼與完成紀錄。腳本還會核對其他範例，請依[完整指令順序](#run-suite)準備檔案。
+
+### 確認測試真的能抓到錯誤
+
+另存一份 [request_slot.cv](../tutorial/request_slot.cv)，每次只改一處。重新編譯副本，再執行請求測試。以下三種修改在 0.6.0 都能編譯且沒有警告，模擬都能抓到錯誤。
+
+| 修改方式 | 測試觀察到的結果 |
+|---|---|
+| 將 `link_up` 移出 `req_ready` 運算式，只在 EMPTY 的轉移條件中檢查。 | 連線不可用時，傳送端仍看到 ready 有效。 |
+| 將整個 `response.d` 寫入動作從受理當拍移到 FULL → EMPTY 的轉移。 | 第一筆有效回應的資料仍為未知值。 |
+| 將 `{req_last, req_data}` 改為 `{1'b0, req_data}`。 | 編號 0–255 都通過，編號 256 遺失第 8 位。 |
+
+驗證新介面時，逐拍統計實際握手次數，在有效期間以四態比較核對每個必要欄位，並檢查停等時資料是否穩定。明訂重置是否取消未完成的交易。為等待設上限，未達預期筆數就結束也要報錯。測試若只用 `$finish` 結束，即使印出非零錯誤數，模擬程序仍可能回傳成功。
+
 ## 0.3.1 跨域分支驗證
 
 [分支測試](../tests/cdc_branches.rs) 涵蓋巢狀標記與跨域資料的 256 種組合、混合條件鏈、重置分支、FSM 轉移、診斷與 SDC 條件。執行 `cargo test --offline --locked --test cdc_branches` 即可重跑。選用的 `python3 scripts/verify_showcase.py` 會對預設及 `--no-attributes` 兩種輸出各跑 [1,024 組輸入](../tutorial/tb_cdc_branches.v)，檢查穩定資料下的選擇與保持行為，沒有模擬亞穩態。
@@ -73,6 +106,7 @@ Python 基準保留原始輸入。測試程式只替 Rust 轉換舊 FSM、陣列
 
 乾淨建置使用約 23.01 CPU 秒。數值會隨硬體、工具鏈及設計規模變動。
 
+<a id="run-suite"></a>
 ## 重跑測試
 
 請在 Rust 版目錄執行。測試環境使用 Rust 與 Cargo 1.101.0、Python 3.12.14、Icarus Verilog 12.0、Yosys 0.52 和 Tcl 8.6.16。原生測試也使用 Rust 1.75.0 執行。

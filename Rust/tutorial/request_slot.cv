@@ -1,0 +1,28 @@
+module request_slot(
+    inclk clk;
+    inrst rst;
+    input link_up @(posedge clk);
+    input req_valid @(posedge clk);
+    input [7:0] req_data @(posedge clk);
+    input req_last @(posedge clk);
+    input rsp_ready @(posedge clk);
+    output req_ready;
+    output rsp_valid;
+    output response.q;
+);
+    reg [8:0] response @(posedge clk);
+    fsm slot @(posedge clk) begin
+        wire req_ready = (slot.cur == EMPTY) && link_up && !rst.sync(3);
+        wire rsp_valid = (slot.cur == FULL) && !rst.sync(3);
+        statrst rst.sync(3) -> EMPTY;
+        case EMPTY ('b0) begin
+            if (req_valid && req_ready) -> FULL begin
+                response.d = {req_last, req_data};
+            end
+        end
+        case FULL ('b1) begin
+            if (rsp_valid && rsp_ready) -> EMPTY;
+        end
+        default : EMPTY;
+    endfsm
+endmodule

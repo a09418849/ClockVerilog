@@ -20,17 +20,23 @@ mkdir -p build
 ./target/release/clockverilog --help
 ```
 
+## Read the timing in the generated RTL
+
+Run `cargo run --offline --locked -- tutorial/request_slot.cv`. Locate the combinational expression for `req_ready` and the single write to `response`. An input annotation such as `@(posedge clk)` declares a domain. Capturing the request takes an explicit register update. See the [handshake trace](docs/language.en.md#acceptance), [executable tests](docs/verification.md#timing-examples) and [nine review cases](docs/intent.en.md#review).
+
+A successful `--check` means the source passed the compiler's checks. Read the warnings, then verify data validity, the crossing protocol and [reset with a stopped clock](docs/language.en.md#reset-choice). Changing `-s` can change the length of an implicit synchronizer. Changing `-f` only adjusts a warning threshold.
+
 ## Independent synchronizers in 0.6.0
 
-Only an explicit `.sync(n)` accepts `.group("name")`. Each group samples the original source through its own complete chain. Reusing the same group in the same receiving domain shares that chain. The [two-group example](showcase/groups.cv) emits six synchronization registers. Check the [generated RTL](showcase/groups.v) and the [SDC template](showcase/groups.sdc).
+Only an explicit `.sync(n)` accepts `.group("name")`. Each group samples the original source through its own complete chain. Within one module, matching source, width, destination clock, edge and group share a chain. Different depths select different stages. The [two-group example](showcase/groups.cv) emits six synchronization registers. Check the [generated RTL](showcase/groups.v) and the [SDC template](showcase/groups.sdc).
 
-**Use separate groups only when consumers can observe the change on different cycles.** For a coherent decision or simultaneous reset release, share one chain. The compiler warns about independent crossings. Synthesis may merge equivalent registers. Review the [rules and migration notes](docs/language.en.md#distribution).
+**Use separate groups only when consumers can observe the change on different cycles.** For consumers that must agree on the same edge, use the same stage of one chain. The compiler warns about independent crossings. Synthesis may merge equivalent registers. Review the [rules and migration notes](docs/language.en.md#distribution).
 
 `-f N` warns above N estimated RTL loads per source (default 32). `W_FANOUT` lists use sites, loads and the group for a synchronizer. Only synchronizer warnings suggest grouping. Changing the threshold leaves RTL and timing constraints unchanged. Warnings allow output. `--check` never writes files.
 
 The compiler resumes at recognizable declarations, control blocks, modules or file boundaries. Errors return a nonzero exit status and preserve existing output files. A conditional block or FSM can report just its first problem. Missing delimiters may force the parser to skip a region. Recheck after fixing errors.
 
-## Compiler checks and video example in 0.5.0
+## Compiler checks and video example
 
 A single-element concatenation cannot alias a synchronizer. [Packing nine bits](tutorial/packing.cv) is legal. Dynamic array addresses contribute to fanout, disjoint static words can have separate owners, and the compiler supports constant tables and named instance parameters. See the [language guide](docs/language.en.md).
 
@@ -40,7 +46,7 @@ The [two-lane DisplayPort experiment](displayport/README.md) checks two 720p fra
 cargo run --locked --offline -- displayport/*.cv --check --top dp_demo
 ```
 
-## Designing with 0.5.0
+## Review the design
 
 Specify observable timing before choosing reset, latency and crossing policies. In `pip()`, parentheses place stage boundaries and the second argument checks the maximum internal depth. Bypass operands are aligned automatically. [Design intent, synchronizer loads and Verilog comparisons](docs/intent.en.md)
 
@@ -51,7 +57,7 @@ cargo run --locked --offline -- tutorial/guard.cv --check
 
 The [wide selection example](tutorial/sync_load.cv) has two 65-bit uses of one synchronized control. Its Q drives 130 estimated RTL loads.
 
-## CDC branch scope in 0.3.1
+## CDC branch scope
 
 Only `if_cdc`, `else if_cdc` and `else_cdc` permit a reviewed cross-domain register read in their own branch. Nested conditions start a new scope. Plain `if`, `else if` and `else` reject unsynchronized foreign data even inside a marked branch. [Example](tutorial/cdc_branches.cv) · [Branch rules](docs/language.en.md#cdc-branches)
 

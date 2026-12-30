@@ -8,14 +8,33 @@
 [SDC 模板](../generated/async_fifo.sdc)。執行 `python3 scripts/verify.py --with-yosys`
 可重新產生[全部輸出](../generated/)。
 
-## 0.5.0 的同步器可見性與編譯期展開
+<a id="diagnostics"></a>
+## 編譯器可以告訴你什麼
+
+[握手取樣](#acceptance) · [重置選擇](#reset-choice) · [同步器分群](#distribution) · [跨域分支](#cdc-branches) · [九個設計審查案例](intent.zh-TW.md#review)
+
+時脈域註記描述訊號屬於哪個時脈域。在一般輸入或 `wire` 上寫 `@(posedge clk)`，光靠這個註記不會產生儲存元件。暫存器計算 `.d` 時，`.q` 代表有效邊緣前的值。同一邊緣的所有更新都讀取舊 Q，即使原始碼先寫了另一個暫存器，後面的運算仍讀到它的舊值。
+
+| 診斷代碼 | 發生原因 | 建議處理 |
+|---|---|---|
+| `MULTIDRIVER` | 兩個獨立控制區塊更新同一暫存器，或同一路徑重複寫入重疊位元。 | 整合成一個判斷結構。明訂同拍請求的優先順序，若兩筆都要處理就保留兩筆。 |
+| `W_TRUNCATE` | 一般賦值會捨棄超出目的位寬的高位。 | 核對資料與旗標的總寬度及順序。九位元寫入八位元會丟掉第 8 位。 |
+| `SYNC_ALIAS` | 只把同步結果改名寫入 wire 或 DFF，外面加單項串接也一樣。 | 在條件或真正的運算中直接使用同步結果。子模組的輸入埠也可以直接使用。 |
+| `GROUP_SOURCE` | 分群沒有緊接明寫級數的 `.sync(n)`。 | 移除一般邏輯上的分群。只有允許獨立取樣時才分開同步鏈。 |
+| `CDC_BUS` / `W_MULTIBIT_LANES` | 整條匯流排直接跨域同步會被拒絕。拆成逐位同步可能通過但產生警告。 | 選擇[傳輸協定](intent.zh-TW.md#review)，檢查位元重新匯合的行為。警告僅涵蓋編譯器能辨認出同源的位元。 |
+| `RAW_RESET` / `RESET_FORCE` | 直接讀取重置型別的訊號，或在一般資料運算中使用 `.force`。 | 一起確認[重置來源與觸發事件](#reset-choice)。 |
+| `CDC` / `CDC_SOURCE` / `CDC_WIDTH` | 跨域讀取未獲允許、標記分支讀取的跨域來源未經暫存，或傳輸位寬不符。 | 逐項檢查實際分支、目的域條件、`.q` 來源與目的位寬。 |
+
+只有警告時仍會輸出。出錯時停止產生檔案，磁碟上可能留著上次的結果。請先確認編譯成功，再使用該次輸出。即使沒有警告，編譯器也無法推斷哪一位代表行尾，或某個協定是否要求回覆。
+
+## 同步器可見性與編譯期展開
 
 - `{en.sync(3)}` 和 `{1{en.sync(3)}}` 仍然只取用同一個同步器輸出，拿來另取別名會觸發 `SYNC_ALIAS`。真正的多項串接可以使用。[打包範例](../tutorial/packing.cv) 以九位元接收 `{8'b0,en.sync(3)}`。若左側只有一位元，高八位會被截掉，並出現 `W_TRUNCATE`。對於特定與 0 或 1 運算後值不變的單位元寫法，會追蹤同步器來源並提出 `W_SYNC_TRANSPARENT`，保留原本的四態運算。
 - 明確宣告 wire 或 reg。語言不提供 enum 和 struct 型別。[常數查表](../displayport/sdp.cv) 使用 localparam，單筆位寬須明訂為 1 至 128，筆數為 2 至 1024 的二次冪。必須提供剛好相符的已知、等寬常數字面值，最右邊一筆索引為 0。以 `coeff[index]` 讀取，時脈域取自位址。後端輸出帶未知預設值的 Verilog 組合函式，位址負載按查表埠計算，映射後須另查扇出。
 - [具名參數特化](../displayport/video.cv) 先在上層求出覆寫值，再重新計算下層常數，檢查連接埠位寬、時脈域及負載。相同參數組合會共用 RTL。未知或重複參數、遞迴實例、執行期數值、覆寫 localparam 或 extern 都會失敗。建議明確指定頂層名稱，避免依賴編譯器自動產生的特化後綴。
 - 動態陣列讀取按每層多工器計算位址負載。讀取 16 筆八位元資料，從最低位到最高位依序為 64、32、16、8。動態寫入也計入位址比較及資料分送。估算會排除串接兩側可證明對齊且相同的欄位。每個模組只列一條最長的具名多工路徑。
 
-## 0.5.0 設計與審查
+## 參數與時脈轉送
 
 [設計意圖、同步器與原始 Verilog 對照](intent.zh-TW.md)
 
@@ -48,13 +67,17 @@ if (en.sync(3).group("west")) y.d = d[1];
 
 - 依來源或運算式估算 RTL 負載。控制向量寫入時，兩個分支對同一目的位元只算一次。整體清除計入全部位元，動態寫入估算每字一個致能，直接向量資料按來源位元計算。已知子模組的輸入負載會回推至實例連線。黑盒、別名、重疊切片、解碼邏輯、合成最佳化及元件電容都可能造成誤差。通過檢查無法保證映射後扇出達標。線路的運算及選擇深度依語法結構警告，未推算延遲。
 
+**級數和共用的關係**　在 [groups.cv](../showcase/groups.cv) 把 `"west"` 改成 `"east"`，會得到一條三級鏈。若第二處改用 `.sync(4).group("east")`，會得到一條四級鏈，兩處分別讀取第三、第四級。兩者可能相差一拍。要同拍決策，必須讀同一級。不同來源即使群名相同，資料仍各自獨立。
+
+**預設級數會影響硬體**　使用 `-s 4` 時，[quickstart.cv](../examples/quickstart.cv) 的 `rst.sync` 會產生四級。這時若明寫三級跨域同步，就會得到 `SYNC_MIN`。同一時脈域的 `.sync(1)` 是延遲一個邊緣，沒有跨域時序例外。`-f` 只改變警告門檻。
+
 ### Verilog 屬性
 
 Verilog-2001 屬性用來提示工具。跨域同步級使用 `ASYNC_REG="TRUE"`，狀態暫存器使用 `fsm_encoding="none"`。工具可能忽略這些提示，必要時可用 `--no-attributes`。請檢查映射結果。
 
 分群的雙子模組範例在有、無屬性兩種模式下，均通過 Icarus Verilog-2001 解析與 Yosys 0.52 的 XC7、iCE40 合成測試。測試無法證明實體同步鏈保留或時序收斂。
 
-## 1. Module、Port、組合邏輯
+## 1. 模組、連接埠與組合邏輯
 
 Port 集中在 header；以分號分隔。input/inout 必須指定 clock edge，
 inrst 和 inclk 為特殊型別。output 寬度及 domain 由 body 實際定義推導。
@@ -101,7 +124,7 @@ assign eq = (a == b);
 
 同一個 `?:` 的條件或任一分支內都不能再包含 `?:`，加括號也一樣。彼此獨立的選擇可以並列。跨 wire 串接達三層會收到 `W_MUX_DEPTH`，可先解碼互斥條件或用時序分支明確指定優先順序。
 
-## 2. 正反器讀寫分離與條件式預設維持
+## 2. 暫存器的讀寫與保持
 
 [quickstart.cv](../examples/quickstart.cv#L7-L11)
 
@@ -127,28 +150,15 @@ always @(posedge clk) begin
 end
 ~~~
 
-q.d 只可寫，q.q 為 wire 值，只可讀。省略 else 代表 DFF 保持，
-不會因為不完整分支新增 latch。互斥分支可以寫入同一個 DFF；同一
-可執行路徑重複寫入相同位元、不同根區塊寫入同一 DFF 皆報錯。
-若 if-else 同時包含不同 domain 的 DFF，每個目標仍獨立檢查
-guard 及資料。不可賦值給 input，不可使用未定義 wire，
-不可讀 .d、寫 .q。
+對暫存器 `q` 而言，`q.d` 只可寫，`q.q` 只可讀。未執行寫入時，暫存器保持原值，不會產生鎖存器。互斥分支可以更新同一個暫存器。在同一條執行路徑重複寫入重疊位元，或從兩個獨立控制區塊驅動同一暫存器，都會報錯。
 
-## 3. Clock Domain 自動繼承及 CDC
+當同一個 `if` 結構更新不同時脈域的暫存器時，編譯器會依每個目的端分別檢查條件和資料。不可寫入一般輸入埠，也不能使用尚未定義的 `wire`。
 
-時脈型別包含 clock identity 與 edge。常數為中性。不同 edge 即使
-同一 clock，本版本也視為不同 domain。
+## 3. 時脈域繼承與跨域傳輸
 
-[sync.cv](../examples/sync.cv#L16-L18)
+時脈域同時看時脈和取樣邊緣。即使是同一個時脈，上升緣與下降緣仍屬於不同域。常數不帶時脈域。一般 `wire` 會從運算元繼承唯一可推導的時脈域。
 
-~~~verilog
-a.d = data + remote.q.sync(3);
-b.d = flag & remote.q.sync(4);
-wire combined @(posedge clk_a) = remote.q.sync(3) & flag.sync(3);
-~~~
-
-只有當無法推導目標 clock 時才需要明確指定域。
-DFF、FSM guard 或 instance formal input 可提供目的 domain。
+下例 `combined` 的兩個來源都經過同步，無法單靠來源推導目的域，所以要明寫 `@(posedge clk_a)`。暫存器輸入、FSM 轉移條件及已知時脈的子模組輸入埠可提供目的域。
 
 [sync.cv](../examples/sync.cv#L12-L18)
 
@@ -211,7 +221,7 @@ error[SYNC_MIN]: 1 stages below project minimum 3
   |                  ^^^^^^^^^^^^^^^^
 ~~~
 
-## 4. Reset
+## 4. 重置
 
 inrst、wirerst 一律具有獨立 dummy domain，即使由同域邏輯產生。
 用作一般邏輯訊號時要針對目標時脈域同步。
@@ -247,8 +257,7 @@ always @(posedge clk) begin
 end
 ~~~
 
-如果明確在 @() 使用非同步 reset，須有相同 reset、極性、對應的
-重置條件及完整無條件常數 reset 值。未用到直接報錯，不偷偷替換 cell。
+在事件列表中明寫重置邊緣會要求 RTL 具備非同步重置行為。最外層重置條件須符合相同來源和極性，並以常數完整重置暫存器。實際元件由實作工具選擇。
 
 [reset_modes.cv](../examples/reset_modes.cv#L11-L24)
 
@@ -311,15 +320,30 @@ end
 
 **上述 `.sync` 的限制**
 
-重置本身先經時脈取樣，停鐘時無法立即重置。
-外部需要遵守 reset pulse、clock 運作與各模組的握手契約；
-不能把單純延長 reset 視為消除所有 RDC。
+重置先經時脈取樣，停鐘時無法立即生效。每個時脈域要各自同步，並遵守該模組的重置脈寬、時脈啟動與握手要求。只延長重置時間仍需檢查跨重置域的風險。
+
+<a id="reset-choice"></a>
+### 重置在哪一拍生效？
+
+分開選擇重置信號的傳遞路徑和暫存器的觸發事件。假設原本沒有重置、同步鏈已穩定，外部重置在 `clk` 停止期間完成一次由低到高再回低的脈衝。[直連範例](../tutorial/controls.cv)使用同樣原理的低有效寫法。
+
+| 宣告與條件 | 暫存器或 FSM 事件 | 停鐘期間的完整脈衝 | 若保持重置直到時脈恢復 |
+|---|---|---|---|
+| `input rst @(posedge clk)` 搭配 `if (rst)` | `posedge clk` | 未取到 | 第一個上升緣取樣本域控制訊號 |
+| `inrst rst` 搭配 `if (rst.sync(3))` | `posedge clk` | 未取到 | 第 4 個上升緣讀到末級的新值 |
+| `inrst rst` 搭配 `if (rst.sync(3))` | `posedge clk or posedge rst` | 未取到 | 第 3 個上升緣後，由 **`rst_sync_3`** 上升觸發 |
+| `inrst rst` 搭配 `if (rst.force)` | `posedge clk` | 未取到 | 第一個上升緣直接取樣原始準位 |
+| `inrst rst` 搭配 `if (rst.force)` | `posedge clk or posedge rst` | 原始上升緣立即觸發 | 重置有效期間保持重置 |
+
+查看 [reset_modes.v](../generated/reset_modes.v#L18-L34)，非同步事件接的是**最後一級取樣結果**。從第一次穩定取到高準位的上升緣算第 1 拍。第 3 拍，時脈驅動的邏輯先讀到末級舊值，接著末級才更新。末級的上升緣觸發非同步端，只有時脈事件的端點則在第 4 拍讀到新值。重置穩定解除後，若 enable 保持有效，兩端都能在解除後的第 4 個上升緣載入資料。[逐拍測試](../tests/tb_reset_edges.v)驗證理想 RTL 行為，實際硬體在取樣邊緣附近的變化仍要另做時序分析。
+
+一般輸入適合已經同步到宣告時脈域的控制訊號。將外部重置改標成一般輸入會隱藏它的時序要求。停鐘時模組若視為無效，請明訂重置要維持多久，以及恢復後何時才能送請求。需要立即重置時，請審查直連路徑、極性、最短脈寬與解除時序。同步清空操作應與非同步重置分開。清除 FIFO 的有效狀態可以捨棄舊資料，但儲存位元仍可能保留原值。
 
 ### 直連重置
 
 [停鐘測試](../tests/tb_controls.v) 使用[直連範例](../tutorial/controls.cv)。`.force` 只可用於最外層重置條件或 `statrst`，低有效時加 `!`。來源必須是重置信號。只有宣告相符的非同步邊緣時，停鐘期間才會立即重置。若只有時脈事件，仍須等時脈取樣。
 
-同一重置條件的同類端點共用一條 `W_RESET_FORCE`，每個目標仍分別記入 `clockverilog.reset_connections`。[SDC](../tutorial/controls.sdc) 保留同步路徑的建立與保持檢查，以及非同步路徑的恢復與移除檢查。確認輸入時序、極性及解除方式後，才將各個 `CV_FORCE_*_REVIEWED` 填為 1。這些欄位只記錄人工確認，不會自動建立時序例外。
+同一重置條件的同類端點共用一則 `W_RESET_FORCE`，每個目標都會記入原生清單的 `reset_connections` 或選用網表的 `clockverilog.reset_connections`。[SDC](../tutorial/controls.sdc) 保留同步路徑的建立與保持檢查，以及非同步路徑的恢復與移除檢查。確認輸入時序、極性及解除方式後，才將各個 `CV_FORCE_*_REVIEWED` 填為 1。這些欄位只記錄人工確認，不會自動建立時序例外。
 
 ## 5. FSM：狀態轉移優先表示
 
@@ -425,6 +449,44 @@ default 強制要求，並有三種方式：
 狀態是 edge-triggered，所以 default 缺少資料賦值不會產生 latch。
 若採自訂復原而分支未命中，原狀態維持，不能保證 liveness。
 
+<a id="acceptance"></a>
+### 在握手當拍保存資料
+
+傳送端完成握手後就可以改變輸入。這個範例只有一個時脈，`link_up` 已屬於本域。連線不可用時不接受新請求。已接受的回應即使中途斷線也要保留，直到對方取走。重置會取消未完成的工作。重置及同步鏈啟動期間請暫停送出請求。
+
+[request_slot.cv](../tutorial/request_slot.cv#L13-L27)
+
+~~~verilog
+reg [8:0] response @(posedge clk);
+fsm slot @(posedge clk) begin
+    wire req_ready = (slot.cur == EMPTY) && link_up && !rst.sync(3);
+    wire rsp_valid = (slot.cur == FULL) && !rst.sync(3);
+    statrst rst.sync(3) -> EMPTY;
+    case EMPTY ('b0) begin
+        if (req_valid && req_ready) -> FULL begin
+            response.d = {req_last, req_data};
+        end
+    end
+    case FULL ('b1) begin
+        if (rsp_valid && rsp_ready) -> EMPTY;
+    end
+    default : EMPTY;
+endfsm
+~~~
+
+用**邊緣前**的 `req_ready` 和 `rsp_valid` 搭配另一端的訊號判斷握手，並在**邊緣後**檢查暫存結果。回應格式為 `{行尾, 資料位元組}`，只在 `rsp_valid` 有效時讀取。
+
+| 上升緣 | 邊緣前的輸入 | 握手情況 | 邊緣後的狀態與輸出 |
+|---|---|---|---|
+| k−1 | 連線不可用，請求有效，行尾為 1，資料為 `0x4B` | `req_ready=0`，尚未受理 | EMPTY，回應無效 |
+| k | 連線恢復，請求保持不變 | 接受請求 | FULL，回應有效，值為 `0x14B` |
+| k+1 | 斷線，請求撤除，資料改成 `0x27`，行尾改為 0，`rsp_ready=0` | 停等 | FULL，回應仍為 `0x14B` |
+| k+2 | 連線可用，`rsp_ready=1` | 取走回應 | EMPTY，回應無效 |
+
+`req_ready` 與資料寫入共用同一套受理條件。若只在狀態轉移時檢查 `link_up`，傳送端會以為握手成功，接收端卻沒記下請求。若移到 FULL 才擷取，就可能讀到下一筆輸入。FULL 中省略資料寫入，暫存器會保持上一筆。[測試台](../tests/tb_request_slot.v)用 `0x4B` 和 `0x27` 區分這些行為。
+
+這個緩衝器在回應被取走的邊緣無法同時補入新請求。持續傳送且沒有停等時，每兩拍可受理一筆。若要求每拍一筆，必須明寫同拍取出與補入的行為。[onehot 範例](../examples/onehot.cv)刻意在 `finish` 讀取**第二個**運算元，兩次取樣各有不同的用途。
+
 ## 6. 時序條件 rise / fall / cnt / cnt_rst / pulse
 
 [events.cv](../examples/events.cv#L17-L30)
@@ -458,9 +520,16 @@ endfsm
 - 同一 FSM 中相同條件共用一組電路；不同 state 使用相同條件會 Warning，
   同組 if-else 重複則 error。必須有 statrst。
 
-轉譯含 history/valid DFF、counter、remaining/gap/pending，
-例如用 src_repeat_cnt_3_pulse_3 作為訊號名稱，內部 DFF 亦使用同前綴。
-完整可執行範例見 [events.cv](../examples/events.cv)，實際轉譯由編譯器產生。
+下例偵測上升緣後產生持續三拍的脈衝。
+[events.v](../generated/events.v#L92-L94)
+
+~~~verilog
+assign src_rise_rise_pulse_3_hit = !(rst_sync_3) && (src_rise_rise_pulse_3_remaining == 2'd0) && !src_rise_rise_pulse_3_pending && (src_rise_rise_pulse_3_valid && (src_rise & ~src_rise_rise_pulse_3_prev));
+assign src_rise_rise_pulse_3_fire = !(rst_sync_3) && (src_rise_rise_pulse_3_remaining == 2'd0) && !src_rise_rise_pulse_3_gap && (src_rise_rise_pulse_3_pending || src_rise_rise_pulse_3_hit);
+assign src_rise_rise_pulse_3 = !(rst_sync_3) && ((src_rise_rise_pulse_3_remaining != 2'd0) || src_rise_rise_pulse_3_fire);
+~~~
+
+每組不同的時序條件有自己的偵測和計數邏輯。編譯器會檢查自動產生的名稱是否與使用者宣告衝突。完整範例見 [events.cv](../examples/events.cv)。
 
 ## 7. Pipeline 明確切分
 
@@ -510,7 +579,7 @@ end
 
 每個顯式括號 operand group 產生一個級數，最長內部路徑要符合
 第二參數；較短的 bypass 自動補 DFF。y1/y2 的目的端 DFF 不計入。
-pip 目前不自動 reset/enable，也不推測 valid 與 sideband。
+`pip` 的內部暫存器沒有自動重置或致能。只讓目的暫存器保持，內部各級仍會前進。若 k+2 拍的結果來自第 k 拍，搭配的有效位、標籤與行尾也要來自第 k 拍。確認接收端能接收，或另外安排緩衝。
 內部混用 CDC sync 會報錯，避免延遲含義不明。
 
 ## 8. 顯式 latch、Clock Gate
@@ -644,7 +713,7 @@ end
 ~~~
 
 <a id="cdc-branches"></a>
-### 0.3.1 的跨域分支範圍
+### 跨域分支範圍
 
 只有 `if_cdc`、`else if_cdc` 和 `else_cdc` 可在各自的分支內明示跨域讀取暫存器。進入內層條件就重新判定。一般 `if`、`else if`、`else` 即使位於已標記的外層，仍會拒絕未同步的跨域資料。
 
@@ -664,9 +733,11 @@ end else_cdc begin
 end
 ~~~
 
-第一個 `a` 的賦值可以讀取 `held.q`。若把內層 `else` 的 `local_data` 改為 `held.q`，會得到 `error[CDC]`。最後的 `a` 賦值在 `!(take) && !(clear)` 下可跨域。舊版若依賴外層許可，需要在實際傳輸的分支重新標記，或採用合適的同步協定。
+第一個 `a` 的賦值可以讀取 `held.q`。若把內層 `else` 的 `local_data` 改為 `held.q`，會得到 `error[CDC]`。最後的 `a` 賦值在 `!(take) && !(clear)` 下可跨域。一般的 `else if (clear)` 也會拒絕跨域讀取。請先確認傳輸協定，再標記真正的擷取分支。此語法範例的 `held.d = payload` 每個來源邊緣都會更新，呼叫端須在擷取期間保持資料穩定。若交易尚未完成，就要讓來源資料保持到確認回傳。
 
 JSON 沿用 `if_cdc` 陣列名稱。每筆資料增加 `branch`，其值為 `if_cdc` 或 `else_cdc`，並保留完整條件路徑。SDC 模板會標明分支，需另外填寫映射後的腳位與週期。標記不會插入同步器，也不保證協定安全、資料穩定、順序或 MTBF。另見 [FIFO 範例](../examples/async_fifo.cv)。
+
+`W_CDC_DECLARED` 提醒你有一條明示的跨域路徑要審查。`W_CDC_UNUSED` 表示該標記在對應目標上沒有實際跨域。先使用一般分支。要加標記前，先找出來源暫存器、本域擷取條件、來源保持時間，以及允許再寫入的確認訊號或 FIFO 規則。來自其他時脈域的條件仍需先轉成目的域可用的訊號。
 
 ### 整批寫入與錯誤提示
 

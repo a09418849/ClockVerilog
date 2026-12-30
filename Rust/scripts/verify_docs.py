@@ -5,10 +5,27 @@ import json
 import sys
 from textwrap import dedent
 
-from verify import BIN, ROOT, BUILD, run
+from verify import BIN, ROOT, BUILD, run, simulate
+
+
+def verify_timing_examples():
+    directory = BUILD / "guide"
+    directory.mkdir(parents=True, exist_ok=True)
+    for source, test, expected in (
+        ("tutorial/request_slot.cv", "request_slot", "PASS request_slot accepted=512 retired=512"),
+        ("examples/reset_modes.cv", "reset_edges", "PASS reset_edges stopped pulse, assertion and release"),
+    ):
+        rtl = directory / Path(source).with_suffix(".v").name
+        run([BIN, ROOT / source, "-o", rtl])
+        _, trace = simulate(test, "tb_" + test, rtl, ROOT / f"tests/tb_{test}.v",
+                            directory=directory, flags=("-g2012",))
+        if expected not in trace.splitlines():
+            raise AssertionError(f"missing completion record for {test}")
+        print(expected)
 
 
 def main():
+    verify_timing_examples()
     directory = BUILD / "controls"
     directory.mkdir(parents=True, exist_ok=True)
     bank = ROOT / "tutorial/bank32.cv"
@@ -28,6 +45,7 @@ def main():
     for name in ("controls.v", "bank32.v"):
         if (directory / name).read_bytes() != (ROOT / "tutorial" / name).read_bytes():
             raise AssertionError(f"stale tutorial output for {name}")
+    english_excerpts = None
     for suffix, language in (("", "en"), (".zh-TW", "zh-TW")):
         readme = (ROOT / f"README{suffix}.md").read_text()
         sources = ["examples/quickstart.cv", "examples/onehot.cv", "tutorial/controls.cv"]
@@ -37,6 +55,10 @@ def main():
         excerpts = re.findall(r"\]\(\.\./([\w./]+)#L(\d+)-L(\d+)\)\n\n~~~verilog\n(.*?)\n~~~", manual, re.S)
         if not excerpts or len(excerpts) != manual.count("~~~verilog"):
             raise AssertionError(f"unlinked code block in {language}")
+        if language == "en":
+            english_excerpts = excerpts
+        elif excerpts != english_excerpts:
+            raise AssertionError("language references show different source excerpts")
         for path, first, last, snippet in excerpts:
             lines = (ROOT / path).read_text().splitlines()[int(first)-1:int(last)]
             if dedent("\n".join(lines)) != snippet:

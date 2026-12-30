@@ -8,6 +8,39 @@
 
 [Group tests](../tests/distribution.rs) check complete chains, reuse, rejected aliases, grouped resets and first-stage timing exceptions. [SDC tests](../scripts/verify_contracts.py) reject missing, ambiguous and duplicate mapped pins, including different selectors resolving to one name. The [RTL tests](../scripts/verify_showcase.py) inject a delayed first sample into one group and check both consumers. They also compare the FSM adder with and without attributes over 4,096 cycles for each reset policy.
 
+<a id="timing-examples"></a>
+## Run the timing examples
+
+Run from `Rust/`. The first two commands only need the Rust toolchain and linker. The remaining commands use Icarus Verilog. The generated design is Verilog-2001. The testbench uses SystemVerilog for `$fatal`.
+
+```sh
+cargo run --locked --offline -- tutorial/request_slot.cv --check
+cargo build --release --locked --offline
+mkdir -p build/guide
+./target/release/clockverilog tutorial/request_slot.cv -o build/guide/request_slot.v
+iverilog -g2012 -s tb_request_slot -o build/guide/slot build/guide/request_slot.v tests/tb_request_slot.v
+vvp build/guide/slot
+./target/release/clockverilog examples/reset_modes.cv -o build/guide/reset_modes.v
+iverilog -g2012 -s tb_reset_edges -o build/guide/edges build/guide/reset_modes.v tests/tb_reset_edges.v
+vvp build/guide/edges
+```
+
+- [Request buffer](../tests/tb_request_slot.v) checks all 256 bytes with each value of the last flag, an unavailable link, changing inputs after acceptance, link loss and zero to three stalled response cycles. Require `PASS request_slot accepted=512 retired=512`.
+- [Reset timing](../tests/tb_reset_edges.v) checks a pulse with no clock edge, then counts assertion and release edges for the two rising-edge registers in [reset_modes.cv](../examples/reset_modes.cv). Require `PASS reset_edges stopped pulse, assertion and release`. For the direct path see [tb_controls.v](../tests/tb_controls.v).
+- In the full regression, [verify_docs.py](../scripts/verify_docs.py) rebuilds both designs and requires success **and** the completion records. Use the [full command sequence](#run-suite) for its other prerequisites.
+
+### Check that the test catches a real mistake
+
+On a scratch copy of [request_slot.cv](../tutorial/request_slot.cv), make just one change per run. Recompile that copy, then rerun the request test. Each of these changes passed compilation without warnings in 0.6.0. Each failed simulation.
+
+| Change | What the test observes |
+|---|---|
+| Move `link_up` from the `req_ready` expression to the EMPTY transition guard only. | The sender observes ready while the link is unavailable. |
+| Move the complete `response.d` write from acceptance to the FULL → EMPTY transition. | The first valid response still has unknown data. |
+| Replace `{req_last, req_data}` with `{1'b0, req_data}`. | Items 0–255 pass. Item 256 loses bit 8. |
+
+For a new interface, count actual handshakes at each edge, check every required field while valid using four-state comparisons, and verify stability during stalls. Define whether reset cancels pending items. Bound waits and reject an early exit without the expected count. A simulator can print a nonzero error count and still exit successfully if the test ends with `$finish` alone.
+
 ## 0.3.1 CDC tests
 
 [Branch tests](../tests/cdc_branches.rs) exercise 256 combinations of nested annotations and foreign operands, mixed chains, reset paths, FSM actions, diagnostics and SDC guards. Run `cargo test --offline --locked --test cdc_branches`. The optional `python3 scripts/verify_showcase.py` also runs [1,024 input vectors](../tutorial/tb_cdc_branches.v) with standard output and again with `--no-attributes`. This tests selection and hold behavior under stable data, without modeling metastability.
@@ -79,6 +112,7 @@ Measured on Linux x86-64 with a two-CPU quota, an 8 GiB memory limit, Rust 1.101
 
 The clean build consumed 23.01 CPU seconds. Results depend on hardware, toolchain and design size.
 
+<a id="run-suite"></a>
 ## Reproduce
 
 Install Rust 1.75+ with Cargo, Python 3.9+, Icarus Verilog (`iverilog` and `vvp`),

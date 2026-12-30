@@ -20,17 +20,23 @@ mkdir -p build
 ./target/release/clockverilog --help
 ```
 
+## 從編譯結果讀懂時序
+
+執行 `cargo run --offline --locked -- tutorial/request_slot.cv`，找出 `req_ready` 的組合條件與 `response` 唯一的寫入位置。輸入的 `@(posedge clk)` 標示所屬時脈域，要保存請求，還要明寫暫存器更新。對照[握手逐拍圖解](docs/language.zh-TW.md#acceptance)、[可執行測試](docs/verification.zh-TW.md#timing-examples)與[九個審查案例](docs/intent.zh-TW.md#review)。
+
+`--check` 通過只代表原始碼符合編譯器的檢查規則。請先讀警告，再確認資料有效時機、跨域協定和[停鐘重置](docs/language.zh-TW.md#reset-choice)。更改 `-s` 可能改變省略級數的同步鏈長度，`-f` 只改警告門檻。
+
 ## 0.6.0 的獨立同步鏈
 
-只有明寫級數的 `.sync(n)` 能接 `.group("群名")`。各群從原始訊號開始獨立取樣，同一模組內相同來源、目的域與群名會重用同步鏈。[兩群範例](showcase/groups.cv) 產生六個同步暫存器，可直接查看[編譯出的 RTL](showcase/groups.v) 與 [SDC 模板](showcase/groups.sdc)。
+只有明寫級數的 `.sync(n)` 能接 `.group("群名")`。各群從原始訊號開始獨立取樣，同一模組內，來源、位寬、目的時脈與邊緣、群名相同時會共用一條鏈。級數不同會取用不同級的輸出。[兩群範例](showcase/groups.cv) 產生六個同步暫存器，可直接查看[編譯出的 RTL](showcase/groups.v) 與 [SDC 模板](showcase/groups.sdc)。
 
-**只有能接受不同拍看到變化的使用端才適合分群。** 必須同步決策或同拍解除重置時，請共用同一條鏈。編譯器會警告多條獨立跨域同步鏈的風險。合成器仍可能合併等價暫存器，請參閱[分群規則與升級說明](docs/language.zh-TW.md#distribution)。
+**只有能接受不同拍看到變化的使用端才適合分群。** 必須同拍決策或解除重置時，請共用同一條鏈的同一級。編譯器會警告多條獨立跨域同步鏈的風險。合成器仍可能合併等價暫存器，請參閱[分群規則與升級說明](docs/language.zh-TW.md#distribution)。
 
 `-f N` 預設為 32。每個來源的 RTL 估算負載超過 N 時，`W_FANOUT` 會列出位置與各處負載。只有同步器的扇出警告會標示群組並提示分群。改動門檻不改變 RTL 或時序約束。只有警告時照常輸出，`--check` 不寫檔。
 
 編譯器會在可辨識的宣告、控制區塊、模組或檔案邊界繼續檢查。出錯時會回傳非零退出碼，保留既有檔案。單一條件區塊或 FSM 可能只列出第一個錯誤。缺少結束標記時，可能跳過部分內容。修正後請重新檢查完整設計。
 
-## 0.5.0 的編譯檢查與影像範例
+## 編譯檢查與影像範例
 
 單項串接無法替同步器另取別名。真正的[九位元串接](tutorial/packing.cv)可以編譯。動態陣列位址納入扇出檢查，互不重疊的常數字可分別驅動，並支援常數查表與具名實例參數。詳見[語言說明](docs/language.zh-TW.md)。
 
@@ -40,7 +46,7 @@ mkdir -p build
 cargo run --locked --offline -- displayport/*.cv --check --top dp_demo
 ```
 
-## 0.5.0 設計與審查
+## 設計與審查
 
 先描述可以觀察的時序行為，再決定資料重置、延遲與跨域策略。用 `pip()` 的括號指定暫存位置，第二個引數檢查最長內部級數，旁路運算元自動對齊。 [設計意圖、同步器與原始 Verilog 對照](docs/intent.zh-TW.md)
 
@@ -51,7 +57,7 @@ cargo run --locked --offline -- tutorial/guard.cv --check
 
 [寬選擇器範例](tutorial/sync_load.cv) 有兩處 65 位元操作，共用的同步器 Q 端估算負載為 130。
 
-## 0.3.1 的跨域分支範圍
+## 跨域分支範圍
 
 只有 `if_cdc`、`else if_cdc` 和 `else_cdc` 可在各自的分支內明示跨域讀取暫存器。進入內層條件就重新判定。一般 `if`、`else if`、`else` 即使位於已標記的外層，仍會拒絕未同步的跨域資料。 [可編譯範例](tutorial/cdc_branches.cv) · [分支規則](docs/language.zh-TW.md#cdc-branches)
 

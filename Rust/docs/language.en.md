@@ -8,14 +8,33 @@ and the asynchronous FIFO [RTL](../generated/async_fifo.v), [Yosys JSON](../gene
 and [SDC template](../generated/async_fifo.sdc). Regenerate the
 [complete set](../generated/) with `python3 scripts/verify.py --with-yosys`.
 
-## Synchronizer visibility and elaboration in 0.5.0
+<a id="diagnostics"></a>
+## What the compiler can tell you
+
+[Sampling a request](#acceptance) · [Reset choices](#reset-choice) · [Synchronizer groups](#distribution) · [CDC branches](#cdc-branches) · [Nine design reviews](intent.en.md#review)
+
+On an input or a `wire`, `@(posedge clk)` declares a clock domain. The annotation alone creates no storage. For a register, `.q` is the value before the active edge when computing `.d`. All writes on that edge see the old Q values. Reading another register after its assignment in the source still reads its old Q.
+
+| Diagnostic | What happened | How to respond |
+|---|---|---|
+| `MULTIDRIVER` | Two update roots claim one register, or one path writes overlapping bits twice. | Use one decision tree. Give simultaneous requests an explicit priority or handle both if the interface requires it. |
+| `W_TRUNCATE` | An ordinary assignment discards high bits when the destination is narrower. | Check the total width and order of payload and flags. A nine-bit expression assigned to eight bits loses bit 8. |
+| `SYNC_ALIAS` | A wire or DFF assignment just renames a sync result, even inside a single-element concatenation. | Consume the tap in a condition or real operation. A synchronized input pin can also be a consumer. |
+| `GROUP_SOURCE` | A group follows something other than an explicit `.sync(n)`. | Remove the group on ordinary logic. Use separate chains only for independent sampling. |
+| `CDC_BUS` / `W_MULTIBIT_LANES` | A direct `.sync(n)` on a foreign bus is rejected. Separately synchronized bits of the same bus can compile with a warning. | Choose a [transfer protocol](intent.en.md#review) and check reconvergence. The warning only covers lanes the compiler can associate. |
+| `RAW_RESET` / `RESET_FORCE` | A typed reset was read directly or `.force` appeared in a data expression. | Pick the reset source and event [together](#reset-choice). |
+| `CDC` / `CDC_SOURCE` / `CDC_WIDTH` | A foreign value lacks permission, a marked read lacks a registered source, or the transfer width differs. | Check the exact arm, the destination-domain guard, the `.q` source and the destination width. |
+
+Warnings allow output. Errors stop emission. A previous output file can remain after an error. Require a successful run before using it. Even a clean build cannot infer that a particular bit means “last pixel” or that a protocol requires a reply.
+
+## Synchronizer visibility and elaboration
 
 - `{en.sync(3)}` and `{1{en.sync(3)}}` still expose only one synchronizer tap. Assigning these wrappers as aliases triggers `SYNC_ALIAS`. A real concatenation is legal. The [packing example](../tutorial/packing.cv) declares nine bits for `{8'b0,en.sync(3)}`. A scalar destination truncates the eight high bits and emits `W_TRUNCATE`. Simple one-bit identities with zero or one retain their source load and can emit `W_SYNC_TRANSPARENT`. The compiler preserves the original four-state operation.
 - Use explicit wire and reg declarations. The language excludes enum and struct types. [Constant tables](../displayport/sdp.cv) use a localparam with an explicit packed width of 1 to 128 bits, a power-of-two depth from 2 to 1024 and an exact number of known, equally sized literals. The rightmost entry has index zero. Read with `coeff[index]`. The address carries the clock domain. The backend emits a combinational Verilog function with an unknown default. Each address counts as one lookup port. Check mapped fanout separately.
 - [Named specialization](../displayport/video.cv) evaluates the override in the parent scope, recomputes the child constants and checks widths, domains and loads using the resulting ports. Repeated parameter sets share RTL. Unknown or duplicate overrides, recursive modules, run-time values and overrides of localparam or extern declarations fail. Any design that uses overrides should select its top by name. Generated specialization suffixes are internal.
 - Dynamic bank reads count each address bit at its own mux level. Reading 16 eight-bit words gives 64, 32, 16 and 8 select loads from LSB to MSB. A dynamic write charges address comparisons and data distribution across the bank. The estimate recognizes identical aligned concatenation fields and reports one longest named mux path per module.
 
-## Designing with 0.5.0
+## Parameters and clock forwarding
 
 [Design intent, synchronizer loads and Verilog comparisons](intent.en.md)
 
@@ -47,6 +66,10 @@ if (en.sync(3).group("west")) y.d = d[1];
 - Version 0.6 removes `-B`, `-b`, `--auto-buffer`, `--branch`, `--buffer-cell` and `--sdc-fanout`. The compiler emits behavioral RTL. Technology mapping, drive strength, routing, buffer insertion and physical fanout limits belong to the implementation flow. The compiler never duplicates a synchronizer to satisfy `-f`.
 
 - The budget counts RTL sinks per named source or expression. A control guarding a vector update counts its written bits across both arms once per destination. A broadcast counts all bits, a dynamic store estimates one enable per word, and direct vector data connections count per source bit. Child input costs propagate across known instances. Black boxes, aliases, overlapping slices, generated decode logic, optimization and cell capacitance limit accuracy. Passing the check does not bound mapped fanout. Logic and mux depth are structural warnings on wire expressions, without path delays.
+
+**Depth and sharing.** In [groups.cv](../showcase/groups.cv), changing `"west"` to `"east"` gives one three-stage chain. Using `.sync(4).group("east")` for the second consumer gives one four-stage chain with taps at stages 3 and 4. Those taps can disagree for one cycle. To share a decision, read the same stage. Reusing a label for two different sources never joins their data.
+
+**Defaults affect hardware.** With `-s 4`, bare `rst.sync` in [quickstart.cv](../examples/quickstart.cv) generates four stages. An explicit three-stage crossing then fails with `SYNC_MIN`. A same-domain `.sync(1)` is a one-edge delay and has no crossing exception. `-f` changes only the warning threshold.
 
 ### Verilog attributes
 
@@ -106,7 +129,7 @@ Reductions `&`, `|`, `^`, `~&`, `~|`, `~^` and `^~` produce one bit. Operands mu
 
 A `?:` expression cannot contain another selection in the condition or either branch, even inside parentheses. Independent selections can appear side by side. A chain of three or more selections through wires triggers `W_MUX_DEPTH`. Consider decoding mutually exclusive controls or expressing priority as clocked branches.
 
-## 2. DFFs and decisions, not procedural always blocks
+## 2. Register reads, writes and holds
 
 [quickstart.cv](../examples/quickstart.cv#L7-L11)
 
@@ -150,17 +173,8 @@ Types carry clock **identity and edge**. Constants are neutral. A wire
 inherits its sole non-neutral domain automatically. Different edges of
 one clock are deliberately treated as distinct domains in this subset.
 
-[sync.cv](../examples/sync.cv#L16-L18)
-
-~~~verilog
-a.d = data + remote.q.sync(3);
-b.d = flag & remote.q.sync(4);
-wire combined @(posedge clk_a) = remote.q.sync(3) & flag.sync(3);
-~~~
-
 The explicit destination annotation on `combined` is required if all domain-bearing sources are
-sync expressions, with no unique destination. A DFF's D and FSM guards
-already have a destination; no additional annotation is needed.
+sync expressions, with no unique destination. A DFF input, an FSM guard or a child input with a mapped clock can supply a destination.
 
 [sync.cv](../examples/sync.cv#L12-L18)
 
@@ -268,10 +282,7 @@ always @(posedge clk) begin
 end
 ~~~
 
-A DFF with an explicit reset edge declares that it needs an asynchronous
-reset pin. A matching top-level reset test, polarity and whole-register
-constant assignment are mandatory; otherwise compilation fails rather
-than silently changing cell type.
+An explicit reset edge requests asynchronous reset behavior in RTL. Supply a matching outer reset test, the correct polarity and a constant assignment for the entire register. The implementation tool chooses the cells.
 
 [reset_modes.cv](../examples/reset_modes.cv#L11-L24)
 
@@ -339,11 +350,28 @@ block. Neither several DFFs nor a longer reset duration alone proves RDC
 safety. A reset synchronized in one clock domain must not be reused as a
 synchronized reset in a different clock domain.
 
+<a id="reset-choice"></a>
+### Which reset reaches the register?
+
+Choose the signal path and the triggering event separately. In this table the raw reset goes high and low entirely while `clk` is stopped. Assume a previously inactive reset and a settled synchronizer. The [direct-reset example](../tutorial/controls.cv) uses the equivalent active-low form.
+
+| Source and test | Register or FSM event | Effect of that pulse | When held through restart |
+|---|---|---|---|
+| `input rst @(posedge clk)` and `if (rst)` | `posedge clk` | Missed | Samples a local control on the first rising edge |
+| `inrst rst` and `if (rst.sync(3))` | `posedge clk` | Missed | Clocked logic reads the last stage on edge 4 |
+| `inrst rst` and `if (rst.sync(3))` | `posedge clk or posedge rst` | Missed | The rise of **`rst_sync_3`** triggers reset after edge 3 |
+| `inrst rst` and `if (rst.force)` | `posedge clk` | Missed | Samples the raw level on the first rising edge |
+| `inrst rst` and `if (rst.force)` | `posedge clk or posedge rst` | Asserts on the raw edge | Remains reset while asserted |
+
+In [reset_modes.v](../generated/reset_modes.v#L18-L34), the asynchronous event is on the **final sampled level**. Count the first edge that samples a stable high as edge 1. At edge 3 the last stage updates after the clocked readers have sampled the old value. Its rising transition triggers the asynchronous consumer. The clock-only consumer sees the new value at edge 4. After stable deassertion both can load data on the fourth rising edge with enable high. The [timing test](../tests/tb_reset_edges.v) checks this ideal RTL sequence. It does not predict an input transition inside a physical sampling aperture.
+
+Use a normal input for a control already synchronous to the declared domain. Relabeling an external reset this way would hide its timing requirements. If the block is inactive without a clock, document how long to hold reset and suppress requests through restart. If immediate assertion is essential, review the direct path, polarity, minimum pulse width and release timing. Keep a synchronous flush separate from an asynchronous reset. Clearing a FIFO's validity state can discard its contents logically while leaving stored bits intact.
+
 ### Direct resets
 
 The [stopped-clock test](../tests/tb_controls.v) exercises [direct reset connections](../tutorial/controls.cv). Use `.force` only as a complete outer reset condition or in `statrst`. Use `!` for active low. The source must be a reset. A matching asynchronous edge allows assertion with the clock stopped. A clock-only event still waits for the sampling edge.
 
-Matching endpoints of one reset clause share a `W_RESET_FORCE` warning. Each target appears in `clockverilog.reset_connections`. The [SDC template](../tutorial/controls.sdc) keeps setup and hold checks for synchronous paths and recovery and removal checks for asynchronous paths. Set each `CV_FORCE_*_REVIEWED` field to 1 only after verifying source timing, polarity and release. Acknowledgment creates no timing exception.
+Matching endpoints of one reset clause share a `W_RESET_FORCE` warning. Each target appears in `reset_connections` in the native manifest, or `clockverilog.reset_connections` in the optional netlist JSON. The [SDC template](../tutorial/controls.sdc) keeps setup and hold checks for synchronous paths and recovery and removal checks for asynchronous paths. Set each `CV_FORCE_*_REVIEWED` field to 1 only after verifying source timing, polarity and release. Acknowledgment creates no timing exception.
 
 ## 5. FSM: state transitions first
 
@@ -455,6 +483,44 @@ Mandatory default choices:
 
 None of these creates a latch: state updates remain edge-triggered.
 
+<a id="acceptance"></a>
+### Capture at the handshake edge
+
+A sender may change its inputs after a transfer. In this single-clock example, `link_up` is already local. While the link is down, the receiver cannot accept new work. Once accepted, a response survives a link drop and remains stable until consumed. Reset cancels pending work. Hold requests inactive through reset and synchronizer startup.
+
+[request_slot.cv](../tutorial/request_slot.cv#L13-L27)
+
+~~~verilog
+reg [8:0] response @(posedge clk);
+fsm slot @(posedge clk) begin
+    wire req_ready = (slot.cur == EMPTY) && link_up && !rst.sync(3);
+    wire rsp_valid = (slot.cur == FULL) && !rst.sync(3);
+    statrst rst.sync(3) -> EMPTY;
+    case EMPTY ('b0) begin
+        if (req_valid && req_ready) -> FULL begin
+            response.d = {req_last, req_data};
+        end
+    end
+    case FULL ('b1) begin
+        if (rsp_valid && rsp_ready) -> EMPTY;
+    end
+    default : EMPTY;
+endfsm
+~~~
+
+Read `req_ready` and `rsp_valid` **before** the edge to decide whether a transfer occurs. Inspect the stored response **after** the edge. The response is `{last, byte}`. Only read it while `rsp_valid` is high.
+
+| Rising edge | Inputs before edge | Handshake | State and output after edge |
+|---|---|---|---|
+| k−1 | Link down, request valid, last=1, data=`0x4B` | None, `req_ready=0` | EMPTY, response invalid |
+| k | Link up, same request | Request accepted | FULL, valid `0x14B` |
+| k+1 | Link down, request withdrawn, data=`0x27`, last=0, `rsp_ready=0` | None | FULL, still valid `0x14B` |
+| k+2 | Link up, `rsp_ready=1` | Response consumed | EMPTY, response invalid |
+
+`req_ready` and the write share the same admission rule. Checking `link_up` only on the state transition would let the sender observe a transfer the receiver never recorded. Moving the write to FULL would read a later input. Leaving out a write in FULL holds the previous response. The bytes `0x4B` and `0x27` distinguish those behaviors in the [testbench](../tests/tb_request_slot.v).
+
+This buffer cannot refill on the edge that retires a response. With continuous traffic and no stalls it accepts one request every two cycles. A one-per-cycle interface needs explicit simultaneous removal and replacement. The [onehot example](../examples/onehot.cv) intentionally reads a **second** operand on `finish`. Its two sampling edges implement a different contract.
+
 ## 6. Temporal conditions
 
 Only as a **whole if/else-if condition inside a named FSM case**:
@@ -555,11 +621,8 @@ always @(posedge clk) begin
 end
 ~~~
 
-Generated
-pip registers run continuously and have no implicit reset/enable.
-Delay valid and other sideband signals consistently; the frontend
-does not infer transaction validity. Cross-domain synchronization
-inside a pip expression is rejected rather than guessed.
+Internal `pip` registers advance on every clock edge. Holding only the destination leaves those stages running. If a product at edge k+2 belongs to input k, carry its valid bit, tag and line marker from input k too. Ensure that the receiver can accept the result or provide buffering.
+The compiler rejects cross-domain synchronization inside a `pip` expression.
 
 ## 8. Latch and clock gate
 
@@ -694,7 +757,7 @@ end
 ~~~
 
 <a id="cdc-branches"></a>
-### CDC branch scope in 0.3.1
+### CDC branch scope
 
 Only `if_cdc`, `else if_cdc` and `else_cdc` permit a reviewed cross-domain register read in their own branch. Nested conditions start a new scope. Plain `if`, `else if` and `else` reject unsynchronized foreign data even inside a marked branch.
 
@@ -714,9 +777,11 @@ end else_cdc begin
 end
 ~~~
 
-The first assignment to `a` may use `held.q`. Replacing `local_data` with `held.q` in the nested `else` gives `error[CDC]`. The last assignment to `a` is permitted under `!(take) && !(clear)`. A previous design relying on inherited permission must mark the actual transfer or synchronize the data using a suitable protocol.
+The first assignment to `a` may use `held.q`. Replacing `local_data` with `held.q` in the nested `else` gives `error[CDC]`. The last assignment to `a` is permitted under `!(take) && !(clear)`. The plain `else if (clear)` also rejects a foreign read. Mark only a capture supported by a protocol. `held.d = payload` updates on every source edge in this syntax example. The caller must keep the payload stable throughout capture. For a pending transfer, store the source word until the acknowledgement returns.
 
 The JSON array retains its `if_cdc` key. Each entry now includes `branch` (`if_cdc` or `else_cdc`) and the complete guard path. The SDC template labels the branch and requests mapped endpoints and cycles. These markers add no synchronizer and do not establish protocol safety, stability, ordering or MTBF. See the [FIFO example](../examples/async_fifo.cv).
+
+`W_CDC_DECLARED` records a crossing for review. `W_CDC_UNUSED` identifies a marked path with no crossing for that target. Start with an ordinary branch. Before adding a marker, identify the registered source, the local capture condition, how long the source holds, and the acknowledgement or FIFO rule that permits reuse. A remote condition still needs a valid local representation.
 
 ### Broadcast writes and diagnostics
 

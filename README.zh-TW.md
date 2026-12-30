@@ -20,17 +20,23 @@ cargo test --locked --offline
 
 [命令列與範例](Rust/README.zh-TW.md) · [語法](Rust/docs/language.zh-TW.md) · [驗證範圍](Rust/docs/verification.zh-TW.md) · [既有 Verilog 模組](verification/verilog-ip.zh-TW.md)
 
+## 哪一拍才算收到資料？
+
+試著編譯[單筆請求範例](Rust/tutorial/request_slot.cv)。同一個上升緣，`req_valid && req_ready` 成立才接受請求。此時把資料和行尾旗標一起寫入 `response.d`。下一拍輸入可改變，接收端停等時仍從 `response.q` 讀到原來那一筆。
+
+[九個容易誤判的情境](Rust/docs/intent.zh-TW.md#review) · [握手逐拍圖解](Rust/docs/language.zh-TW.md#acceptance) · [停鐘重置對照](Rust/docs/language.zh-TW.md#reset-choice) · [重跑 512 筆測試](Rust/docs/verification.zh-TW.md#timing-examples)
+
 ## 0.6.0 的獨立同步鏈
 
-只有明寫級數的 `.sync(n)` 能接 `.group("群名")`。各群從原始訊號開始獨立取樣，同一模組內相同來源、目的域與群名會重用同步鏈。[兩群範例](Rust/showcase/groups.cv) 產生六個同步暫存器，可直接查看[編譯出的 RTL](Rust/showcase/groups.v) 與 [SDC 模板](Rust/showcase/groups.sdc)。
+只有明寫級數的 `.sync(n)` 能接 `.group("群名")`。各群從原始訊號開始獨立取樣，同一模組內，來源、位寬、目的時脈與邊緣、群名相同時會共用一條鏈。級數不同會取用不同級的輸出。[兩群範例](Rust/showcase/groups.cv) 產生六個同步暫存器，可直接查看[編譯出的 RTL](Rust/showcase/groups.v) 與 [SDC 模板](Rust/showcase/groups.sdc)。
 
-**只有能接受不同拍看到變化的使用端才適合分群。** 必須同步決策或同拍解除重置時，請共用同一條鏈。編譯器會警告多條獨立跨域同步鏈的風險。合成器仍可能合併等價暫存器，請參閱[分群規則與升級說明](Rust/docs/language.zh-TW.md#distribution)。
+**只有能接受不同拍看到變化的使用端才適合分群。** 必須同拍決策或解除重置時，請共用同一條鏈的同一級。編譯器會警告多條獨立跨域同步鏈的風險。合成器仍可能合併等價暫存器，請參閱[分群規則與升級說明](Rust/docs/language.zh-TW.md#distribution)。
 
 `-f N` 預設為 32。每個來源的 RTL 估算負載超過 N 時，`W_FANOUT` 會列出位置與各處負載。只有同步器的扇出警告會標示群組並提示分群。改動門檻不改變 RTL 或時序約束。只有警告時照常輸出，`--check` 不寫檔。
 
 編譯器會在可辨識的宣告、控制區塊、模組或檔案邊界繼續檢查。出錯時會回傳非零退出碼，保留既有檔案。單一條件區塊或 FSM 可能只列出第一個錯誤。缺少結束標記時，可能跳過部分內容。修正後請重新檢查完整設計。
 
-## 0.5.0 的編譯檢查與影像範例
+## 編譯檢查與影像範例
 
 單項串接無法替同步器另取別名。真正的[九位元串接](Rust/tutorial/packing.cv)可以編譯。動態陣列位址納入扇出檢查，互不重疊的常數字可分別驅動，並支援常數查表與具名實例參數。詳見[語言說明](Rust/docs/language.zh-TW.md)。
 
@@ -49,7 +55,7 @@ y1.d = pip((a*d) + (c*d) + offset, 1);
 y2.d = pip(((a*d) + (c*d)) + offset, 2);
 ```
 
-括號決定暫存位置，最後一個數字檢查最長內部路徑的級數。編譯器自動延遲 `offset`，目的暫存器另計。輸入在第 k 個上升緣取樣後，兩筆結果分別在 k+1 和 k+2 出現。級數與括號不符會報 `PIP_DEPTH`。這裡的 `pip()` 不負責跨時脈同步。
+括號決定暫存位置，最後一個數字檢查最長內部路徑的級數。編譯器自動延遲 `offset`，目的暫存器另計。輸入在第 k 個上升緣取樣後，兩筆結果分別在 k+1 和 k+2 出現。級數與括號不符會報 `PIP_DEPTH`。`pip()` 限於同一時脈域。有效旗標、標籤和行尾要另行對齊，停等時內部各級仍會前進。
 
 ```sh
 cargo run --locked --offline -- examples/pipeline.cv
@@ -77,7 +83,7 @@ cargo run --locked --offline -- examples/pipeline.cv
 - [寬選擇器範例](Rust/tutorial/sync_load.cv) 有兩處 65 位元操作，共用的同步器 Q 端估算負載為 130。
 - 同一重置來源的同類警告會合併，SDC 仍逐一要求確認。模組常數可決定輸入埠寬，`outclk PCLK = HCLK;` 可轉送同域輸入時脈。
 
-## 0.3.1 的跨域分支範圍
+## 跨域分支範圍
 
 只有 `if_cdc`、`else if_cdc` 和 `else_cdc` 可在各自的分支內明示跨域讀取暫存器。進入內層條件就重新判定。一般 `if`、`else if`、`else` 即使位於已標記的外層，仍會拒絕未同步的跨域資料。 [可編譯範例](Rust/tutorial/cdc_branches.cv) · [分支規則](Rust/docs/language.zh-TW.md#cdc-branches)
 

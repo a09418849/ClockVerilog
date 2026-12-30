@@ -8,6 +8,33 @@ Write down the clock and sampling edge, the cycle a transfer is accepted, which 
 
 For example, [APB with full reset](../benchmarks/amba/apb.cv) resets every field. [Control-only APB](../benchmarks/amba/apb_payload.cv) captures commands on `cmd_ready && cmd_valid` and responses on `PENABLE && PREADY`. The FSM owns transaction order. Data registers have a single writer and hold between transfers. This removes reset loads by changing the contract for invalid cycles. Do not make this change when reset must wipe data or force safe external values. The compiler preserves explicit resets.
 
+<a id="review"></a>
+## Nine review cases for an RTL rewrite
+
+Use these questions before translating an IP block. Record the accepted inputs, the sampling edge, the observable outputs and the allowed differences. A type-correct port can carry a stale value, and a warning-free design can still lose a transaction.
+
+| Observation | What to check in the design | Test that separates the cases |
+|---|---|---|
+| 1. A test prints errors and exits successfully | `$finish` can end a simulation with status zero. Check the scoreboard and expected completion count. | Inject one known error and require the [test process](verification.md#timing-examples) to fail. |
+| 2. Symbols decode correctly but a flag is missing | Specify each flag independently. An 8b/10b interface that promises K28.1, K28.5 and K28.7 must recognize all three in both polarities. | Sweep all 1,024 words. Check validity, decoded data, control bit and comma separately. Expect six comma words for that interface. |
+| 3. RGB matches but every line loses its end marker | A constant zero fills the correct bit width. Capture the marker with the pixel. If the next symbol determines the marker, keep the completed pixel until then. | Check first and last pixels, one-pixel lines and stalls. Four frames of eight lines need 32 correctly placed markers. |
+| 4. A request vanishes or returns a later byte | Make `ready` reflect every acceptance condition. Latch all required fields on the [handshake edge](language.en.md#acceptance). | Hold the link unavailable, then accept `0x4B`. Change the input to `0x27` while the response stalls. |
+| 5. A training state briefly becomes VIDEO | A two-bit transition `01 → 10` can pass through `11` when sampled independently. A [group](language.en.md#distribution) gives another sampling chain. | Delay each lane separately. Include disconnect, abort and restart. Check that only a committed state can enable video. |
+| 6. A reset pulse disappears | Check both the [source of the reset level and the destination event](language.en.md#reset-choice). A local input named `rst` is ordinary data. | Set nonzero state. Pulse and release reset between edges, then repeat with reset held through restart. |
+| 7. SINGLE transfers match but INCR is rejected | A reference that forwards `HBURST=001` on the first NONSEQ address and a SINGLE-only controller with a local error expose different interfaces. | Compare the first address and response, then wait states and remaining beats separately. State the supported modes. |
+| 8. Multiplication results differ on idle cycles | Define when the consumer observes the product. Keep the high/low selector, operands and valid bit aligned. | Alternate high and low products with bubbles and holds. Track accepted products separately from a pin-by-pin comparison. |
+| 9. An always-zero register still occupies storage | Forcing reads of x0 to zero and blocking its writes specifies observable behavior. `rf.d[:][31:0]` still targets every declared word. | Inspect mapped state and both read paths. Compare with storage for x1 through x31 under the same mapping settings. |
+
+These cases illustrate checks to perform on a rewrite. The [repository video experiment](../displayport/README.md) has its own interface and coverage. The [AHB benchmark](../benchmarks/amba/ahb.cv) deliberately limits the supported modes.
+
+### Choose a crossing by the information it carries
+
+- **One stable level.** Use `.sync(n)` at the point of use. A pulse shorter than the receiver's sampling interval can go unseen. If each event matters, specify how the sender knows it can send the next one.
+- **One data item or mode change.** Hold the complete registered value stable, signal a request, capture only after the data has settled and return an acknowledgement. Keep the value until the acknowledgement comes back. Define what happens to a pending item if either side resets. Verify data delay against the capture window. A reviewed [CDC branch](language.en.md#cdc-branches) can identify that capture.
+- **A stream.** Consider the [asynchronous FIFO](../examples/async_fifo.cv). Its registered Gray pointers change one bit per increment, while payload travels through storage. Check wraparound, skew and reset sequencing. A Gray encoding of an arbitrary FSM requires checking every legal transition, including exceptional paths.
+
+For one source bit, two consumers can share a single decision by reading the same stage of one chain. For different source bits, matching depths or reusing the same group name gives no common sampling guarantee. In particular, the intermediate `11` in case 5 can appear even with no group labels.
+
 ## Decisions for authors and code generators
 
 1. Declare domains and define each wire once. Read `.q`, update `.d` from one ownership tree. A missing write holds the register. Resolve simultaneous writes at the addressed word when both writes are legal. Do not hide a second driver behind another condition.
