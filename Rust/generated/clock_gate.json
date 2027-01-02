@@ -858,6 +858,7 @@
 "symbols":[{"module":"clock_gate","name":"a","width":1,"domain":"@(posedge clk_gt_enable)","role":"Reg"},{"module":"clock_gate","name":"b","width":1,"domain":"@(posedge clk_gt_remote_enable_sync)","role":"Reg"},{"module":"clock_gate","name":"clk","width":1,"domain":"","role":"Clock"},{"module":"clock_gate","name":"enable","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"clock_gate","name":"remote_clk","width":1,"domain":"","role":"Clock"},{"module":"clock_gate","name":"remote_enable","width":1,"domain":"@(posedge remote_clk)","role":"Wire"}],
 "events":[],
 "clock_gates":[{"module":"clock_gate","source":"clk","output":"clk_gt_enable","enable":"enable","status":"REVIEW_GENERATED_CLOCK"},{"module":"clock_gate","source":"clk","output":"clk_gt_remote_enable_sync","enable":"remote_enable_sync_3","status":"REVIEW_GENERATED_CLOCK"}],
+"sampled_resets":[],
 "reset_connections":[],
 "externals":[]
 }

@@ -1,0 +1,59 @@
+// Educational streaming FIFO, 16 memory locations and one output slot.
+// Interface inspired by https://github.com/alexforencich/verilog-axis
+// Assert flush long enough for both clocks. Quiesce traffic during startup.
+module prefetch_fifo(
+    inclk put_clk;
+    inclk get_clk;
+    inrst flush;
+    input [7:0] item @(posedge put_clk);
+    input offer @(posedge put_clk);
+    output space;
+    output head.q;
+    output valid.q;
+    input ready @(posedge get_clk);
+);
+    reg [7:0] slots {16} @(posedge put_clk);
+    reg [4:0] tail @(posedge put_clk);
+    reg [4:0] free @(posedge get_clk);
+    reg [4:0] produced @(posedge put_clk);
+    reg [4:0] released @(posedge get_clk);
+    reg [7:0] head @(posedge get_clk);
+    reg valid @(posedge get_clk);
+
+    // A full lap in binary inverts the top two bits of reflected Gray.
+    wire full = produced.q == (5'b11000 ^ {
+        released.q[4].sync(3), released.q[3].sync(3),
+        released.q[2].sync(3), released.q[1].sync(3), released.q[0].sync(3)
+    });
+    wire empty = released.q == {
+        produced.q[4].sync(3), produced.q[3].sync(3),
+        produced.q[2].sync(3), produced.q[1].sync(3), produced.q[0].sync(3)
+    };
+    wire space = !full && !flush.sync(3);
+    wire accept = offer && space;
+    wire fetch = !empty && (!valid.q || ready) && !flush.sync(3);
+    wire [4:0] after_put = tail.q + 5'd1;
+    wire [4:0] after_get = free.q + 5'd1;
+    if (flush.sync(3)) begin
+        tail.d = 5'd0;
+        produced.d = 5'd0;
+    end else if (accept) begin
+        tail.d = after_put;
+        produced.d = after_put ^ (after_put >> 1);
+    end
+    if (accept) slots.d[tail.q[3:0]][7:0] = item;
+
+    // A word releases its memory location when copied into head.
+    if (flush.sync(3)) begin
+        free.d = 5'd0;
+        released.d = 5'd0;
+        valid.d = 1'b0;
+    end else if (fetch) begin
+        free.d = after_get;
+        released.d = after_get ^ (after_get >> 1);
+        valid.d = 1'b1;
+    end else if (ready) valid.d = 1'b0;
+
+    if (flush.sync(3)) head.d = 8'd0;
+    else if_cdc (fetch) head.d = slots.q[free.q[3:0]][7:0];
+endmodule

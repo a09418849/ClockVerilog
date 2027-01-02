@@ -2,7 +2,7 @@
 
 **English** · [繁體中文](language.zh-TW.md)
 
-Version 0.6.0. Each code excerpt links to a compiled source file or its generated RTL. For full outputs
+Version 0.7.0. Each code excerpt links to a compiled source file or its generated RTL. For full outputs
 captured from the Rust compiler, see the [counter RTL](../generated/quickstart.v)
 and the asynchronous FIFO [RTL](../generated/async_fifo.v), [Yosys JSON](../generated/async_fifo.json),
 and [SDC template](../generated/async_fifo.sdc). Regenerate the
@@ -76,6 +76,8 @@ if (en.sync(3).group("west")) y.d = d[1];
 Verilog-2001 attributes are optional tool hints. Crossing stages use `ASYNC_REG="TRUE"` and state registers use `fsm_encoding="none"`. Tools may ignore them. Use `--no-attributes` when needed and check the mapped design.
 
 The grouped two-leaf example passed Icarus Verilog-2001 parsing and Yosys 0.52 synthesis for XC7 and iCE40 with and without attributes. These tests do not establish physical chain preservation or timing closure.
+
+See [0.7.0 diagnostics](analysis.en.md) and [the LSP](lsp.en.md). An omitted tap produces `W_SYNC_IMPLICIT`. Mixed stages in a full reconstructed vector comparison trigger `CDC_VECTOR_STAGE`. Equal taps still require a skew review.
 
 ## 1. Modules, wire types and source order
 
@@ -557,11 +559,13 @@ endfsm
   one else-if chain are rejected. Operators require an explicit statrst.
 
 The rising edge detector below produces a three-cycle pulse.
-[events.v](../generated/events.v#L92-L94)
+[events.v](../generated/events.v#L106-L110)
 
 ~~~verilog
-assign src_rise_rise_pulse_3_hit = !(rst_sync_3) && (src_rise_rise_pulse_3_remaining == 2'd0) && !src_rise_rise_pulse_3_pending && (src_rise_rise_pulse_3_valid && (src_rise & ~src_rise_rise_pulse_3_prev));
-assign src_rise_rise_pulse_3_fire = !(rst_sync_3) && (src_rise_rise_pulse_3_remaining == 2'd0) && !src_rise_rise_pulse_3_gap && (src_rise_rise_pulse_3_pending || src_rise_rise_pulse_3_hit);
+assign src_rise_rise_pulse_3_hit = !(rst_sync_3) && (src_rise_rise_pulse_3_remaining == 2'd0) &&
+    !src_rise_rise_pulse_3_pending && (src_rise_rise_pulse_3_valid && (src_rise & ~src_rise_rise_pulse_3_prev));
+assign src_rise_rise_pulse_3_fire = !(rst_sync_3) && (src_rise_rise_pulse_3_remaining == 2'd0) &&
+    !src_rise_rise_pulse_3_gap && (src_rise_rise_pulse_3_pending || src_rise_rise_pulse_3_hit);
 assign src_rise_rise_pulse_3 = !(rst_sync_3) && ((src_rise_rise_pulse_3_remaining != 2'd0) || src_rise_rise_pulse_3_fire);
 ~~~
 
@@ -571,6 +575,8 @@ deterministic; a collision with user declarations is an error.
 See [events.cv](../examples/events.cv).
 
 ## 7. Explicit pipelines
+
+The compiler compares natural operation widths with their surrounding expressions and destination. A potentially lossy cut or alignment register raises `PIP_WIDTH`. Extend operands explicitly or express deliberate truncation with a narrow wire. A guarded destination can trigger `W_PIP_ENABLE` because internal stages still advance. See [width and stall tests](analysis.en.md#pipeline).
 
 [pipeline.cv](../examples/pipeline.cv#L10-L13)
 
@@ -742,7 +748,7 @@ else if_cdc (rd_take) begin
     rd_data.d = buffer.q[raddr][7:0];
 ~~~
 
-[async_fifo.v](../generated/async_fifo.v#L280-L288)
+[async_fifo.v](../generated/async_fifo.v#L280-L291)
 
 ~~~verilog
 always @(posedge rd_clk) begin
@@ -750,7 +756,10 @@ always @(posedge rd_clk) begin
         rd_data <= 8'd0;
     end else begin
         if (rd_take) begin
-            rd_data <= (((raddr & 3'd4) != 3'd0) ? (((raddr & 3'd2) != 3'd0) ? (((raddr & 3'd1) != 3'd0) ? buffer_q_word_7[7:0] : buffer_q_word_6[7:0]) : (((raddr & 3'd1) != 3'd0) ? buffer_q_word_5[7:0] : buffer_q_word_4[7:0])) : (((raddr & 3'd2) != 3'd0) ? (((raddr & 3'd1) != 3'd0) ? buffer_q_word_3[7:0] : buffer_q_word_2[7:0]) : (((raddr & 3'd1) != 3'd0) ? buffer_q_word_1[7:0] : buffer_q_word_0[7:0])));
+            rd_data <= (((raddr & 3'd4) != 3'd0) ? (((raddr & 3'd2) != 3'd0) ? (((raddr & 3'd1) != 3'd0) ?
+    buffer_q_word_7[7:0] : buffer_q_word_6[7:0]) : (((raddr & 3'd1) != 3'd0) ? buffer_q_word_5[7:0] : buffer_q_word_4[7:0])) :
+    (((raddr & 3'd2) != 3'd0) ? (((raddr & 3'd1) != 3'd0) ? buffer_q_word_3[7:0] : buffer_q_word_2[7:0]) : (((raddr & 3'd1) !=
+    3'd0) ? buffer_q_word_1[7:0] : buffer_q_word_0[7:0])));
         end
     end
 end
@@ -892,14 +901,7 @@ hierarchical pin mappings, declared CDC endpoint candidates and guards,
 events and clock gates. Pin mappings record the formal, mapped and actual
 domains. Endpoint candidates identify logical RTL bits.
 
-`--sdc` exports a fail-closed Tcl template. Clock periods, mapped first
-stage D selectors and marked CDC setup/hold multicycle endpoints/values
-must be filled before STA. False paths target only the first synchronizer
-stage, never the subsequent stages. Do not apply an asynchronous
-clock-wide multicycle exception automatically; validate the protocol,
-direction, pulse/reset coverage and actual timing model. Generated
-clocks, Gray skew, I/O delays and technology-specific constraints need
-manual completion. Static metadata does not prove CDC safety.
+`--sdc` requires periods, mapped first-stage D selectors, data endpoints and explicit review fields. A scalar asynchronous crossing can receive a false path to the first D pin. Indexed lanes retain timing visibility. Check launch points, maximum delay and bus skew. Marked data transfers receive no automatic multicycle exception. Complete generated clocks, I/O delays and implementation constraints. See [timing review](analysis.en.md#sdc).
 
 Supported subset: no implicit net creation; unsigned expressions,
 static ranges, constant elaboration (including `$clog2`), specialized

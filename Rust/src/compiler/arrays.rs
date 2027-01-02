@@ -83,6 +83,14 @@ impl Compiler {
         span: Span,
     ) -> String {
         let aw = a.width;
+        self.review.reads.push(span);
+        self.review.notes.push((
+            span,
+            format!("{}: {} words, {aw} RTL selection levels", s.net, s.depth),
+        ));
+        if aw >= self.opts.mux_depth {
+            self.review.diagnostics.push(Diagnostic::new("W_ARRAY_MUX_DEPTH",span,format!("{} dynamic read expands to {aw} RTL selection levels for {} words. Check the mapped implementation separately",s.net,s.depth)));
+        }
         let mut layer: Vec<_> = (0..s.depth)
             .map(|i| Self::bank(&s.net, i, hi, lo, s.width))
             .collect();
@@ -179,7 +187,7 @@ impl Compiler {
         self.array_decls.insert(n.clone(), d.span);
         self.dec.push(body);
         if aw >= self.opts.mux_depth {
-            self.warnings.push(format!("warning[W_TABLE_DEPTH]: {n} has {depth} entries; address loads count lookup ports, check mapped fanout and delay"))
+            self.review.diagnostics.push(Diagnostic::new("W_TABLE_DEPTH",d.span,format!("{n} has {depth} entries; address loads count lookup ports, check mapped fanout and delay")))
         }
         Ok(())
     }

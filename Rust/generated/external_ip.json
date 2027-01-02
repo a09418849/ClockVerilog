@@ -342,6 +342,7 @@
 "symbols":[{"module":"external_ip","name":"child_rst","width":1,"domain":"asynchronous(child_rst)","role":"Reset"},{"module":"external_ip","name":"clk","width":1,"domain":"","role":"Clock"},{"module":"external_ip","name":"ready","width":1,"domain":"@(posedge slow)","role":"Reg"},{"module":"external_ip","name":"rst","width":1,"domain":"asynchronous(rst)","role":"Reset"},{"module":"external_ip","name":"slow","width":1,"domain":"","role":"Clock"},{"module":"external_ip","name":"status","width":1,"domain":"@(posedge slow)","role":"Wire"}],
 "events":[],
 "clock_gates":[],
+"sampled_resets":[{"module":"external_ip","summary":"child_rst.sync(3) -> ready at @(posedge slow), active high, tap 3, synchronous guard. Raw reset needs destination edges."}],
 "reset_connections":[],
 "externals":["clock_source"]
 }

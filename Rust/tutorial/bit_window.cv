@@ -1,0 +1,52 @@
+// Five byte reads implement a 32-bit window starting at any bit offset.
+// Exercise inspired by https://github.com/ultraembedded/core_jpeg_decoder
+module bit_window(
+    inclk clk;
+    input reset @(posedge clk);
+    input restart @(posedge clk);
+    input offer @(posedge clk);
+    input [7:0] octet @(posedge clk);
+    input last @(posedge clk);
+    input [5:0] consume @(posedge clk);
+    output space;
+    output valid;
+    output window;
+);
+    reg [7:0] bytes {8} @(posedge clk);
+    reg [2:0] put @(posedge clk);
+    reg [5:0] cursor @(posedge clk);
+    reg [6:0] remaining @(posedge clk);
+    reg drain @(posedge clk);
+
+    wire space = remaining.q <= 7'd56;
+    wire valid = (remaining.q >= 7'd32) || (drain.q && (remaining.q != 7'd0));
+    wire append = offer && space;
+    wire [6:0] incoming = append ? 7'd8 : 7'd0;
+    wire [5:0] used = valid ? consume : 6'd0;
+    if (reset || restart) begin
+        put.d = 3'd0;
+        cursor.d = 6'd0;
+        remaining.d = 7'd0;
+        drain.d = 1'b0;
+    end else begin
+        if (append) begin
+            bytes.d[put.q][7:0] = octet;
+            put.d = put.q + 3'd1;
+            if (last) drain.d = 1'b1;
+        end
+        cursor.d = cursor.q + used;
+        remaining.d = remaining.q + incoming - {1'b0, used};
+    end
+
+    wire [2:0] b0 = cursor.q[5:3];
+    wire [2:0] b1 = b0 + 3'd1;
+    wire [2:0] b2 = b0 + 3'd2;
+    wire [2:0] b3 = b0 + 3'd3;
+    wire [2:0] b4 = b0 + 3'd4;
+    wire [39:0] span = {
+        bytes.q[b0][7:0], bytes.q[b1][7:0], bytes.q[b2][7:0],
+        bytes.q[b3][7:0], bytes.q[b4][7:0]
+    };
+    wire [39:0] aligned = span << cursor.q[2:0];
+    wire [31:0] window = aligned[39:8];
+endmodule

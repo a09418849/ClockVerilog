@@ -230,6 +230,7 @@
 "symbols":[{"module":"comb","name":"a","width":8,"domain":"@(posedge clk)","role":"Wire"},{"module":"comb","name":"b","width":16,"domain":"@(posedge clk)","role":"Wire"},{"module":"comb","name":"clk","width":1,"domain":"","role":"Clock"},{"module":"comb","name":"eq","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"comb","name":"nibble","width":4,"domain":"@(posedge clk)","role":"Wire"},{"module":"comb","name":"packed_data","width":24,"domain":"@(posedge clk)","role":"Wire"},{"module":"comb","name":"sel","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"comb","name":"sum","width":17,"domain":"@(posedge clk)","role":"Wire"}],
 "events":[],
 "clock_gates":[],
+"sampled_resets":[],
 "reset_connections":[],
 "externals":[]
 }

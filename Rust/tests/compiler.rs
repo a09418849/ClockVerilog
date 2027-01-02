@@ -70,7 +70,9 @@ fn shared_sync_and_constraints() {
     assert!(o.verilog.contains("buffer_q_word_7"));
     let s = metadata::sdc(&o.metadata, "async_fifo").unwrap();
     assert!(s.contains("set_false_path -to [get_pins"));
-    assert!(s.contains("set_multicycle_path -setup"));
+    assert!(!s.contains("set_multicycle_path"));
+    assert!(s.contains("CV_BUS_"));
+    assert!(!s.contains("set_false_path -to [get_pins $CV_LANE"));
     assert!(s.contains("set CV_PERIOD_wr_clk {}"));
     assert!(s.contains("set CV_CDC_"));
 }

@@ -74,23 +74,39 @@ module pulse_test(
     wire src_rise_rise_pulse_3_fire;
     reg src_rise_rise_pulse_3_prev;
     reg src_rise_rise_pulse_3_valid;
-    assign src_bare_cnt_5_pulse_1_hit = !(rst_sync_3) && (src_bare_cnt_5_pulse_1_remaining == 1'd0) && !src_bare_cnt_5_pulse_1_pending && ((src_bare && (src_bare_cnt_5_pulse_1_count == 3'd4)));
-    assign src_bare_cnt_5_pulse_1_fire = !(rst_sync_3) && (src_bare_cnt_5_pulse_1_remaining == 1'd0) && !src_bare_cnt_5_pulse_1_gap && (src_bare_cnt_5_pulse_1_pending || src_bare_cnt_5_pulse_1_hit);
-    assign src_bare_cnt_5_pulse_1 = !(rst_sync_3) && ((src_bare_cnt_5_pulse_1_remaining != 1'd0) || src_bare_cnt_5_pulse_1_fire);
-    assign src_fall_fall_pulse_3_hit = !(rst_sync_3) && (src_fall_fall_pulse_3_remaining == 2'd0) && !src_fall_fall_pulse_3_pending && (src_fall_fall_pulse_3_valid && (~src_fall & src_fall_fall_pulse_3_prev));
-    assign src_fall_fall_pulse_3_fire = !(rst_sync_3) && (src_fall_fall_pulse_3_remaining == 2'd0) && !src_fall_fall_pulse_3_gap && (src_fall_fall_pulse_3_pending || src_fall_fall_pulse_3_hit);
+    assign src_bare_cnt_5_pulse_1_hit = !(rst_sync_3) && (src_bare_cnt_5_pulse_1_remaining == 1'd0) &&
+        !src_bare_cnt_5_pulse_1_pending && ((src_bare && (src_bare_cnt_5_pulse_1_count == 3'd4)));
+    assign src_bare_cnt_5_pulse_1_fire = !(rst_sync_3) && (src_bare_cnt_5_pulse_1_remaining == 1'd0) &&
+        !src_bare_cnt_5_pulse_1_gap && (src_bare_cnt_5_pulse_1_pending || src_bare_cnt_5_pulse_1_hit);
+    assign src_bare_cnt_5_pulse_1 = !(rst_sync_3) && ((src_bare_cnt_5_pulse_1_remaining != 1'd0) ||
+        src_bare_cnt_5_pulse_1_fire);
+    assign src_fall_fall_pulse_3_hit = !(rst_sync_3) && (src_fall_fall_pulse_3_remaining == 2'd0) &&
+        !src_fall_fall_pulse_3_pending && (src_fall_fall_pulse_3_valid && (~src_fall & src_fall_fall_pulse_3_prev));
+    assign src_fall_fall_pulse_3_fire = !(rst_sync_3) && (src_fall_fall_pulse_3_remaining == 2'd0) &&
+        !src_fall_fall_pulse_3_gap && (src_fall_fall_pulse_3_pending || src_fall_fall_pulse_3_hit);
     assign src_fall_fall_pulse_3 = !(rst_sync_3) && ((src_fall_fall_pulse_3_remaining != 2'd0) || src_fall_fall_pulse_3_fire);
-    assign src_fast_cnt_1_pulse_3_hit = !(rst_sync_3) && (src_fast_cnt_1_pulse_3_remaining == 2'd0) && !src_fast_cnt_1_pulse_3_pending && ((src_fast && (src_fast_cnt_1_pulse_3_count == 1'd0)));
-    assign src_fast_cnt_1_pulse_3_fire = !(rst_sync_3) && (src_fast_cnt_1_pulse_3_remaining == 2'd0) && !src_fast_cnt_1_pulse_3_gap && (src_fast_cnt_1_pulse_3_pending || src_fast_cnt_1_pulse_3_hit);
-    assign src_fast_cnt_1_pulse_3 = !(rst_sync_3) && ((src_fast_cnt_1_pulse_3_remaining != 2'd0) || src_fast_cnt_1_pulse_3_fire);
-    assign src_once_cnt_rst_3_pulse_3_hit = !(rst_sync_3) && (src_once_cnt_rst_3_pulse_3_remaining == 2'd0) && !src_once_cnt_rst_3_pulse_3_pending && ((src_once && (src_once_cnt_rst_3_pulse_3_count == 2'd2)));
-    assign src_once_cnt_rst_3_pulse_3_fire = !(rst_sync_3) && (src_once_cnt_rst_3_pulse_3_remaining == 2'd0) && !src_once_cnt_rst_3_pulse_3_gap && (src_once_cnt_rst_3_pulse_3_pending || src_once_cnt_rst_3_pulse_3_hit);
-    assign src_once_cnt_rst_3_pulse_3 = !(rst_sync_3) && ((src_once_cnt_rst_3_pulse_3_remaining != 2'd0) || src_once_cnt_rst_3_pulse_3_fire);
-    assign src_repeat_cnt_3_pulse_3_hit = !(rst_sync_3) && (src_repeat_cnt_3_pulse_3_remaining == 2'd0) && !src_repeat_cnt_3_pulse_3_pending && ((src_repeat && (src_repeat_cnt_3_pulse_3_count == 2'd2)));
-    assign src_repeat_cnt_3_pulse_3_fire = !(rst_sync_3) && (src_repeat_cnt_3_pulse_3_remaining == 2'd0) && !src_repeat_cnt_3_pulse_3_gap && (src_repeat_cnt_3_pulse_3_pending || src_repeat_cnt_3_pulse_3_hit);
-    assign src_repeat_cnt_3_pulse_3 = !(rst_sync_3) && ((src_repeat_cnt_3_pulse_3_remaining != 2'd0) || src_repeat_cnt_3_pulse_3_fire);
-    assign src_rise_rise_pulse_3_hit = !(rst_sync_3) && (src_rise_rise_pulse_3_remaining == 2'd0) && !src_rise_rise_pulse_3_pending && (src_rise_rise_pulse_3_valid && (src_rise & ~src_rise_rise_pulse_3_prev));
-    assign src_rise_rise_pulse_3_fire = !(rst_sync_3) && (src_rise_rise_pulse_3_remaining == 2'd0) && !src_rise_rise_pulse_3_gap && (src_rise_rise_pulse_3_pending || src_rise_rise_pulse_3_hit);
+    assign src_fast_cnt_1_pulse_3_hit = !(rst_sync_3) && (src_fast_cnt_1_pulse_3_remaining == 2'd0) &&
+        !src_fast_cnt_1_pulse_3_pending && ((src_fast && (src_fast_cnt_1_pulse_3_count == 1'd0)));
+    assign src_fast_cnt_1_pulse_3_fire = !(rst_sync_3) && (src_fast_cnt_1_pulse_3_remaining == 2'd0) &&
+        !src_fast_cnt_1_pulse_3_gap && (src_fast_cnt_1_pulse_3_pending || src_fast_cnt_1_pulse_3_hit);
+    assign src_fast_cnt_1_pulse_3 = !(rst_sync_3) && ((src_fast_cnt_1_pulse_3_remaining != 2'd0) ||
+        src_fast_cnt_1_pulse_3_fire);
+    assign src_once_cnt_rst_3_pulse_3_hit = !(rst_sync_3) && (src_once_cnt_rst_3_pulse_3_remaining == 2'd0) &&
+        !src_once_cnt_rst_3_pulse_3_pending && ((src_once && (src_once_cnt_rst_3_pulse_3_count == 2'd2)));
+    assign src_once_cnt_rst_3_pulse_3_fire = !(rst_sync_3) && (src_once_cnt_rst_3_pulse_3_remaining == 2'd0) &&
+        !src_once_cnt_rst_3_pulse_3_gap && (src_once_cnt_rst_3_pulse_3_pending || src_once_cnt_rst_3_pulse_3_hit);
+    assign src_once_cnt_rst_3_pulse_3 = !(rst_sync_3) && ((src_once_cnt_rst_3_pulse_3_remaining != 2'd0) ||
+        src_once_cnt_rst_3_pulse_3_fire);
+    assign src_repeat_cnt_3_pulse_3_hit = !(rst_sync_3) && (src_repeat_cnt_3_pulse_3_remaining == 2'd0) &&
+        !src_repeat_cnt_3_pulse_3_pending && ((src_repeat && (src_repeat_cnt_3_pulse_3_count == 2'd2)));
+    assign src_repeat_cnt_3_pulse_3_fire = !(rst_sync_3) && (src_repeat_cnt_3_pulse_3_remaining == 2'd0) &&
+        !src_repeat_cnt_3_pulse_3_gap && (src_repeat_cnt_3_pulse_3_pending || src_repeat_cnt_3_pulse_3_hit);
+    assign src_repeat_cnt_3_pulse_3 = !(rst_sync_3) && ((src_repeat_cnt_3_pulse_3_remaining != 2'd0) ||
+        src_repeat_cnt_3_pulse_3_fire);
+    assign src_rise_rise_pulse_3_hit = !(rst_sync_3) && (src_rise_rise_pulse_3_remaining == 2'd0) &&
+        !src_rise_rise_pulse_3_pending && (src_rise_rise_pulse_3_valid && (src_rise & ~src_rise_rise_pulse_3_prev));
+    assign src_rise_rise_pulse_3_fire = !(rst_sync_3) && (src_rise_rise_pulse_3_remaining == 2'd0) &&
+        !src_rise_rise_pulse_3_gap && (src_rise_rise_pulse_3_pending || src_rise_rise_pulse_3_hit);
     assign src_rise_rise_pulse_3 = !(rst_sync_3) && ((src_rise_rise_pulse_3_remaining != 2'd0) || src_rise_rise_pulse_3_fire);
     always @(posedge clk) begin
         if (rst_sync_3) begin
@@ -231,26 +247,32 @@ module pulse_test(
         else if (src_bare_cnt_5_pulse_1_count < 3'd4) src_bare_cnt_5_pulse_1_count <= src_bare_cnt_5_pulse_1_count + 3'd1;
     end
     always @(posedge clk) begin
-        if (rst_sync_3) begin src_bare_cnt_5_pulse_1_remaining <= 1'd0; src_bare_cnt_5_pulse_1_gap <= 1'b0; src_bare_cnt_5_pulse_1_pending <= 1'b0; end
+        if (rst_sync_3) begin src_bare_cnt_5_pulse_1_remaining <= 1'd0; src_bare_cnt_5_pulse_1_gap <= 1'b0;
+        src_bare_cnt_5_pulse_1_pending <= 1'b0; end
         else if (src_bare_cnt_5_pulse_1_remaining != 1'd0) begin
             src_bare_cnt_5_pulse_1_remaining <= src_bare_cnt_5_pulse_1_remaining - 1'd1;
             src_bare_cnt_5_pulse_1_gap <= (src_bare_cnt_5_pulse_1_remaining == 1'd1);
         end
-        else if (src_bare_cnt_5_pulse_1_gap) begin src_bare_cnt_5_pulse_1_gap <= 1'b0; src_bare_cnt_5_pulse_1_pending <= src_bare_cnt_5_pulse_1_hit; end
-        else if (src_bare_cnt_5_pulse_1_fire) begin src_bare_cnt_5_pulse_1_remaining <= 1'd0; src_bare_cnt_5_pulse_1_gap <= 1'b1; src_bare_cnt_5_pulse_1_pending <= 1'b0; end
+        else if (src_bare_cnt_5_pulse_1_gap) begin src_bare_cnt_5_pulse_1_gap <= 1'b0; src_bare_cnt_5_pulse_1_pending <=
+        src_bare_cnt_5_pulse_1_hit; end
+        else if (src_bare_cnt_5_pulse_1_fire) begin src_bare_cnt_5_pulse_1_remaining <= 1'd0; src_bare_cnt_5_pulse_1_gap <=
+        1'b1; src_bare_cnt_5_pulse_1_pending <= 1'b0; end
     end
     always @(posedge clk) begin
         src_fall_fall_pulse_3_prev <= src_fall;
         if (rst_sync_3) src_fall_fall_pulse_3_valid <= 1'b0; else src_fall_fall_pulse_3_valid <= 1'b1;
     end
     always @(posedge clk) begin
-        if (rst_sync_3) begin src_fall_fall_pulse_3_remaining <= 2'd0; src_fall_fall_pulse_3_gap <= 1'b0; src_fall_fall_pulse_3_pending <= 1'b0; end
+        if (rst_sync_3) begin src_fall_fall_pulse_3_remaining <= 2'd0; src_fall_fall_pulse_3_gap <= 1'b0;
+        src_fall_fall_pulse_3_pending <= 1'b0; end
         else if (src_fall_fall_pulse_3_remaining != 2'd0) begin
             src_fall_fall_pulse_3_remaining <= src_fall_fall_pulse_3_remaining - 2'd1;
             src_fall_fall_pulse_3_gap <= (src_fall_fall_pulse_3_remaining == 2'd1);
         end
-        else if (src_fall_fall_pulse_3_gap) begin src_fall_fall_pulse_3_gap <= 1'b0; src_fall_fall_pulse_3_pending <= src_fall_fall_pulse_3_hit; end
-        else if (src_fall_fall_pulse_3_fire) begin src_fall_fall_pulse_3_remaining <= 2'd2; src_fall_fall_pulse_3_gap <= 1'b0; src_fall_fall_pulse_3_pending <= 1'b0; end
+        else if (src_fall_fall_pulse_3_gap) begin src_fall_fall_pulse_3_gap <= 1'b0; src_fall_fall_pulse_3_pending <=
+        src_fall_fall_pulse_3_hit; end
+        else if (src_fall_fall_pulse_3_fire) begin src_fall_fall_pulse_3_remaining <= 2'd2; src_fall_fall_pulse_3_gap <=
+        1'b0; src_fall_fall_pulse_3_pending <= 1'b0; end
     end
     always @(posedge clk) begin
         if (rst_sync_3) src_fast_cnt_1_pulse_3_count <= 1'd0;
@@ -260,29 +282,36 @@ module pulse_test(
         else if (src_fast_cnt_1_pulse_3_count < 1'd0) src_fast_cnt_1_pulse_3_count <= src_fast_cnt_1_pulse_3_count + 1'd1;
     end
     always @(posedge clk) begin
-        if (rst_sync_3) begin src_fast_cnt_1_pulse_3_remaining <= 2'd0; src_fast_cnt_1_pulse_3_gap <= 1'b0; src_fast_cnt_1_pulse_3_pending <= 1'b0; end
+        if (rst_sync_3) begin src_fast_cnt_1_pulse_3_remaining <= 2'd0; src_fast_cnt_1_pulse_3_gap <= 1'b0;
+        src_fast_cnt_1_pulse_3_pending <= 1'b0; end
         else if (src_fast_cnt_1_pulse_3_remaining != 2'd0) begin
             src_fast_cnt_1_pulse_3_remaining <= src_fast_cnt_1_pulse_3_remaining - 2'd1;
             src_fast_cnt_1_pulse_3_gap <= (src_fast_cnt_1_pulse_3_remaining == 2'd1);
         end
-        else if (src_fast_cnt_1_pulse_3_gap) begin src_fast_cnt_1_pulse_3_gap <= 1'b0; src_fast_cnt_1_pulse_3_pending <= src_fast_cnt_1_pulse_3_hit; end
-        else if (src_fast_cnt_1_pulse_3_fire) begin src_fast_cnt_1_pulse_3_remaining <= 2'd2; src_fast_cnt_1_pulse_3_gap <= 1'b0; src_fast_cnt_1_pulse_3_pending <= 1'b0; end
+        else if (src_fast_cnt_1_pulse_3_gap) begin src_fast_cnt_1_pulse_3_gap <= 1'b0; src_fast_cnt_1_pulse_3_pending <=
+        src_fast_cnt_1_pulse_3_hit; end
+        else if (src_fast_cnt_1_pulse_3_fire) begin src_fast_cnt_1_pulse_3_remaining <= 2'd2; src_fast_cnt_1_pulse_3_gap <=
+        1'b0; src_fast_cnt_1_pulse_3_pending <= 1'b0; end
     end
     always @(posedge clk) begin
         if (rst_sync_3) src_once_cnt_rst_3_pulse_3_count <= 2'd0;
         else if ((src_once_cnt_rst_3_pulse_3_remaining != 2'd0) || src_once_cnt_rst_3_pulse_3_pending) begin end
         else if (!src_once) src_once_cnt_rst_3_pulse_3_count <= 2'd0;
         else if (src_once_cnt_rst_3_pulse_3_hit) src_once_cnt_rst_3_pulse_3_count <= 2'd3;
-        else if (src_once_cnt_rst_3_pulse_3_count < 2'd2) src_once_cnt_rst_3_pulse_3_count <= src_once_cnt_rst_3_pulse_3_count + 2'd1;
+        else if (src_once_cnt_rst_3_pulse_3_count < 2'd2) src_once_cnt_rst_3_pulse_3_count <=
+        src_once_cnt_rst_3_pulse_3_count + 2'd1;
     end
     always @(posedge clk) begin
-        if (rst_sync_3) begin src_once_cnt_rst_3_pulse_3_remaining <= 2'd0; src_once_cnt_rst_3_pulse_3_gap <= 1'b0; src_once_cnt_rst_3_pulse_3_pending <= 1'b0; end
+        if (rst_sync_3) begin src_once_cnt_rst_3_pulse_3_remaining <= 2'd0; src_once_cnt_rst_3_pulse_3_gap <= 1'b0;
+        src_once_cnt_rst_3_pulse_3_pending <= 1'b0; end
         else if (src_once_cnt_rst_3_pulse_3_remaining != 2'd0) begin
             src_once_cnt_rst_3_pulse_3_remaining <= src_once_cnt_rst_3_pulse_3_remaining - 2'd1;
             src_once_cnt_rst_3_pulse_3_gap <= (src_once_cnt_rst_3_pulse_3_remaining == 2'd1);
         end
-        else if (src_once_cnt_rst_3_pulse_3_gap) begin src_once_cnt_rst_3_pulse_3_gap <= 1'b0; src_once_cnt_rst_3_pulse_3_pending <= src_once_cnt_rst_3_pulse_3_hit; end
-        else if (src_once_cnt_rst_3_pulse_3_fire) begin src_once_cnt_rst_3_pulse_3_remaining <= 2'd2; src_once_cnt_rst_3_pulse_3_gap <= 1'b0; src_once_cnt_rst_3_pulse_3_pending <= 1'b0; end
+        else if (src_once_cnt_rst_3_pulse_3_gap) begin src_once_cnt_rst_3_pulse_3_gap <= 1'b0;
+        src_once_cnt_rst_3_pulse_3_pending <= src_once_cnt_rst_3_pulse_3_hit; end
+        else if (src_once_cnt_rst_3_pulse_3_fire) begin src_once_cnt_rst_3_pulse_3_remaining <= 2'd2;
+        src_once_cnt_rst_3_pulse_3_gap <= 1'b0; src_once_cnt_rst_3_pulse_3_pending <= 1'b0; end
     end
     always @(posedge clk) begin
         if (rst_sync_3) src_repeat_cnt_3_pulse_3_count <= 2'd0;
@@ -292,26 +321,32 @@ module pulse_test(
         else if (src_repeat_cnt_3_pulse_3_count < 2'd2) src_repeat_cnt_3_pulse_3_count <= src_repeat_cnt_3_pulse_3_count + 2'd1;
     end
     always @(posedge clk) begin
-        if (rst_sync_3) begin src_repeat_cnt_3_pulse_3_remaining <= 2'd0; src_repeat_cnt_3_pulse_3_gap <= 1'b0; src_repeat_cnt_3_pulse_3_pending <= 1'b0; end
+        if (rst_sync_3) begin src_repeat_cnt_3_pulse_3_remaining <= 2'd0; src_repeat_cnt_3_pulse_3_gap <= 1'b0;
+        src_repeat_cnt_3_pulse_3_pending <= 1'b0; end
         else if (src_repeat_cnt_3_pulse_3_remaining != 2'd0) begin
             src_repeat_cnt_3_pulse_3_remaining <= src_repeat_cnt_3_pulse_3_remaining - 2'd1;
             src_repeat_cnt_3_pulse_3_gap <= (src_repeat_cnt_3_pulse_3_remaining == 2'd1);
         end
-        else if (src_repeat_cnt_3_pulse_3_gap) begin src_repeat_cnt_3_pulse_3_gap <= 1'b0; src_repeat_cnt_3_pulse_3_pending <= src_repeat_cnt_3_pulse_3_hit; end
-        else if (src_repeat_cnt_3_pulse_3_fire) begin src_repeat_cnt_3_pulse_3_remaining <= 2'd2; src_repeat_cnt_3_pulse_3_gap <= 1'b0; src_repeat_cnt_3_pulse_3_pending <= 1'b0; end
+        else if (src_repeat_cnt_3_pulse_3_gap) begin src_repeat_cnt_3_pulse_3_gap <= 1'b0; src_repeat_cnt_3_pulse_3_pending
+        <= src_repeat_cnt_3_pulse_3_hit; end
+        else if (src_repeat_cnt_3_pulse_3_fire) begin src_repeat_cnt_3_pulse_3_remaining <= 2'd2;
+        src_repeat_cnt_3_pulse_3_gap <= 1'b0; src_repeat_cnt_3_pulse_3_pending <= 1'b0; end
     end
     always @(posedge clk) begin
         src_rise_rise_pulse_3_prev <= src_rise;
         if (rst_sync_3) src_rise_rise_pulse_3_valid <= 1'b0; else src_rise_rise_pulse_3_valid <= 1'b1;
     end
     always @(posedge clk) begin
-        if (rst_sync_3) begin src_rise_rise_pulse_3_remaining <= 2'd0; src_rise_rise_pulse_3_gap <= 1'b0; src_rise_rise_pulse_3_pending <= 1'b0; end
+        if (rst_sync_3) begin src_rise_rise_pulse_3_remaining <= 2'd0; src_rise_rise_pulse_3_gap <= 1'b0;
+        src_rise_rise_pulse_3_pending <= 1'b0; end
         else if (src_rise_rise_pulse_3_remaining != 2'd0) begin
             src_rise_rise_pulse_3_remaining <= src_rise_rise_pulse_3_remaining - 2'd1;
             src_rise_rise_pulse_3_gap <= (src_rise_rise_pulse_3_remaining == 2'd1);
         end
-        else if (src_rise_rise_pulse_3_gap) begin src_rise_rise_pulse_3_gap <= 1'b0; src_rise_rise_pulse_3_pending <= src_rise_rise_pulse_3_hit; end
-        else if (src_rise_rise_pulse_3_fire) begin src_rise_rise_pulse_3_remaining <= 2'd2; src_rise_rise_pulse_3_gap <= 1'b0; src_rise_rise_pulse_3_pending <= 1'b0; end
+        else if (src_rise_rise_pulse_3_gap) begin src_rise_rise_pulse_3_gap <= 1'b0; src_rise_rise_pulse_3_pending <=
+        src_rise_rise_pulse_3_hit; end
+        else if (src_rise_rise_pulse_3_fire) begin src_rise_rise_pulse_3_remaining <= 2'd2; src_rise_rise_pulse_3_gap <=
+        1'b0; src_rise_rise_pulse_3_pending <= 1'b0; end
     end
 endmodule
 

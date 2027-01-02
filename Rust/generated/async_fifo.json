@@ -4,7 +4,7 @@
     "async_fifo": {
       "attributes": {
         "cells_not_processed": "00000000000000000000000000000001",
-        "src": "<stdin>:291.1-312.10"
+        "src": "<stdin>:294.1-318.10"
       },
       "ports": {
         "wr_clk": {
@@ -68,7 +68,7 @@
           },
           "attributes": {
             "module_not_derived": "00000000000000000000000000000001",
-            "src": "<stdin>:310.18-310.291"
+            "src": "<stdin>:313.18-315.76"
           },
           "port_directions": {
             "empty": "output",
@@ -112,7 +112,7 @@
           },
           "attributes": {
             "module_not_derived": "00000000000000000000000000000001",
-            "src": "<stdin>:311.18-311.187"
+            "src": "<stdin>:316.18-317.95"
           },
           "port_directions": {
             "din": "input",
@@ -143,119 +143,119 @@
           "hide_name": 0,
           "bits": [ 7, 8, 9, 10, 11, 12, 13, 14 ],
           "attributes": {
-            "src": "<stdin>:297.22-297.25"
+            "src": "<stdin>:300.22-300.25"
           }
         },
         "empty": {
           "hide_name": 0,
           "bits": [ 16 ],
           "attributes": {
-            "src": "<stdin>:299.17-299.22"
+            "src": "<stdin>:302.17-302.22"
           }
         },
         "full": {
           "hide_name": 0,
           "bits": [ 15 ],
           "attributes": {
-            "src": "<stdin>:298.17-298.21"
+            "src": "<stdin>:301.17-301.21"
           }
         },
         "raddr": {
           "hide_name": 0,
           "bits": [ 29, 30, 31 ],
           "attributes": {
-            "src": "<stdin>:309.16-309.21"
+            "src": "<stdin>:312.16-312.21"
           }
         },
         "rd_clk": {
           "hide_name": 0,
           "bits": [ 3 ],
           "attributes": {
-            "src": "<stdin>:293.16-293.22"
+            "src": "<stdin>:296.16-296.22"
           }
         },
         "rd_data": {
           "hide_name": 0,
           "bits": [ 21, 22, 23, 24, 25, 26, 27, 28 ],
           "attributes": {
-            "src": "<stdin>:304.23-304.30"
+            "src": "<stdin>:307.23-307.30"
           }
         },
         "rd_en": {
           "hide_name": 0,
           "bits": [ 6 ],
           "attributes": {
-            "src": "<stdin>:296.16-296.21"
+            "src": "<stdin>:299.16-299.21"
           }
         },
         "rd_rst_busy": {
           "hide_name": 0,
           "bits": [ 18 ],
           "attributes": {
-            "src": "<stdin>:301.17-301.28"
+            "src": "<stdin>:304.17-304.28"
           }
         },
         "rd_take": {
           "hide_name": 0,
           "bits": [ 32 ],
           "attributes": {
-            "src": "<stdin>:307.10-307.17"
+            "src": "<stdin>:310.10-310.17"
           }
         },
         "rd_valid": {
           "hide_name": 0,
           "bits": [ 20 ],
           "attributes": {
-            "src": "<stdin>:303.17-303.25"
+            "src": "<stdin>:306.17-306.25"
           }
         },
         "rst": {
           "hide_name": 0,
           "bits": [ 4 ],
           "attributes": {
-            "src": "<stdin>:294.16-294.19"
+            "src": "<stdin>:297.16-297.19"
           }
         },
         "waddr": {
           "hide_name": 0,
           "bits": [ 33, 34, 35 ],
           "attributes": {
-            "src": "<stdin>:308.16-308.21"
+            "src": "<stdin>:311.16-311.21"
           }
         },
         "wr_ack": {
           "hide_name": 0,
           "bits": [ 19 ],
           "attributes": {
-            "src": "<stdin>:302.17-302.23"
+            "src": "<stdin>:305.17-305.23"
           }
         },
         "wr_clk": {
           "hide_name": 0,
           "bits": [ 2 ],
           "attributes": {
-            "src": "<stdin>:292.16-292.22"
+            "src": "<stdin>:295.16-295.22"
           }
         },
         "wr_en": {
           "hide_name": 0,
           "bits": [ 5 ],
           "attributes": {
-            "src": "<stdin>:295.16-295.21"
+            "src": "<stdin>:298.16-298.21"
           }
         },
         "wr_rst_busy": {
           "hide_name": 0,
           "bits": [ 17 ],
           "attributes": {
-            "src": "<stdin>:300.17-300.28"
+            "src": "<stdin>:303.17-303.28"
           }
         },
         "wr_take": {
           "hide_name": 0,
           "bits": [ 36 ],
           "attributes": {
-            "src": "<stdin>:306.10-306.17"
+            "src": "<stdin>:309.10-309.17"
           }
         }
       }
@@ -3861,7 +3861,7 @@
     "fifo_storage": {
       "attributes": {
         "cells_not_processed": "00000000000000000000000000000001",
-        "src": "<stdin>:249.1-289.10"
+        "src": "<stdin>:249.1-292.10"
       },
       "ports": {
         "wr_clk": {
@@ -3974,7 +3974,7 @@
             "Y": [ 35, 36, 37 ]
           }
         },
-        "$and$<stdin>:285$75": {
+        "$and$<stdin>:286$75": {
           "hide_name": 1,
           "type": "$and",
           "parameters": {
@@ -3985,7 +3985,7 @@
             "Y_WIDTH": "00000000000000000000000000000011"
           },
           "attributes": {
-            "src": "<stdin>:285.162-285.174"
+            "src": "<stdin>:286.59-286.71"
           },
           "port_directions": {
             "A": "input",
@@ -3998,7 +3998,7 @@
             "Y": [ 38, 39, 40 ]
           }
         },
-        "$and$<stdin>:285$79": {
+        "$and$<stdin>:287$79": {
           "hide_name": 1,
           "type": "$and",
           "parameters": {
@@ -4009,7 +4009,7 @@
             "Y_WIDTH": "00000000000000000000000000000011"
           },
           "attributes": {
-            "src": "<stdin>:285.238-285.250"
+            "src": "<stdin>:287.12-287.24"
           },
           "port_directions": {
             "A": "input",
@@ -4022,7 +4022,7 @@
             "Y": [ 41, 42, 43 ]
           }
         },
-        "$and$<stdin>:285$81": {
+        "$and$<stdin>:287$81": {
           "hide_name": 1,
           "type": "$and",
           "parameters": {
@@ -4033,7 +4033,7 @@
             "Y_WIDTH": "00000000000000000000000000000011"
           },
           "attributes": {
-            "src": "<stdin>:285.266-285.278"
+            "src": "<stdin>:287.40-287.52"
           },
           "port_directions": {
             "A": "input",
@@ -4046,7 +4046,7 @@
             "Y": [ 44, 45, 46 ]
           }
         },
-        "$and$<stdin>:285$84": {
+        "$and$<stdin>:287$84": {
           "hide_name": 1,
           "type": "$and",
           "parameters": {
@@ -4057,7 +4057,7 @@
             "Y_WIDTH": "00000000000000000000000000000011"
           },
           "attributes": {
-            "src": "<stdin>:285.341-285.353"
+            "src": "<stdin>:287.115-287.127"
           },
           "port_directions": {
             "A": "input",
@@ -4334,7 +4334,7 @@
             "Y": [ 60 ]
           }
         },
-        "$ne$<stdin>:285$76": {
+        "$ne$<stdin>:286$76": {
           "hide_name": 1,
           "type": "$ne",
           "parameters": {
@@ -4345,7 +4345,7 @@
             "Y_WIDTH": "00000000000000000000000000000001"
           },
           "attributes": {
-            "src": "<stdin>:285.161-285.183"
+            "src": "<stdin>:286.58-286.80"
           },
           "port_directions": {
             "A": "input",
@@ -4358,7 +4358,7 @@
             "Y": [ 61 ]
           }
         },
-        "$ne$<stdin>:285$80": {
+        "$ne$<stdin>:287$80": {
           "hide_name": 1,
           "type": "$ne",
           "parameters": {
@@ -4369,7 +4369,7 @@
             "Y_WIDTH": "00000000000000000000000000000001"
           },
           "attributes": {
-            "src": "<stdin>:285.237-285.259"
+            "src": "<stdin>:287.11-287.33"
           },
           "port_directions": {
             "A": "input",
@@ -4382,7 +4382,7 @@
             "Y": [ 62 ]
           }
         },
-        "$ne$<stdin>:285$82": {
+        "$ne$<stdin>:287$82": {
           "hide_name": 1,
           "type": "$ne",
           "parameters": {
@@ -4393,7 +4393,7 @@
             "Y_WIDTH": "00000000000000000000000000000001"
           },
           "attributes": {
-            "src": "<stdin>:285.265-285.287"
+            "src": "<stdin>:287.39-287.61"
           },
           "port_directions": {
             "A": "input",
@@ -4406,7 +4406,7 @@
             "Y": [ 63 ]
           }
         },
-        "$ne$<stdin>:285$85": {
+        "$ne$<stdin>:287$85": {
           "hide_name": 1,
           "type": "$ne",
           "parameters": {
@@ -4417,7 +4417,7 @@
             "Y_WIDTH": "00000000000000000000000000000001"
           },
           "attributes": {
-            "src": "<stdin>:285.340-285.362"
+            "src": "<stdin>:287.114-288.13"
           },
           "port_directions": {
             "A": "input",
@@ -4438,7 +4438,7 @@
             "WIDTH": "00000000000000000000000000001000"
           },
           "attributes": {
-            "src": "<stdin>:280.5-288.8"
+            "src": "<stdin>:280.5-291.8"
           },
           "port_directions": {
             "CLK": "input",
@@ -4912,7 +4912,7 @@
             "WIDTH": "00000000000000000000000000001000"
           },
           "attributes": {
-            "src": "<stdin>:284.17-284.24|<stdin>:284.13-286.16"
+            "src": "<stdin>:284.17-284.24|<stdin>:284.13-289.16"
           },
           "port_directions": {
             "A": "input",
@@ -4935,7 +4935,7 @@
           },
           "attributes": {
             "full_case": "00000000000000000000000000000001",
-            "src": "<stdin>:281.13-281.24|<stdin>:281.9-287.12"
+            "src": "<stdin>:281.13-281.24|<stdin>:281.9-290.12"
           },
           "port_directions": {
             "A": "input",
@@ -5023,7 +5023,7 @@
             "WIDTH": "00000000000000000000000000001000"
           },
           "attributes": {
-            "src": "<stdin>:285.85-285.155"
+            "src": "<stdin>:285.85-286.52"
           },
           "port_directions": {
             "A": "input",
@@ -5038,28 +5038,6 @@
             "Y": [ 281, 282, 283, 284, 285, 286, 287, 288 ]
           }
         },
-        "$ternary$<stdin>:285$77": {
-          "hide_name": 1,
-          "type": "$mux",
-          "parameters": {
-            "WIDTH": "00000000000000000000000000001000"
-          },
-          "attributes": {
-            "src": "<stdin>:285.160-285.230"
-          },
-          "port_directions": {
-            "A": "input",
-            "B": "input",
-            "S": "input",
-            "Y": "output"
-          },
-          "connections": {
-            "A": [ 145, 146, 147, 148, 149, 150, 151, 152 ],
-            "B": [ 161, 162, 163, 164, 165, 166, 167, 168 ],
-            "S": [ 61 ],
-            "Y": [ 289, 290, 291, 292, 293, 294, 295, 296 ]
-          }
-        },
         "$ternary$<stdin>:285$78": {
           "hide_name": 1,
           "type": "$mux",
@@ -5067,7 +5045,7 @@
             "WIDTH": "00000000000000000000000000001000"
           },
           "attributes": {
-            "src": "<stdin>:285.57-285.231"
+            "src": "<stdin>:285.57-286.128"
           },
           "port_directions": {
             "A": "input",
@@ -5082,14 +5060,58 @@
             "Y": [ 297, 298, 299, 300, 301, 302, 303, 304 ]
           }
         },
-        "$ternary$<stdin>:285$83": {
+        "$ternary$<stdin>:285$88": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
             "WIDTH": "00000000000000000000000000001000"
           },
           "attributes": {
-            "src": "<stdin>:285.264-285.334"
+            "src": "<stdin>:285.29-288.62"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "S": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 305, 306, 307, 308, 309, 310, 311, 312 ],
+            "B": [ 297, 298, 299, 300, 301, 302, 303, 304 ],
+            "S": [ 58 ],
+            "Y": [ 257, 258, 259, 260, 261, 262, 263, 264 ]
+          }
+        },
+        "$ternary$<stdin>:286$77": {
+          "hide_name": 1,
+          "type": "$mux",
+          "parameters": {
+            "WIDTH": "00000000000000000000000000001000"
+          },
+          "attributes": {
+            "src": "<stdin>:286.57-286.127"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "S": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [ 145, 146, 147, 148, 149, 150, 151, 152 ],
+            "B": [ 161, 162, 163, 164, 165, 166, 167, 168 ],
+            "S": [ 61 ],
+            "Y": [ 289, 290, 291, 292, 293, 294, 295, 296 ]
+          }
+        },
+        "$ternary$<stdin>:287$83": {
+          "hide_name": 1,
+          "type": "$mux",
+          "parameters": {
+            "WIDTH": "00000000000000000000000000001000"
+          },
+          "attributes": {
+            "src": "<stdin>:287.38-287.108"
           },
           "port_directions": {
             "A": "input",
@@ -5101,17 +5123,17 @@
             "A": [ 113, 114, 115, 116, 117, 118, 119, 120 ],
             "B": [ 129, 130, 131, 132, 133, 134, 135, 136 ],
             "S": [ 63 ],
-            "Y": [ 305, 306, 307, 308, 309, 310, 311, 312 ]
+            "Y": [ 313, 314, 315, 316, 317, 318, 319, 320 ]
           }
         },
-        "$ternary$<stdin>:285$86": {
+        "$ternary$<stdin>:287$86": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
             "WIDTH": "00000000000000000000000000001000"
           },
           "attributes": {
-            "src": "<stdin>:285.339-285.409"
+            "src": "<stdin>:287.113-288.60"
           },
           "port_directions": {
             "A": "input",
@@ -5123,39 +5145,17 @@
             "A": [ 81, 82, 83, 84, 85, 86, 87, 88 ],
             "B": [ 97, 98, 99, 100, 101, 102, 103, 104 ],
             "S": [ 64 ],
-            "Y": [ 313, 314, 315, 316, 317, 318, 319, 320 ]
-          }
-        },
-        "$ternary$<stdin>:285$87": {
-          "hide_name": 1,
-          "type": "$mux",
-          "parameters": {
-            "WIDTH": "00000000000000000000000000001000"
-          },
-          "attributes": {
-            "src": "<stdin>:285.236-285.410"
-          },
-          "port_directions": {
-            "A": "input",
-            "B": "input",
-            "S": "input",
-            "Y": "output"
-          },
-          "connections": {
-            "A": [ 313, 314, 315, 316, 317, 318, 319, 320 ],
-            "B": [ 305, 306, 307, 308, 309, 310, 311, 312 ],
-            "S": [ 62 ],
             "Y": [ 321, 322, 323, 324, 325, 326, 327, 328 ]
           }
         },
-        "$ternary$<stdin>:285$88": {
+        "$ternary$<stdin>:287$87": {
           "hide_name": 1,
           "type": "$mux",
           "parameters": {
             "WIDTH": "00000000000000000000000000001000"
           },
           "attributes": {
-            "src": "<stdin>:285.29-285.411"
+            "src": "<stdin>:287.10-288.61"
           },
           "port_directions": {
             "A": "input",
@@ -5165,9 +5165,9 @@
           },
           "connections": {
             "A": [ 321, 322, 323, 324, 325, 326, 327, 328 ],
-            "B": [ 297, 298, 299, 300, 301, 302, 303, 304 ],
-            "S": [ 58 ],
-            "Y": [ 257, 258, 259, 260, 261, 262, 263, 264 ]
+            "B": [ 313, 314, 315, 316, 317, 318, 319, 320 ],
+            "S": [ 62 ],
+            "Y": [ 305, 306, 307, 308, 309, 310, 311, 312 ]
           }
         }
       },
@@ -5232,7 +5232,7 @@
           "hide_name": 1,
           "bits": [ 65, 66, 67, 68, 69, 70, 71, 72 ],
           "attributes": {
-            "src": "<stdin>:280.5-288.8"
+            "src": "<stdin>:280.5-291.8"
           }
         },
         "$and$<stdin>:285$68_Y": {
@@ -5256,32 +5256,32 @@
             "src": "<stdin>:285.87-285.99"
           }
         },
-        "$and$<stdin>:285$75_Y": {
+        "$and$<stdin>:286$75_Y": {
           "hide_name": 1,
           "bits": [ 38, 39, 40 ],
           "attributes": {
-            "src": "<stdin>:285.162-285.174"
+            "src": "<stdin>:286.59-286.71"
           }
         },
-        "$and$<stdin>:285$79_Y": {
+        "$and$<stdin>:287$79_Y": {
           "hide_name": 1,
           "bits": [ 41, 42, 43 ],
           "attributes": {
-            "src": "<stdin>:285.238-285.250"
+            "src": "<stdin>:287.12-287.24"
           }
         },
-        "$and$<stdin>:285$81_Y": {
+        "$and$<stdin>:287$81_Y": {
           "hide_name": 1,
           "bits": [ 44, 45, 46 ],
           "attributes": {
-            "src": "<stdin>:285.266-285.278"
+            "src": "<stdin>:287.40-287.52"
           }
         },
-        "$and$<stdin>:285$84_Y": {
+        "$and$<stdin>:287$84_Y": {
           "hide_name": 1,
           "bits": [ 47, 48, 49 ],
           "attributes": {
-            "src": "<stdin>:285.341-285.353"
+            "src": "<stdin>:287.115-287.127"
           }
         },
         "$eq$<stdin>:270$59_Y": {
@@ -5361,32 +5361,32 @@
             "src": "<stdin>:285.86-285.108"
           }
         },
-        "$ne$<stdin>:285$76_Y": {
+        "$ne$<stdin>:286$76_Y": {
           "hide_name": 1,
           "bits": [ 61 ],
           "attributes": {
-            "src": "<stdin>:285.161-285.183"
+            "src": "<stdin>:286.58-286.80"
           }
         },
-        "$ne$<stdin>:285$80_Y": {
+        "$ne$<stdin>:287$80_Y": {
           "hide_name": 1,
           "bits": [ 62 ],
           "attributes": {
-            "src": "<stdin>:285.237-285.259"
+            "src": "<stdin>:287.11-287.33"
           }
         },
-        "$ne$<stdin>:285$82_Y": {
+        "$ne$<stdin>:287$82_Y": {
           "hide_name": 1,
           "bits": [ 63 ],
           "attributes": {
-            "src": "<stdin>:285.265-285.287"
+            "src": "<stdin>:287.39-287.61"
           }
         },
-        "$ne$<stdin>:285$85_Y": {
+        "$ne$<stdin>:287$85_Y": {
           "hide_name": 1,
           "bits": [ 64 ],
           "attributes": {
-            "src": "<stdin>:285.340-285.362"
+            "src": "<stdin>:287.114-288.13"
           }
         },
         "$procmux$100_Y": {
@@ -5609,49 +5609,49 @@
           "hide_name": 1,
           "bits": [ 281, 282, 283, 284, 285, 286, 287, 288 ],
           "attributes": {
-            "src": "<stdin>:285.85-285.155"
-          }
-        },
-        "$ternary$<stdin>:285$77_Y": {
-          "hide_name": 1,
-          "bits": [ 289, 290, 291, 292, 293, 294, 295, 296 ],
-          "attributes": {
-            "src": "<stdin>:285.160-285.230"
+            "src": "<stdin>:285.85-286.52"
           }
         },
         "$ternary$<stdin>:285$78_Y": {
           "hide_name": 1,
           "bits": [ 297, 298, 299, 300, 301, 302, 303, 304 ],
           "attributes": {
-            "src": "<stdin>:285.57-285.231"
-          }
-        },
-        "$ternary$<stdin>:285$83_Y": {
-          "hide_name": 1,
-          "bits": [ 305, 306, 307, 308, 309, 310, 311, 312 ],
-          "attributes": {
-            "src": "<stdin>:285.264-285.334"
-          }
-        },
-        "$ternary$<stdin>:285$86_Y": {
-          "hide_name": 1,
-          "bits": [ 313, 314, 315, 316, 317, 318, 319, 320 ],
-          "attributes": {
-            "src": "<stdin>:285.339-285.409"
-          }
-        },
-        "$ternary$<stdin>:285$87_Y": {
-          "hide_name": 1,
-          "bits": [ 321, 322, 323, 324, 325, 326, 327, 328 ],
-          "attributes": {
-            "src": "<stdin>:285.236-285.410"
+            "src": "<stdin>:285.57-286.128"
           }
         },
         "$ternary$<stdin>:285$88_Y": {
           "hide_name": 1,
           "bits": [ 257, 258, 259, 260, 261, 262, 263, 264 ],
           "attributes": {
-            "src": "<stdin>:285.29-285.411"
+            "src": "<stdin>:285.29-288.62"
+          }
+        },
+        "$ternary$<stdin>:286$77_Y": {
+          "hide_name": 1,
+          "bits": [ 289, 290, 291, 292, 293, 294, 295, 296 ],
+          "attributes": {
+            "src": "<stdin>:286.57-286.127"
+          }
+        },
+        "$ternary$<stdin>:287$83_Y": {
+          "hide_name": 1,
+          "bits": [ 313, 314, 315, 316, 317, 318, 319, 320 ],
+          "attributes": {
+            "src": "<stdin>:287.38-287.108"
+          }
+        },
+        "$ternary$<stdin>:287$86_Y": {
+          "hide_name": 1,
+          "bits": [ 321, 322, 323, 324, 325, 326, 327, 328 ],
+          "attributes": {
+            "src": "<stdin>:287.113-288.60"
+          }
+        },
+        "$ternary$<stdin>:287$87_Y": {
+          "hide_name": 1,
+          "bits": [ 305, 306, 307, 308, 309, 310, 311, 312 ],
+          "attributes": {
+            "src": "<stdin>:287.10-288.61"
           }
         },
         "buffer_q_word_0": {
@@ -5788,6 +5788,7 @@
 "symbols":[{"module":"fifo_control","name":"empty","width":1,"domain":"@(posedge rd_clk)","role":"Wire"},{"module":"fifo_control","name":"empty_next","width":1,"domain":"@(posedge rd_clk)","role":"Wire"},{"module":"fifo_control","name":"full","width":1,"domain":"@(posedge wr_clk)","role":"Wire"},{"module":"fifo_control","name":"full_next","width":1,"domain":"@(posedge wr_clk)","role":"Wire"},{"module":"fifo_control","name":"r_start","width":3,"domain":"@(posedge rd_clk)","role":"Reg"},{"module":"fifo_control","name":"r_up","width":1,"domain":"@(posedge rd_clk)","role":"Reg"},{"module":"fifo_control","name":"raddr","width":3,"domain":"@(posedge rd_clk)","role":"Wire"},{"module":"fifo_control","name":"rd_clk","width":1,"domain":"","role":"Clock"},{"module":"fifo_control","name":"rd_en","width":1,"domain":"@(posedge rd_clk)","role":"Wire"},{"module":"fifo_control","name":"rd_rst_busy","width":1,"domain":"@(posedge rd_clk)","role":"Wire"},{"module":"fifo_control","name":"rd_take","width":1,"domain":"@(posedge rd_clk)","role":"Wire"},{"module":"fifo_control","name":"rd_valid","width":1,"domain":"@(posedge rd_clk)","role":"Reg"},{"module":"fifo_control","name":"rempty","width":1,"domain":"@(posedge rd_clk)","role":"Reg"},{"module":"fifo_control","name":"rgray","width":4,"domain":"@(posedge rd_clk)","role":"Reg"},{"module":"fifo_control","name":"rgray_next","width":4,"domain":"@(posedge rd_clk)","role":"Wire"},{"module":"fifo_control","name":"rnext","width":4,"domain":"@(posedge rd_clk)","role":"Wire"},{"module":"fifo_control","name":"rptr","width":4,"domain":"@(posedge rd_clk)","role":"Reg"},{"module":"fifo_control","name":"rst","width":1,"domain":"asynchronous(rst)","role":"Reset"},{"module":"fifo_control","name":"w_start","width":3,"domain":"@(posedge wr_clk)","role":"Reg"},{"module":"fifo_control","name":"w_up","width":1,"domain":"@(posedge wr_clk)","role":"Reg"},{"module":"fifo_control","name":"waddr","width":3,"domain":"@(posedge wr_clk)","role":"Wire"},{"module":"fifo_control","name":"wfull","width":1,"domain":"@(posedge wr_clk)","role":"Reg"},{"module":"fifo_control","name":"wgray","width":4,"domain":"@(posedge wr_clk)","role":"Reg"},{"module":"fifo_control","name":"wgray_next","width":4,"domain":"@(posedge wr_clk)","role":"Wire"},{"module":"fifo_control","name":"wnext","width":4,"domain":"@(posedge wr_clk)","role":"Wire"},{"module":"fifo_control","name":"wptr","width":4,"domain":"@(posedge wr_clk)","role":"Reg"},{"module":"fifo_control","name":"wr_ack","width":1,"domain":"@(posedge wr_clk)","role":"Reg"},{"module":"fifo_control","name":"wr_clk","width":1,"domain":"","role":"Clock"},{"module":"fifo_control","name":"wr_en","width":1,"domain":"@(posedge wr_clk)","role":"Wire"},{"module":"fifo_control","name":"wr_rst_busy","width":1,"domain":"@(posedge wr_clk)","role":"Wire"},{"module":"fifo_control","name":"wr_take","width":1,"domain":"@(posedge wr_clk)","role":"Wire"},{"module":"fifo_storage","name":"buffer","width":8,"domain":"@(posedge wr_clk)","role":"Reg"},{"module":"fifo_storage","name":"din","width":8,"domain":"@(posedge wr_clk)","role":"Wire"},{"module":"fifo_storage","name":"raddr","width":3,"domain":"@(posedge rd_clk)","role":"Wire"},{"module":"fifo_storage","name":"rd_clk","width":1,"domain":"","role":"Clock"},{"module":"fifo_storage","name":"rd_data","width":8,"domain":"@(posedge rd_clk)","role":"Reg"},{"module":"fifo_storage","name":"rd_rst_busy","width":1,"domain":"@(posedge rd_clk)","role":"Wire"},{"module":"fifo_storage","name":"rd_take","width":1,"domain":"@(posedge rd_clk)","role":"Wire"},{"module":"fifo_storage","name":"waddr","width":3,"domain":"@(posedge wr_clk)","role":"Wire"},{"module":"fifo_storage","name":"wr_clk","width":1,"domain":"","role":"Clock"},{"module":"fifo_storage","name":"wr_take","width":1,"domain":"@(posedge wr_clk)","role":"Wire"},{"module":"async_fifo","name":"din","width":8,"domain":"@(posedge wr_clk)","role":"Wire"},{"module":"async_fifo","name":"empty","width":1,"domain":"@(posedge rd_clk)","role":"Wire"},{"module":"async_fifo","name":"full","width":1,"domain":"@(posedge wr_clk)","role":"Wire"},{"module":"async_fifo","name":"raddr","width":3,"domain":"@(posedge rd_clk)","role":"Wire"},{"module":"async_fifo","name":"rd_clk","width":1,"domain":"","role":"Clock"},{"module":"async_fifo","name":"rd_data","width":8,"domain":"@(posedge rd_clk)","role":"Wire"},{"module":"async_fifo","name":"rd_en","width":1,"domain":"@(posedge rd_clk)","role":"Wire"},{"module":"async_fifo","name":"rd_rst_busy","width":1,"domain":"@(posedge rd_clk)","role":"Wire"},{"module":"async_fifo","name":"rd_take","width":1,"domain":"@(posedge rd_clk)","role":"Wire"},{"module":"async_fifo","name":"rd_valid","width":1,"domain":"@(posedge rd_clk)","role":"Wire"},{"module":"async_fifo","name":"rst","width":1,"domain":"asynchronous(rst)","role":"Reset"},{"module":"async_fifo","name":"waddr","width":3,"domain":"@(posedge wr_clk)","role":"Wire"},{"module":"async_fifo","name":"wr_ack","width":1,"domain":"@(posedge wr_clk)","role":"Wire"},{"module":"async_fifo","name":"wr_clk","width":1,"domain":"","role":"Clock"},{"module":"async_fifo","name":"wr_en","width":1,"domain":"@(posedge wr_clk)","role":"Wire"},{"module":"async_fifo","name":"wr_rst_busy","width":1,"domain":"@(posedge wr_clk)","role":"Wire"},{"module":"async_fifo","name":"wr_take","width":1,"domain":"@(posedge wr_clk)","role":"Wire"}],
 "events":[],
 "clock_gates":[],
+"sampled_resets":[{"module":"fifo_control","summary":"rst.sync(3) -> w_start at @(posedge wr_clk), active high, tap 3, synchronous guard. Raw reset needs destination edges."},{"module":"fifo_control","summary":"rst.sync(3) -> w_up at @(posedge wr_clk), active high, tap 3, synchronous guard. Raw reset needs destination edges."},{"module":"fifo_control","summary":"rst.sync(3) -> r_start at @(posedge rd_clk), active high, tap 3, synchronous guard. Raw reset needs destination edges."},{"module":"fifo_control","summary":"rst.sync(3) -> r_up at @(posedge rd_clk), active high, tap 3, synchronous guard. Raw reset needs destination edges."},{"module":"fifo_control","summary":"rst.sync(3) -> wfull at @(posedge wr_clk), active high, tap 3, synchronous guard. Raw reset needs destination edges."},{"module":"fifo_control","summary":"rst.sync(3) -> wgray at @(posedge wr_clk), active high, tap 3, synchronous guard. Raw reset needs destination edges."},{"module":"fifo_control","summary":"rst.sync(3) -> wptr at @(posedge wr_clk), active high, tap 3, synchronous guard. Raw reset needs destination edges."},{"module":"fifo_control","summary":"rst.sync(3) -> wr_ack at @(posedge wr_clk), active high, tap 3, synchronous guard. Raw reset needs destination edges."},{"module":"fifo_control","summary":"rst.sync(3) -> rd_valid at @(posedge rd_clk), active high, tap 3, synchronous guard. Raw reset needs destination edges."},{"module":"fifo_control","summary":"rst.sync(3) -> rempty at @(posedge rd_clk), active high, tap 3, synchronous guard. Raw reset needs destination edges."},{"module":"fifo_control","summary":"rst.sync(3) -> rgray at @(posedge rd_clk), active high, tap 3, synchronous guard. Raw reset needs destination edges."},{"module":"fifo_control","summary":"rst.sync(3) -> rptr at @(posedge rd_clk), active high, tap 3, synchronous guard. Raw reset needs destination edges."}],
 "reset_connections":[],
 "externals":[]
 }

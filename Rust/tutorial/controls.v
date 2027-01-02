@@ -18,7 +18,8 @@ module controls(
     localparam __cv_state_4_mode_IDLE = 1'b0;
     localparam __cv_state_4_mode_RUN = 1'b1;
     (* fsm_encoding = "none" *) reg mode_cur;
-    assign value = (((addr & 2'd2) != 2'd0) ? (((addr & 2'd1) != 2'd0) ? rf_q_word_3[7:0] : rf_q_word_2[7:0]) : (((addr & 2'd1) != 2'd0) ? rf_q_word_1[7:0] : rf_q_word_0[7:0]));
+    assign value = (((addr & 2'd2) != 2'd0) ? (((addr & 2'd1) != 2'd0) ? rf_q_word_3[7:0] : rf_q_word_2[7:0]) : (((addr &
+        2'd1) != 2'd0) ? rf_q_word_1[7:0] : rf_q_word_0[7:0]));
     assign flags = {(|value), (&value), (^value), (~|value), (~&value), (~^value)};
     assign extended = {{8{value[7]}}, value};
     assign active = (mode_cur == __cv_state_4_mode_RUN);

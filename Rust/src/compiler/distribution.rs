@@ -220,39 +220,61 @@ impl Compiler {
         Ok(())
     }
 
-    pub(super) fn logic_depth(&mut self, d: &Decl) {
-        fn depth(e: &Expr, paths: &BTreeMap<String, usize>) -> usize {
-            use ExprKind::*;
-            match &e.k {
-                Id(n) => paths.get(n).copied().unwrap_or(0),
-                Method(_, m, _) if m == "sync" => 0,
-                Call(m, _) if m == "pip" => 0,
-                _ => {
-                    usize::from(matches!(&e.k, Unary(..) | Binary(..) | Ternary(..)))
-                        + e.children()
-                            .iter()
-                            .map(|x| depth(x, paths))
-                            .max()
-                            .unwrap_or(0)
-                }
+    // Return depth after the last explicit cut. Track the longest segment
+    // separately so a deep input to pip does not disappear at the cut.
+    fn segment(&self, e: &Expr, pipe: bool, max: &mut usize) -> usize {
+        use ExprKind::*;
+        let d = match &e.k {
+            Id(n) => self.dist.paths.get(n).copied().unwrap_or(0),
+            Method(_, m, _) if m == "sync" => 0,
+            Call(m, args) if m == "pip" => args.first().map_or(0, |x| self.segment(x, true, max)),
+            Group(x) if pipe => {
+                self.segment(x, true, max);
+                0
             }
+            _ => {
+                usize::from(matches!(&e.k, Unary(..) | Binary(..) | Ternary(..)))
+                    + e.children()
+                        .iter()
+                        .map(|x| self.segment(x, pipe, max))
+                        .max()
+                        .unwrap_or(0)
+            }
+        };
+        *max = (*max).max(d);
+        d
+    }
+    pub(super) fn rhs_depth(&mut self, e: &Expr, name: &str) -> usize {
+        let mut max = 0;
+        let d = self.segment(e, false, &mut max);
+        if max >= self.opts.logic_depth && (e.id().is_none() || !self.dist.paths.contains_key(name))
+        {
+            self.review.diagnostics.push(Diagnostic::new(
+                "W_LOGIC_DEPTH",
+                e.span,
+                format!(
+                    "{}.{} has up to {max} dependent RTL operations in one segment",
+                    self.m.name, name
+                ),
+            ));
         }
+        d
+    }
+    pub(super) fn logic_depth(&mut self, d: &Decl) {
         if let (DeclKind::Wire, Some(e)) = (d.kind, &d.rhs) {
-            let n = depth(e, &self.dist.paths);
-            self.dist.paths.insert(d.name.clone(), n);
-            if n >= self.opts.logic_depth {
-                self.warnings.push(format!(
-                    "warning[W_LOGIC_DEPTH]: {}.{} has {n} dependent RTL operations",
-                    self.m.name, d.name
-                ));
-            }
+            let depth = self.rhs_depth(e, &d.name);
+            self.dist.paths.insert(d.name.clone(), depth);
         }
     }
-    pub(super) fn check_fanin(&mut self, op: &str, n: usize) {
+    pub(super) fn check_fanin(&mut self, op: &str, n: usize, sp: Span) {
         if n >= self.opts.fanin {
-            self.warnings.push(format!(
-                "warning[W_FANIN]: {}: {op} reads {n} operand bits (review at {})",
-                self.m.name, self.opts.fanin
+            self.review.diagnostics.push(Diagnostic::new(
+                "W_FANIN",
+                sp,
+                format!(
+                    "{}: {op} reads {n} operand bits (review at {})",
+                    self.m.name, self.opts.fanin
+                ),
             ));
         }
     }

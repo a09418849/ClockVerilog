@@ -19,7 +19,8 @@ module array_concat(
         end
     end
     always @(posedge clk) begin
-        result <= (((address & 2'd2) != 2'd0) ? (((address & 2'd1) != 2'd0) ? buffer_q_word_3[15:0] : buffer_q_word_2[15:0]) : (((address & 2'd1) != 2'd0) ? buffer_q_word_1[15:0] : buffer_q_word_0[15:0]));
+        result <= (((address & 2'd2) != 2'd0) ? (((address & 2'd1) != 2'd0) ? buffer_q_word_3[15:0] :
+        buffer_q_word_2[15:0]) : (((address & 2'd1) != 2'd0) ? buffer_q_word_1[15:0] : buffer_q_word_0[15:0]));
     end
 endmodule
 

@@ -172,7 +172,7 @@ fn standalone_with_empty_path() {
         assert!(ok && !out.is_empty(), "{err}");
     }
     let (ok, out, err) = cli(&["--demo", "--check", "--json", "not-created.json"]);
-    assert!(ok && out.is_empty() && err.is_empty());
+    assert!(ok && out.is_empty() && err.contains("W_SYNC_IMPLICIT"));
     assert!(!std::path::Path::new("not-created.json").exists());
     for src in ["examples/onehot.cv", "examples/async_fifo.cv"] {
         let (ok, rtl, err) = cli(&[src, "--no-attributes"]);

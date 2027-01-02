@@ -10,6 +10,7 @@ if {$CV_SYNC_1_FIRST_D eq ""} {error "Fill CV_SYNC_1_FIRST_D with mapped first-s
 set cv_pins [get_pins $CV_SYNC_1_FIRST_D]
 if {[llength [info commands sizeof_collection]]} {set cv_count [sizeof_collection $cv_pins]} else {set cv_count [llength $cv_pins]}
 if {$cv_count != 1} {error "Fill CV_SYNC_1_FIRST_D with correct mapped pin count"}
+# RESET  rst.sync(3) -> state at @(posedge clk), active high, tap 3, asynchronous pin driven by sampled reset. Raw reset needs destination edges.
 # Add generated-clock relationships, I/O delay, Gray bus skew and implementation-specific constraints.
 create_clock -name {clk} -period $CV_PERIOD_clk [get_ports {clk}]
 set_false_path -to [get_pins $CV_SYNC_1_FIRST_D]

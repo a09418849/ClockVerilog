@@ -18,7 +18,7 @@ pub fn parse(src: &str) -> Result<Vec<Module>> {
     Ok(modules)
 }
 
-pub(crate) fn recover(src: &str, offset: usize, errors: &mut Vec<Diagnostic>) -> Vec<Module> {
+pub fn recover(src: &str, offset: usize, errors: &mut Vec<Diagnostic>) -> Vec<Module> {
     let first = errors.len();
     let mut t = lex(src, errors);
     for e in &mut errors[first..] {
@@ -576,7 +576,9 @@ impl Parser {
                 "INPUT_DOMAIN",
                 s.span,
                 "input/inout requires @(posedge clk)",
-            ));
+            )
+            .help("write same-domain logic as a wire in its parent")
+            .help("use the real sampling event at a module boundary"));
         }
         Ok(Port {
             forward,

@@ -418,6 +418,7 @@
 "symbols":[{"module":"fsm_async","name":"busy","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"fsm_async","name":"clk","width":1,"domain":"","role":"Clock"},{"module":"fsm_async","name":"done","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"fsm_async","name":"go","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"fsm_async","name":"rst","width":1,"domain":"asynchronous(rst)","role":"Reset"}],
 "events":[],
 "clock_gates":[],
+"sampled_resets":[{"module":"fsm_async","summary":"rst.sync(3) -> state at @(posedge clk), active high, tap 3, asynchronous pin driven by sampled reset. Raw reset needs destination edges."}],
 "reset_connections":[],
 "externals":[]
 }

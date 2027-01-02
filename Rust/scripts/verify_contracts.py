@@ -61,7 +61,7 @@ def check_tcl(text, label, error_key=None):
     script.write_text(MOCK_STA + "\n" + text)
     result = run_logged(["tclsh", script], BUILD/label)
     if error_key is not None:
-        if not result.returncode or ("Fill " + error_key) not in result.stderr or result.stdout:
+        if not result.returncode or not any(prefix + error_key in result.stderr for prefix in ("Fill ", "Review ")) or result.stdout:
             raise AssertionError(f"{label}: missing fail-closed diagnostic for {error_key}: {result.stderr}")
     elif result.returncode:
         raise AssertionError(f"{label}: unexpected Tcl error: {result.stderr}")
@@ -77,20 +77,21 @@ def run_sdc_examples():
         if not keys or not keys[0].startswith("CV_PERIOD_"):
             raise AssertionError(f"{name}: missing clock period placeholder")
         check_tcl(text, name+"-blank", keys[0])
-        filled = {k: ("12.5" if k.startswith("CV_PERIOD_") else "0" if k.endswith("_HOLD")
-                      else "2" if k.endswith("_SETUP") else "mapped_pin_"+k)
+        filled = {k: ("12.5" if k.startswith("CV_PERIOD_") else "1" if k.endswith("_REVIEWED") else "mapped_pin_"+k)
                   for k in keys}
         commands = check_tcl(render_sdc(text, filled), name+"-filled")
         counts = {command: commands.count(command) for command in set(commands)}
-        if counts.get("FALSE_PATH", 0) != sum(key.endswith("_FIRST_D") for key in keys):
+        if counts.get("FALSE_PATH", 0) != sum(key.startswith("CV_SYNC_") for key in keys):
             raise AssertionError(f"{name}: false paths must select only the first stage")
         for index, key in enumerate(keys):
             check_tcl(render_sdc(text, {**filled, key: ""}), f"{name}-missing-{index}", key)
         checks.append({"example": name, "sdc_sha256": sha(sdc), "blank_template_rejected": True,
                        "isolated_missing_fields": len(keys), "mock_commands": counts})
         if name == "async_fifo":
-            setup = next(k for k in keys if k.endswith("_SETUP"))
-            hold = next(k for k in keys if k.endswith("_HOLD"))
+            if "MULTICYCLE" in commands or "set_false_path -to [get_pins $CV_LANE" in text:
+                raise AssertionError("unexpected data or lane exception")
+            setup = next(k for k in keys if k.startswith("CV_BUS_"))
+            hold = next(k for k in keys if k.startswith("CV_CDC_") and k.endswith("_REVIEWED"))
             period = keys[0]
             for i, (k, value) in enumerate(((period, "0"), (period, "-1"), (period, "Inf"),
                                             (period, "text"), (setup, "0"), (setup, "1.5"),

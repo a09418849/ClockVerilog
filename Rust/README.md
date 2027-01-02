@@ -4,6 +4,10 @@
 
 The Rust compiler checks ClockVerilog source files and emits Verilog-2001, SDC templates and JSON metadata. This directory contains the complete implementation.
 
+**Version 0.7.0** adds a standalone Rust language server. The compiler rejects ambiguous pipeline cuts and comparisons that rebuild one complete vector from mixed synchronizer taps. Regenerate SDC files on upgrade. Review pointer lanes and cross-domain data paths separately.
+
+[New checks, FIFO and bit window](docs/analysis.en.md) · [Editor setup](docs/lsp.en.md) · [Tests and limitations](docs/verification.md)
+
 ## Quick start
 
 Install Rust 1.75 or later with Cargo. The release build uses the standard library and builds offline. On Windows, use `target/release/clockverilog.exe`. Run the commands from this directory.
@@ -26,7 +30,7 @@ Run `cargo run --offline --locked -- tutorial/request_slot.cv`. Locate the combi
 
 A successful `--check` means the source passed the compiler's checks. Read the warnings, then verify data validity, the crossing protocol and [reset with a stopped clock](docs/language.en.md#reset-choice). Changing `-s` can change the length of an implicit synchronizer. Changing `-f` only adjusts a warning threshold.
 
-## Independent synchronizers in 0.6.0
+## Independent synchronizers
 
 Only an explicit `.sync(n)` accepts `.group("name")`. Each group samples the original source through its own complete chain. Within one module, matching source, width, destination clock, edge and group share a chain. Different depths select different stages. The [two-group example](showcase/groups.cv) emits six synchronization registers. Check the [generated RTL](showcase/groups.v) and the [SDC template](showcase/groups.sdc).
 
@@ -82,8 +86,9 @@ Each leaf has a 64-bit guard. Both reset groups exceed 32 estimated loads. Inspe
 | `--demo` | Compile the built-in counter without an input file |
 | `-f N` | Warn above N estimated loads and list usage sites, default 32 |
 | `-i N` | Warn at N operand bits in reductions and comparisons, default 32 |
-| `-d N` / `-l N` | Warn at N serial wire selections / dependent wire operations, defaults 3 / 32 |
+| `-d N` / `-l N` | Warn at N serial wire selections or array read levels / dependent expression operations, defaults 3 / 32 |
 | `-s N` | Minimum synchronizer stages, 2–64, default 3 |
+| `--source-comments` | Mark RTL blocks with input number, line and byte column |
 | `--no-attributes` | Omit FSM and synchronizer hints in emitted RTL |
 | `-p CLOCK=PERIOD` | Fill a positive top-level clock period in SDC, repeat for multiple clocks |
 

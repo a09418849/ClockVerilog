@@ -42,7 +42,19 @@ module bank32(
     (* ASYNC_REG = "TRUE" *) reg rst_sync_1;
     (* ASYNC_REG = "TRUE" *) reg rst_sync_2;
     (* ASYNC_REG = "TRUE" *) reg rst_sync_3;
-    assign value = (((addr & 5'd16) != 5'd0) ? (((addr & 5'd8) != 5'd0) ? (((addr & 5'd4) != 5'd0) ? (((addr & 5'd2) != 5'd0) ? (((addr & 5'd1) != 5'd0) ? rf_q_word_31[31:0] : rf_q_word_30[31:0]) : (((addr & 5'd1) != 5'd0) ? rf_q_word_29[31:0] : rf_q_word_28[31:0])) : (((addr & 5'd2) != 5'd0) ? (((addr & 5'd1) != 5'd0) ? rf_q_word_27[31:0] : rf_q_word_26[31:0]) : (((addr & 5'd1) != 5'd0) ? rf_q_word_25[31:0] : rf_q_word_24[31:0]))) : (((addr & 5'd4) != 5'd0) ? (((addr & 5'd2) != 5'd0) ? (((addr & 5'd1) != 5'd0) ? rf_q_word_23[31:0] : rf_q_word_22[31:0]) : (((addr & 5'd1) != 5'd0) ? rf_q_word_21[31:0] : rf_q_word_20[31:0])) : (((addr & 5'd2) != 5'd0) ? (((addr & 5'd1) != 5'd0) ? rf_q_word_19[31:0] : rf_q_word_18[31:0]) : (((addr & 5'd1) != 5'd0) ? rf_q_word_17[31:0] : rf_q_word_16[31:0])))) : (((addr & 5'd8) != 5'd0) ? (((addr & 5'd4) != 5'd0) ? (((addr & 5'd2) != 5'd0) ? (((addr & 5'd1) != 5'd0) ? rf_q_word_15[31:0] : rf_q_word_14[31:0]) : (((addr & 5'd1) != 5'd0) ? rf_q_word_13[31:0] : rf_q_word_12[31:0])) : (((addr & 5'd2) != 5'd0) ? (((addr & 5'd1) != 5'd0) ? rf_q_word_11[31:0] : rf_q_word_10[31:0]) : (((addr & 5'd1) != 5'd0) ? rf_q_word_9[31:0] : rf_q_word_8[31:0]))) : (((addr & 5'd4) != 5'd0) ? (((addr & 5'd2) != 5'd0) ? (((addr & 5'd1) != 5'd0) ? rf_q_word_7[31:0] : rf_q_word_6[31:0]) : (((addr & 5'd1) != 5'd0) ? rf_q_word_5[31:0] : rf_q_word_4[31:0])) : (((addr & 5'd2) != 5'd0) ? (((addr & 5'd1) != 5'd0) ? rf_q_word_3[31:0] : rf_q_word_2[31:0]) : (((addr & 5'd1) != 5'd0) ? rf_q_word_1[31:0] : rf_q_word_0[31:0])))));
+    assign value = (((addr & 5'd16) != 5'd0) ? (((addr & 5'd8) != 5'd0) ? (((addr & 5'd4) != 5'd0) ? (((addr & 5'd2) !=
+        5'd0) ? (((addr & 5'd1) != 5'd0) ? rf_q_word_31[31:0] : rf_q_word_30[31:0]) : (((addr & 5'd1) != 5'd0) ? rf_q_word_29[31:0]
+        : rf_q_word_28[31:0])) : (((addr & 5'd2) != 5'd0) ? (((addr & 5'd1) != 5'd0) ? rf_q_word_27[31:0] : rf_q_word_26[31:0]) :
+        (((addr & 5'd1) != 5'd0) ? rf_q_word_25[31:0] : rf_q_word_24[31:0]))) : (((addr & 5'd4) != 5'd0) ? (((addr & 5'd2) != 5'd0)
+        ? (((addr & 5'd1) != 5'd0) ? rf_q_word_23[31:0] : rf_q_word_22[31:0]) : (((addr & 5'd1) != 5'd0) ? rf_q_word_21[31:0] :
+        rf_q_word_20[31:0])) : (((addr & 5'd2) != 5'd0) ? (((addr & 5'd1) != 5'd0) ? rf_q_word_19[31:0] : rf_q_word_18[31:0]) :
+        (((addr & 5'd1) != 5'd0) ? rf_q_word_17[31:0] : rf_q_word_16[31:0])))) : (((addr & 5'd8) != 5'd0) ? (((addr & 5'd4) !=
+        5'd0) ? (((addr & 5'd2) != 5'd0) ? (((addr & 5'd1) != 5'd0) ? rf_q_word_15[31:0] : rf_q_word_14[31:0]) : (((addr & 5'd1) !=
+        5'd0) ? rf_q_word_13[31:0] : rf_q_word_12[31:0])) : (((addr & 5'd2) != 5'd0) ? (((addr & 5'd1) != 5'd0) ?
+        rf_q_word_11[31:0] : rf_q_word_10[31:0]) : (((addr & 5'd1) != 5'd0) ? rf_q_word_9[31:0] : rf_q_word_8[31:0]))) : (((addr &
+        5'd4) != 5'd0) ? (((addr & 5'd2) != 5'd0) ? (((addr & 5'd1) != 5'd0) ? rf_q_word_7[31:0] : rf_q_word_6[31:0]) : (((addr &
+        5'd1) != 5'd0) ? rf_q_word_5[31:0] : rf_q_word_4[31:0])) : (((addr & 5'd2) != 5'd0) ? (((addr & 5'd1) != 5'd0) ?
+        rf_q_word_3[31:0] : rf_q_word_2[31:0]) : (((addr & 5'd1) != 5'd0) ? rf_q_word_1[31:0] : rf_q_word_0[31:0])))));
     always @(posedge clk) begin
         if (rst_sync_3) begin
             rf_q_word_0[31:0] <= 32'd0;

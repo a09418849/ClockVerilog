@@ -1,0 +1,187 @@
+{
+  "cli_modes_and_output_paths": "passed",
+  "negative_cases": 105,
+  "passed": true,
+  "same_clock_sdc": "passed",
+  "sdc_examples": [
+    {
+      "blank_template_rejected": true,
+      "example": "apb_master",
+      "isolated_missing_fields": 2,
+      "mock_commands": {
+        "CREATE_CLOCK": 1,
+        "FALSE_PATH": 1
+      },
+      "sdc_sha256": "89f20a9a1eec44981109ea7597fbec3fd95da48e121aa3e474a74e8a93a35cc7"
+    },
+    {
+      "blank_template_rejected": true,
+      "example": "apb_onehot",
+      "isolated_missing_fields": 2,
+      "mock_commands": {
+        "CREATE_CLOCK": 1,
+        "FALSE_PATH": 1
+      },
+      "sdc_sha256": "c8c23c3d327a1ed527f930adffce0c46f8ecb78b51c83920e0bf19e61e882cb7"
+    },
+    {
+      "blank_template_rejected": true,
+      "example": "array_concat",
+      "isolated_missing_fields": 1,
+      "mock_commands": {
+        "CREATE_CLOCK": 1
+      },
+      "sdc_sha256": "d51419b021bc5036cc45f60a7581d88f16b7ca1026d9c38f1c5226bbf760ab27"
+    },
+    {
+      "blank_template_rejected": true,
+      "example": "async_fifo",
+      "invalid_values_rejected": 12,
+      "isolated_missing_fields": 19,
+      "mock_commands": {
+        "CREATE_CLOCK": 2,
+        "FALSE_PATH": 4
+      },
+      "sdc_sha256": "f5f63a137353b41cf0a3afdc5a943b3952941ec5c0f34db4a0637eb1decadad3"
+    },
+    {
+      "blank_template_rejected": true,
+      "example": "clock_gate",
+      "isolated_missing_fields": 3,
+      "mock_commands": {
+        "CREATE_CLOCK": 2,
+        "FALSE_PATH": 1
+      },
+      "sdc_sha256": "82c15dcd2e53f2fc25741a87a9ac155ede1ab1053b5915f477c346d1c085902b"
+    },
+    {
+      "blank_template_rejected": true,
+      "example": "comb",
+      "isolated_missing_fields": 1,
+      "mock_commands": {
+        "CREATE_CLOCK": 1
+      },
+      "sdc_sha256": "d51419b021bc5036cc45f60a7581d88f16b7ca1026d9c38f1c5226bbf760ab27"
+    },
+    {
+      "blank_template_rejected": true,
+      "example": "events",
+      "isolated_missing_fields": 2,
+      "mock_commands": {
+        "CREATE_CLOCK": 1,
+        "FALSE_PATH": 1
+      },
+      "sdc_sha256": "5e16687c3c33460fd513fd4bc1c1b126df501e8183856bd44204f49028c98c41"
+    },
+    {
+      "blank_template_rejected": true,
+      "example": "external_ip",
+      "isolated_missing_fields": 2,
+      "mock_commands": {
+        "CREATE_CLOCK": 1,
+        "FALSE_PATH": 1
+      },
+      "sdc_sha256": "3e598931ccaca48de737921d3fd674a86fc8c066f90ac8b0ed03a21a56163f3e"
+    },
+    {
+      "blank_template_rejected": true,
+      "example": "fsm_async",
+      "isolated_missing_fields": 2,
+      "mock_commands": {
+        "CREATE_CLOCK": 1,
+        "FALSE_PATH": 1
+      },
+      "sdc_sha256": "5063e24f35e38fe01bb068664b1ef6fbc67103117a774fe48b7672b8fd2fde7e"
+    },
+    {
+      "blank_template_rejected": true,
+      "example": "i2c_master",
+      "isolated_missing_fields": 4,
+      "mock_commands": {
+        "CREATE_CLOCK": 1,
+        "FALSE_PATH": 3
+      },
+      "sdc_sha256": "6516c6eb0135c0e7dd558d814e1a5766131d9e9d34a2beee749297ff6137238d"
+    },
+    {
+      "blank_template_rejected": true,
+      "example": "instance",
+      "isolated_missing_fields": 3,
+      "mock_commands": {
+        "CREATE_CLOCK": 2,
+        "FALSE_PATH": 1
+      },
+      "sdc_sha256": "6b398524fe0b59e26f1017d697b3fc043e34000f85f919451e3f581c8b1f0a12"
+    },
+    {
+      "blank_template_rejected": true,
+      "example": "latch",
+      "isolated_missing_fields": 1,
+      "mock_commands": {
+        "CREATE_CLOCK": 1
+      },
+      "sdc_sha256": "d51419b021bc5036cc45f60a7581d88f16b7ca1026d9c38f1c5226bbf760ab27"
+    },
+    {
+      "blank_template_rejected": true,
+      "example": "onehot",
+      "isolated_missing_fields": 2,
+      "mock_commands": {
+        "CREATE_CLOCK": 1,
+        "FALSE_PATH": 1
+      },
+      "sdc_sha256": "eabb7e0ce33a8eb34e4764fb0a0685691d290c487386af4a689346bdc83ba5aa"
+    },
+    {
+      "blank_template_rejected": true,
+      "example": "pipeline",
+      "isolated_missing_fields": 1,
+      "mock_commands": {
+        "CREATE_CLOCK": 1
+      },
+      "sdc_sha256": "d51419b021bc5036cc45f60a7581d88f16b7ca1026d9c38f1c5226bbf760ab27"
+    },
+    {
+      "blank_template_rejected": true,
+      "example": "quickstart",
+      "isolated_missing_fields": 2,
+      "mock_commands": {
+        "CREATE_CLOCK": 1,
+        "FALSE_PATH": 1
+      },
+      "sdc_sha256": "699ee731698c449d68ca7ac12f40b4857b91a7f2dbbae1e98132d5864ba8fb61"
+    },
+    {
+      "blank_template_rejected": true,
+      "example": "reset_logic",
+      "isolated_missing_fields": 2,
+      "mock_commands": {
+        "CREATE_CLOCK": 1,
+        "FALSE_PATH": 1
+      },
+      "sdc_sha256": "c7a9e201cb76da79a87f23bb7058391154a0cf31abc33cb123231c52d8531ffa"
+    },
+    {
+      "blank_template_rejected": true,
+      "example": "reset_modes",
+      "isolated_missing_fields": 3,
+      "mock_commands": {
+        "CREATE_CLOCK": 1,
+        "FALSE_PATH": 2
+      },
+      "sdc_sha256": "ea0b9c529c5c1f831505dce06bffc246d43e4f66367bc67689d9d449c9a485dd"
+    },
+    {
+      "blank_template_rejected": true,
+      "example": "sync",
+      "isolated_missing_fields": 6,
+      "mock_commands": {
+        "CREATE_CLOCK": 3,
+        "FALSE_PATH": 3
+      },
+      "sdc_sha256": "4587fbd635b5a1a67e7135df22afbd03d582b3b0afffcb380f46e3d19e7b82e8"
+    }
+  ],
+  "seed": 60491,
+  "special_tcl_clock_name": "passed"
+}

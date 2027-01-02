@@ -282,7 +282,10 @@ module fifo_storage(
             rd_data <= 8'd0;
         end else begin
             if (rd_take) begin
-                rd_data <= (((raddr & 3'd4) != 3'd0) ? (((raddr & 3'd2) != 3'd0) ? (((raddr & 3'd1) != 3'd0) ? buffer_q_word_7[7:0] : buffer_q_word_6[7:0]) : (((raddr & 3'd1) != 3'd0) ? buffer_q_word_5[7:0] : buffer_q_word_4[7:0])) : (((raddr & 3'd2) != 3'd0) ? (((raddr & 3'd1) != 3'd0) ? buffer_q_word_3[7:0] : buffer_q_word_2[7:0]) : (((raddr & 3'd1) != 3'd0) ? buffer_q_word_1[7:0] : buffer_q_word_0[7:0])));
+                rd_data <= (((raddr & 3'd4) != 3'd0) ? (((raddr & 3'd2) != 3'd0) ? (((raddr & 3'd1) != 3'd0) ?
+        buffer_q_word_7[7:0] : buffer_q_word_6[7:0]) : (((raddr & 3'd1) != 3'd0) ? buffer_q_word_5[7:0] : buffer_q_word_4[7:0])) :
+        (((raddr & 3'd2) != 3'd0) ? (((raddr & 3'd1) != 3'd0) ? buffer_q_word_3[7:0] : buffer_q_word_2[7:0]) : (((raddr & 3'd1) !=
+        3'd0) ? buffer_q_word_1[7:0] : buffer_q_word_0[7:0])));
             end
         end
     end
@@ -307,8 +310,11 @@ module async_fifo(
     wire rd_take;
     wire [2:0] waddr;
     wire [2:0] raddr;
-    fifo_control u_control (.wr_clk(wr_clk), .rd_clk(rd_clk), .rst(rst), .wr_en(wr_en), .rd_en(rd_en), .full(full), .empty(empty), .wr_rst_busy(wr_rst_busy), .rd_rst_busy(rd_rst_busy), .wr_ack(wr_ack), .rd_valid(rd_valid), .wr_take(wr_take), .rd_take(rd_take), .waddr(waddr), .raddr(raddr));
-    fifo_storage u_storage (.wr_clk(wr_clk), .rd_clk(rd_clk), .wr_take(wr_take), .rd_take(rd_take), .rd_rst_busy(rd_rst_busy), .waddr(waddr), .raddr(raddr), .din(din), .rd_data(rd_data));
+    fifo_control u_control (.wr_clk(wr_clk), .rd_clk(rd_clk), .rst(rst), .wr_en(wr_en), .rd_en(rd_en), .full(full),
+        .empty(empty), .wr_rst_busy(wr_rst_busy), .rd_rst_busy(rd_rst_busy), .wr_ack(wr_ack), .rd_valid(rd_valid),
+        .wr_take(wr_take), .rd_take(rd_take), .waddr(waddr), .raddr(raddr));
+    fifo_storage u_storage (.wr_clk(wr_clk), .rd_clk(rd_clk), .wr_take(wr_take), .rd_take(rd_take),
+        .rd_rst_busy(rd_rst_busy), .waddr(waddr), .raddr(raddr), .din(din), .rd_data(rd_data));
 endmodule
 
 `default_nettype wire

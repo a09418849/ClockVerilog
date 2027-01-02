@@ -18,8 +18,9 @@ fn usage() {
   -s, --sync-min N        Minimum synchronizer stages (3, range 2..64)
   -f, --fanout N          Warn above N estimated RTL loads (default 32)
   -i, --fanin N           Reduction/comparison warning threshold (32)
-  -d, --mux-depth N       Wire mux chain warning threshold (3)
-  -l, --logic-depth N     Wire expression depth warning threshold (32)
+  -d, --mux-depth N       Wire chain and array mux warning threshold (3)
+  -l, --logic-depth N     Expression segment depth warning threshold (32)
+  --source-comments       Label RTL blocks with source input, line and byte column
   --no-attributes         Omit FSM and synchronizer attributes from RTL
   -V, --version           Print the version"#
     );
@@ -64,6 +65,7 @@ fn run() -> std::result::Result<(), String> {
             "--top" => top = Some(args.next().ok_or("missing top")?),
             "--check" => check = true,
             "--demo" => demo = true,
+            "--source-comments"=>opts.source_comments=true,
             "-s" | "--sync-min" => opts.sync_min = run_limit(&a, args.next())?,
             "-i" | "--fanin" => opts.fanin = run_limit(&a, args.next())?,
             "-B" | "-b" | "--branch" | "--auto-buffer" | "--buffer-cell" | "--sdc-fanout" =>

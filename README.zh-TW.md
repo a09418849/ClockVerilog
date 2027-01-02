@@ -4,6 +4,10 @@
 
 ClockVerilog 是實驗性的硬體描述語言，產生 Verilog-2001 前會檢查時脈域、暫存器驅動來源、位寬及估算負載。
 
+**0.7.0** 新增獨立的 Rust 語言伺服器。編譯器會攔下可能遺失高位元的管線切點，以及同一完整向量混用不同同步級再比對的情況。升級時請重新產生 SDC，逐位同步的指標與跨域資料需要單獨審查。
+
+[新版檢查、FIFO 和位元視窗](Rust/docs/analysis.zh-TW.md) · [編輯器安裝與使用](Rust/docs/lsp.zh-TW.md) · [測試與限制](Rust/docs/verification.zh-TW.md)
+
 ## 先試編譯器
 
 安裝 Rust 1.75 以上、Cargo 與系統連結器即可。編譯器只使用 Rust 標準函式庫。請從專案根目錄開始，切換目錄後的第一條指令會印出計數器的 Verilog。`--check` 成功時回傳 0，不寫入檔案。
@@ -26,7 +30,7 @@ cargo test --locked --offline
 
 [九個容易誤判的情境](Rust/docs/intent.zh-TW.md#review) · [握手逐拍圖解](Rust/docs/language.zh-TW.md#acceptance) · [停鐘重置對照](Rust/docs/language.zh-TW.md#reset-choice) · [重跑 512 筆測試](Rust/docs/verification.zh-TW.md#timing-examples)
 
-## 0.6.0 的獨立同步鏈
+## 獨立同步鏈
 
 只有明寫級數的 `.sync(n)` 能接 `.group("群名")`。各群從原始訊號開始獨立取樣，同一模組內，來源、位寬、目的時脈與邊緣、群名相同時會共用一條鏈。級數不同會取用不同級的輸出。[兩群範例](Rust/showcase/groups.cv) 產生六個同步暫存器，可直接查看[編譯出的 RTL](Rust/showcase/groups.v) 與 [SDC 模板](Rust/showcase/groups.sdc)。
 

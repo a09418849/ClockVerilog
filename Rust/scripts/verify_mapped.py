@@ -190,7 +190,7 @@ def verify_sdc_selectors(directory, design, netlist, liberty):
         return name+"/"+pin
 
     for stage, key in re.findall(r"; logical first-stage register: (\S+) \(\d+ stages\)\n"
-                                 r"set (CV_SYNC_\d+_FIRST_D) \{\}", template):
+                                 r"set (CV_(?:SYNC|LANE)_\d+_FIRST_D) \{\}", template):
         selectors[key] = [register_pin(stage.replace("/", "."), "D")]
     bundles = re.findall(r"(?m)^# (?:if_cdc|else_cdc) (\S+) -> (\S+); guards: [^\n]+\n(?:# REVIEW [^\n]+\n)?set (CV_CDC_\d+)_FROM", template)
     path_checks = []
@@ -203,7 +203,7 @@ def verify_sdc_selectors(directory, design, netlist, liberty):
         if crossing["from"] != "@(posedge wr_clk)" or crossing["to"] != "@(posedge rd_clk)":
             raise AssertionError("FIFO CDC manifest clocks changed")
         # The Q bit identifies the launch register in the netlist. OpenSTA
-        # uses the register clock pin as the multicycle path startpoint.
+        # uses the register clock pin as the path startpoint.
         for endpoint, pin, tag, clock, count in (("source", "CK", "FROM", "wr_clk", 64),
                                                  ("destination", "D", "TO", "rd_clk", 8)):
             pins = [register_pin("u_storage."+signal, pin, clock)
@@ -211,7 +211,7 @@ def verify_sdc_selectors(directory, design, netlist, liberty):
             if len(pins) != count or len(set(pins)) != count:
                 raise AssertionError(f"incorrect FIFO {endpoint} endpoint coverage")
             selectors[key+"_"+tag] = pins
-        values.update({key+"_SETUP": "2", key+"_HOLD": "1"})
+        values.update({k: "1" for k in re.findall(r"^set (CV_\w+_REVIEWED) \{\}", template, re.M)})
         path_checks = [
             f"set bundle_from [get_pins ${key}_FROM]",
             f"set bundle_to [get_pins ${key}_TO]",
@@ -251,7 +251,7 @@ def verify_sdc_selectors(directory, design, netlist, liberty):
     log = run(["sta", "-no_init", "-exit", script], log=log_path)
     if f"PASS SDC selectors {design}" not in log.splitlines() or re.search(r"(?m)^(?:Warning|Error):", log):
         raise AssertionError(f"mapped SDC rejected for {design}; see {log_path}")
-    return {"clock_ports": len(periods), "pins": selectors, "fifo_test_multicycle": [2, 1] if bundles else None,
+    return {"clock_ports": len(periods), "pins": selectors, "fifo_test_multicycle": None,
             "data_endpoint_paths_checked": sum(len(pins) for key, pins in selectors.items()
                                                if key.startswith("CV_CDC_")),
             "filled_sdc_sha256": sha(filled)}

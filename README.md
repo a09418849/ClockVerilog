@@ -4,6 +4,10 @@
 
 ClockVerilog is an experimental hardware description language that checks clock domains, register ownership, widths and estimated loads before emitting Verilog-2001.
 
+**Version 0.7.0** adds a standalone Rust language server. The compiler rejects ambiguous pipeline cuts and comparisons that rebuild one complete vector from mixed synchronizer taps. Regenerate SDC files on upgrade. Review pointer lanes and cross-domain data paths separately.
+
+[New checks, FIFO and bit window](Rust/docs/analysis.en.md) · [Editor setup](Rust/docs/lsp.en.md) · [Tests and limitations](Rust/docs/verification.md)
+
 ## Try the compiler first
 
 Install Rust 1.75+ with Cargo and a system linker. The compiler uses only the Rust standard library. Run from the repository root. The first command after `cd` prints a compiled counter. A successful `--check` exits with status zero without writing files.
@@ -26,7 +30,7 @@ Try the [one-entry request buffer](Rust/tutorial/request_slot.cv). On a rising e
 
 [Nine review cases](Rust/docs/intent.en.md#review) · [Cycle-by-cycle handshake](Rust/docs/language.en.md#acceptance) · [Reset with a stopped clock](Rust/docs/language.en.md#reset-choice) · [Run 512 transfers](Rust/docs/verification.md#timing-examples)
 
-## Independent synchronizers in 0.6.0
+## Independent synchronizers
 
 Only an explicit `.sync(n)` accepts `.group("name")`. Each group samples the original source through its own complete chain. Within one module, matching source, width, destination clock, edge and group share a chain. Different depths select different stages. The [two-group example](Rust/showcase/groups.cv) emits six synchronization registers. Check the [generated RTL](Rust/showcase/groups.v) and the [SDC template](Rust/showcase/groups.sdc).
 

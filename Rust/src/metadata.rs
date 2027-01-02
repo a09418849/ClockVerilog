@@ -161,6 +161,13 @@ fn encode(m: &Metadata, yosys: bool) -> String {
         quote(&g.module), quote(&g.clock), quote(&g.output), quote(&g.enable)
     )
     });
+    let sampled = list(&m.sampled_resets, |(module, info)| {
+        format!(
+            "{{\"module\":{},\"summary\":{}}}",
+            quote(module),
+            quote(info)
+        )
+    });
     let resets = list(&m.reset_connections, |r| {
         format!(
         concat!("{{\"module\":{},\"source\":{},\"destination\":{},\"domain\":{},",
@@ -183,7 +190,7 @@ fn encode(m: &Metadata, yosys: bool) -> String {
     format!(
         "{{\n\"fanout_limit\":{fanout},\"rtl_loads\":{loads},\n\"ports\":{{{ports}}},\n\"syncs\":{syncs},\n\"if_cdc\":{crossings},\n\
          \"instances\":{instances},\n\"symbols\":{types},\n\"events\":{events},\n\
-         \"clock_gates\":{gates},\n\"reset_connections\":{resets},\n\"externals\":{externals}\n}}\n"
+         \"clock_gates\":{gates},\n\"sampled_resets\":{sampled},\n\"reset_connections\":{resets},\n\"externals\":{externals}\n}}\n"
     )
 }
 pub fn top(m: &Metadata, requested: Option<&str>) -> Result<String> {
@@ -307,6 +314,10 @@ pub fn sdc_periods(m: &Metadata, top: &str, periods: &BTreeMap<String, f64>) -> 
         ));
     }
     let mut counter = 0usize;
+    fn reviewed(setup: &mut Vec<String>, key: &str) {
+        setup.push(format!("set {key} {{}}"));
+        setup.push(format!("if {{${key} ne \"1\"}} {{error \"Review {key} and supply implementation constraints before STA\"}}"));
+    }
     fn walk(
         m: &Metadata,
         modname: &str,
@@ -358,9 +369,15 @@ pub fn sdc_periods(m: &Metadata, top: &str, periods: &BTreeMap<String, f64>) -> 
                 continue;
             }
             *counter += 1;
-            let key = format!("CV_SYNC_{}_FIRST_D", counter);
-            if let Some((bus, _)) = s.source_net.split_once('[') {
+            let lane = s.source_net.split_once('[');
+            let key = format!(
+                "CV_{}_{}_FIRST_D",
+                if lane.is_some() { "LANE" } else { "SYNC" },
+                counter
+            );
+            if let Some((bus, _)) = lane {
                 buses.entry((bus, b.clone())).or_default().push(key.clone());
+                setup.push(format!("# REVIEW launch {} ({a}) to {first}/D. Resolve the driving Q or input port after mapping.",join(path,&s.source_net)));
             }
             setup.push(format!(
                 "# {} -> {}; logical first-stage register: {} ({} stages)",
@@ -369,19 +386,31 @@ pub fn sdc_periods(m: &Metadata, top: &str, periods: &BTreeMap<String, f64>) -> 
             setup.push(format!("set {key} {{}}"));
             setup.push(format!("if {{${key} eq \"\"}} {{error \"Fill {key} with mapped first-stage D pin selector\"}}"));
             check_pins(setup, &key, s.width);
-            if m.syncs.iter().any(|ch| ch.group.is_some()) {
+            if m.syncs
+                .iter()
+                .any(|ch| ch.group.is_some() || ch.source_net.contains('['))
+            {
                 // Reject accidentally reused selectors before applying any exceptions.
                 setup.push("set cv_pin_id $cv_pins".into());
                 setup.push("if {[llength [info commands get_object_name]]} {set cv_pin_id [get_object_name $cv_pins]}".into());
                 setup.push(format!("if {{[dict exists $cv_sync_pins $cv_pin_id]}} {{error \"Fill {key} with a distinct mapped first-stage D pin. Check for merged synchronizers\"}}"));
                 setup.push(format!("dict set cv_sync_pins $cv_pin_id {key}"));
             }
-            commands.push(format!("set_false_path -to [get_pins ${key}]"));
+            if lane.is_none() {
+                commands.push(format!("set_false_path -to [get_pins ${key}]"));
+            }
         }
         for ((bus, clock), pins) in buses {
-            if pins.len() > 1 {
-                setup.push(format!("# REVIEW independent lanes {} -> {clock} ({}). Verify encoding, coherency, reset sequence, bit skew and source-to-first-D max delay. Replace conflicting false paths where required.",join(path,bus),pins.join(", ")));
-            }
+            *counter += 1;
+            reviewed(setup, &format!("CV_BUS_{}_REVIEWED", counter));
+            setup.push(format!("# REVIEW independent lanes {} -> {clock} ({}). Verify encoding, coherency, reset sequence, bit skew and source-to-first-D max delay. Constrain mapped launch Q to first D. Check exception precedence. No automatic timing cut.",join(path,bus),pins.join(", ")));
+        }
+        for (_, info) in m
+            .sampled_resets
+            .iter()
+            .filter(|(owner, _)| owner == modname)
+        {
+            setup.push(format!("# RESET {path} {info}"));
         }
         for r in m.reset_connections.iter().filter(|r| r.module == modname) {
             let dest = join(path, &r.destination);
@@ -425,13 +454,11 @@ pub fn sdc_periods(m: &Metadata, top: &str, periods: &BTreeMap<String, f64>) -> 
             }
             check_pins(setup, &format!("{k}_FROM"), 0);
             check_pins(setup, &format!("{k}_TO"), 0);
-            for (s, min) in [("SETUP", 1), ("HOLD", 0)] {
-                let key = format!("{k}_{s}");
-                setup.push(format!("set {key} {{}}"));
-                setup.push(format!("if {{![string is integer -strict ${key}] || ${key} < {min}}} {{error \"Fill {key} with valid cycles\"}}"));
-            }
-            commands.push(format!("set_multicycle_path -setup ${k}_SETUP -from [get_pins ${k}_FROM] -to [get_pins ${k}_TO]"));
-            commands.push(format!("set_multicycle_path -hold ${k}_HOLD -from [get_pins ${k}_FROM] -to [get_pins ${k}_TO]"));
+            reviewed(setup, &format!("{k}_REVIEWED"));
+            setup.push(
+                "# Supply reviewed path constraints separately. No automatic cycle relationship."
+                    .into(),
+            );
         }
         for gate in m.gates.iter().filter(|gate| gate.module == modname) {
             setup.push(format!(
@@ -465,7 +492,10 @@ pub fn sdc_periods(m: &Metadata, top: &str, periods: &BTreeMap<String, f64>) -> 
             );
         }
     }
-    if m.syncs.iter().any(|ch| ch.group.is_some()) {
+    if m.syncs
+        .iter()
+        .any(|ch| ch.group.is_some() || ch.source_net.contains('['))
+    {
         setup.push("set cv_sync_pins [dict create]".into());
     }
     walk(m, top, "", &clocks, &mut setup, &mut commands, &mut counter);

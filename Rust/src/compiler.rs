@@ -2,6 +2,7 @@ use crate::ast::*;
 use crate::consteval;
 mod arrays;
 mod distribution;
+mod intent;
 mod specialize;
 use distribution::Distribution;
 pub use distribution::LoadEstimate;
@@ -194,6 +195,7 @@ pub struct DirectReset {
 }
 #[derive(Debug, Clone, Default)]
 pub struct Metadata {
+    pub sampled_resets: Vec<(String, String)>,
     pub loads: Vec<LoadEstimate>,
     pub fanout: usize,
     pub reset_connections: Vec<DirectReset>,
@@ -208,6 +210,7 @@ pub struct Metadata {
 }
 #[derive(Debug, Clone)]
 pub struct Output {
+    pub notes: Vec<(Span, String)>,
     pub verilog: String,
     pub metadata: Metadata,
     pub warnings: Vec<String>,
@@ -220,6 +223,7 @@ pub struct Options {
     pub mux_depth: usize,
     pub logic_depth: usize,
     pub attributes: bool,
+    pub source_comments: bool,
 }
 impl Default for Options {
     fn default() -> Self {
@@ -230,6 +234,7 @@ impl Default for Options {
             mux_depth: 3,
             logic_depth: 32,
             attributes: true,
+            source_comments: false,
         }
     }
 }
@@ -290,6 +295,7 @@ pub(crate) fn compile_reporting(
     }
     specialize::expand(&mut names, &mut order, options, issues)?;
     let mut out = Output {
+        notes: vec![],
         verilog: "`default_nettype none\n".into(),
         metadata: Metadata {
             fanout: options.fanout,
@@ -373,6 +379,9 @@ pub(crate) fn compile_reporting(
         let before = issues.len();
         let (rtl, ports) = c.lower(issues, blocked)?;
         let broken = blocked || issues.len() > before;
+        out.notes.append(&mut c.review.notes);
+        out.metadata.sampled_resets.append(&mut c.review.sampled);
+        issues.append(&mut c.review.diagnostics);
         // Independent samplers can resolve on different destination cycles.
         let mut families = BTreeMap::new();
         for ch in c.syncs.values().filter(|ch| ch.info.cross) {
@@ -491,7 +500,7 @@ pub(crate) fn compile_reporting(
                     role: format!("{:?}", s.kind),
                 }));
         }
-        out.warnings.extend(c.warnings);
+
         Ok(())
     }
     for n in order {
@@ -563,6 +572,7 @@ struct TypedStage {
     stage: usize,
 }
 struct Compiler {
+    review: intent::Review,
     m: Module,
     opts: Options,
     interfaces: BTreeMap<String, Vec<PortInfo>>,
@@ -577,7 +587,6 @@ struct Compiler {
     dec: Vec<String>,
     assign: Vec<String>,
     seq: Vec<String>,
-    warnings: Vec<String>,
     syncs: BTreeMap<String, SyncChain>,
     crossings: Vec<CdcInfo>,
     instances: Vec<InstanceInfo>,
@@ -696,6 +705,7 @@ fn bad_selector(sp: Span) -> Diagnostic {
 impl Compiler {
     fn new(m: Module, opts: Options, interfaces: BTreeMap<String, Vec<PortInfo>>) -> Self {
         Self {
+            review: Default::default(),
             direct: Vec::new(),
             array_decls: BTreeMap::new(),
             dist: Distribution::default(),
@@ -715,7 +725,6 @@ impl Compiler {
             dec: vec![],
             assign: vec![],
             seq: vec![],
-            warnings: vec![],
             syncs: BTreeMap::new(),
             crossings: vec![],
             instances: vec![],
@@ -1146,11 +1155,21 @@ impl Compiler {
                                 to: b.clone(),
                                 guards: c.guards.clone(),
                             };
+                            self.review.crossed += 1;
                             if !self.crossings.contains(&info) {
-                                self.warnings.push(format!(
-                                "warning[W_CDC_DECLARED]: {} -> {} ({a} -> {b}) via {} under {}. Protocol not proven",
-                                info.source, info.destination, info.branch.keyword(), info.guards.join(" && ")
-                            ));
+                                let message = format!(
+                                    "{} -> {} ({a} -> {b}) via {} under {}. Protocol not proven",
+                                    info.source,
+                                    info.destination,
+                                    info.branch.keyword(),
+                                    info.guards.join(" && ")
+                                );
+                                self.review.notes.push((sp, message.clone()));
+                                self.review.diagnostics.push(Diagnostic::new(
+                                    "W_CDC_DECLARED",
+                                    sp,
+                                    message,
+                                ));
                                 self.crossings.push(info);
                             }
                             v.domain = d;
@@ -1347,6 +1366,20 @@ impl Compiler {
             ));
         }
         let n = if args.is_empty() {
+            self.review.diagnostics.push(
+                Diagnostic::new(
+                    "W_SYNC_IMPLICIT",
+                    x.span,
+                    format!(
+                        ".sync() selects stage {} from the effective -s minimum",
+                        self.opts.sync_min
+                    ),
+                )
+                .help(format!(
+                    "write .sync({}) to keep this latency when changing -s",
+                    self.opts.sync_min
+                )),
+            );
             self.opts.sync_min
         } else {
             self.num(&args[0])?
@@ -1395,6 +1428,18 @@ impl Compiler {
         if cross && v.width != 1 {
             return Err(Diagnostic::new("CDC_BUS",x.span,"ordinary multi-bit CDC is not supported").help("use a CDC protocol; explicitly declare each separately synchronized Gray pointer lane or if_cdc data path"));
         }
+        let label = group.unwrap_or("default");
+        self.review.notes.push((x.span,format!("{}: {from} -> {to}, tap {n}, group {label}, {}. Sampling requires destination edges.",src.repr(),if args.is_empty(){"from -s"}else{"explicit"})));
+        let lane = if cross {
+            v.text.split_once('[').and_then(|(bus, tail)| {
+                Some((
+                    bus.to_owned(),
+                    tail.strip_suffix(']')?.parse::<usize>().ok()?,
+                ))
+            })
+        } else {
+            None
+        };
         let key = format!("{}|{}|{}|{}", v.text, to, v.width, group.unwrap_or(""));
         let nkey = format!("__cv_sync_{}", self.syncs.len());
         let prefix = if let Some(s) = self.syncs.get_mut(&key) {
@@ -1417,7 +1462,13 @@ impl Compiler {
             self.syncs.insert(key, SyncChain { info, span: x.span });
             prefix
         };
-        Ok(Value::data(format!("{prefix}_{n}"), v.width, Some(to)))
+        let name = format!("{prefix}_{n}");
+        if let Some((bus, index)) = lane {
+            self.review
+                .taps
+                .insert(name.clone(), (bus, index, n, label.to_owned(), x.span));
+        }
+        Ok(Value::data(name, v.width, Some(to)))
     }
     fn expr(
         &mut self,
@@ -1425,6 +1476,16 @@ impl Compiler {
         d: Option<Domain>,
         allow_reset: bool,
         ctx: Option<&CrossCtx>,
+    ) -> Result<Value> {
+        self.sized(x, d, allow_reset, ctx, 0)
+    }
+    fn sized(
+        &mut self,
+        x: &Expr,
+        d: Option<Domain>,
+        allow_reset: bool,
+        ctx: Option<&CrossCtx>,
+        expected: usize,
     ) -> Result<Value> {
         use ExprKind::*;
         if let Some((table, idx)) = self.lookup(x) {
@@ -1506,7 +1567,10 @@ impl Compiler {
                 self.cross(v, d, ctx, x.span)
             }
             Group(a) => {
-                let mut v = self.expr(a, d, allow_reset, ctx)?;
+                let mut v = self.sized(a, d, allow_reset, ctx, expected)?;
+                if let Some(lanes) = self.review.masked.get(&v.text).cloned() {
+                    self.review.masked.insert(format!("({})", v.text), lanes);
+                }
                 v.text = format!("({})", v.text);
                 Ok(v)
             }
@@ -1533,7 +1597,7 @@ impl Compiler {
                 x.span,
                 format!("{m} is not a data expression"),
             )),
-            Call(n, args) if n == "pip" => self.pipeline(x, args, d),
+            Call(n, args) if n == "pip" => self.pipeline(x, args, d, expected),
             Call(n, _) if n == "$clog2" => {
                 let v = self.num(x)?;
                 Ok(Value::literal(format!("32'd{v}"), 32))
@@ -1546,10 +1610,20 @@ impl Compiler {
             Index(a, i) => self.sliced(a, i, i, x.span, d, allow_reset, ctx),
             Slice(a, h, l) => self.sliced(a, h, l, x.span, d, allow_reset, ctx),
             Unary(op, a) => {
-                let v = self.expr(a, d, allow_reset, ctx)?;
+                let v = self.sized(
+                    a,
+                    d,
+                    allow_reset,
+                    ctx,
+                    if matches!(op.as_str(), "~" | "+" | "-") {
+                        expected
+                    } else {
+                        0
+                    },
+                )?;
                 let w = unary_width(op, v.width);
                 if w == 1 && !v.constant {
-                    self.check_fanin(op, v.width);
+                    self.check_fanin(op, v.width, x.span);
                 }
                 if op != "!" && op != "~" || op == "!" && v.width > 1 {
                     self.operand(&v, a.span);
@@ -1560,8 +1634,17 @@ impl Compiler {
                 })
             }
             Binary(op, a, b) => {
-                let left = self.expr(a, d.clone(), allow_reset, ctx)?;
-                let right = self.expr(b, d, allow_reset, ctx)?;
+                let (wa, wb) = if intent::has_pipe(x) {
+                    self.contexts(op, a, b, expected)
+                } else {
+                    (0, 0)
+                };
+                let left = self.sized(a, d.clone(), allow_reset, ctx, wa)?;
+                let right = self.sized(b, d, allow_reset, ctx, wb)?;
+                if matches!(op.as_str(), "==" | "!=") {
+                    self.check_vector(&left, a.span, true)?;
+                    self.check_vector(&right, b.span, true)?;
+                }
                 let ad = if allow_reset && left.kind == Kind::Reset {
                     None
                 } else {
@@ -1575,10 +1658,19 @@ impl Compiler {
                 let dom = merge_domain(ad, bd, x.span)?;
                 let w = bin_width(op, left.width, right.width);
                 let text = format!("({} {op} {})", left.text, right.text);
+                if op == "^" && (left.constant ^ right.constant) {
+                    let vector = if left.constant { &right } else { &left };
+                    self.review
+                        .masked
+                        .insert(text.clone(), self.origins(vector));
+                }
                 // Preserve four-state Verilog. A mapper can still erase a binary
                 // identity gate, exposing the original sync-Q load to its users.
-                let identity = |arg: &Expr| match (op.as_str(), self.num(arg).ok()) {
-                    ("|" | "^", Some(0)) | ("&", Some(1)) => true,
+                let identity = |arg: &Expr| match op.as_str() {
+                    "|" | "^" | "||" => {
+                        self.num(arg).ok() == Some(0) || intent::complementary(arg, false)
+                    }
+                    "&" | "&&" => self.num(arg).ok() == Some(1) || intent::complementary(arg, true),
                     _ => false,
                 };
                 let transparent = if left.width == 1 && right.width == 1 {
@@ -1594,7 +1686,7 @@ impl Compiler {
                 };
                 if let Some(source) = transparent.filter(|v| self.origins(v)[0].is_some()) {
                     self.record_origin(&text, source);
-                    self.warnings.push(format!("warning[W_SYNC_TRANSPARENT]: {}: a one-bit identity may disappear during mapping; counting loads at the synchronization source",self.m.name));
+                    self.review.diagnostics.push(Diagnostic::new("W_SYNC_TRANSPARENT",x.span,"a binary identity can hide a synchronizer and disappear during mapping. Complementary terms may propagate X in four-state simulation").help("consume .sync(n) directly where the value is used. Preserve real reset and data conditions"));
                 } else {
                     self.operand(&left, a.span);
                     self.operand(&right, b.span);
@@ -1604,6 +1696,7 @@ impl Compiler {
                         op,
                         usize::from(!left.constant) * left.width
                             + usize::from(!right.constant) * right.width,
+                        x.span,
                     );
                 }
                 Ok(Value {
@@ -1636,10 +1729,12 @@ impl Compiler {
                 self.dist
                     .lanes
                     .insert(text.clone(), origins.into_iter().rev().flatten().collect());
-                Ok(Value {
+                let value = Value {
                     constant,
                     ..Value::data(text, width, dom)
-                })
+                };
+                self.check_vector(&value, x.span, false)?;
+                Ok(value)
             }
             Ternary(c, t, f) => {
                 let a = self.expr(c, d.clone(), allow_reset, None)?;
@@ -1650,8 +1745,13 @@ impl Compiler {
                         "?: condition must be one bit",
                     ));
                 }
-                let b = self.expr(t, d.clone(), allow_reset, ctx)?;
-                let z = self.expr(f, d, allow_reset, ctx)?;
+                let w = if intent::has_pipe(x) {
+                    expected.max(self.natural(x))
+                } else {
+                    0
+                };
+                let b = self.sized(t, d.clone(), allow_reset, ctx, w)?;
+                let z = self.sized(f, d, allow_reset, ctx, w)?;
                 self.operand(&b, x.span);
                 let text = format!("({} ? {} : {})", a.text, b.text, z.text);
                 if b.text != z.text {
@@ -1679,9 +1779,13 @@ impl Compiler {
             }
         }
     }
-    fn width_warning(&mut self, n: &str, from: usize, to: usize) {
+    fn width_warning(&mut self, n: &str, from: usize, to: usize, sp: Span) {
         if from > to {
-            self.warnings.push(format!("warning[W_TRUNCATE]: {n}: {from}-bit expression assigned to {to} bits; high bits discarded"));
+            self.review.diagnostics.push(Diagnostic::new(
+                "W_TRUNCATE",
+                sp,
+                format!("{n}: {from}-bit expression assigned to {to} bits; high bits discarded"),
+            ));
         }
     }
     fn mux_chain(&mut self, d: &Decl) {
@@ -1856,7 +1960,7 @@ impl Compiler {
         } else {
             self.context(rhs, None, reset)?
         };
-        let v = self.expr(rhs, domain.clone(), reset, None)?;
+        let v = self.sized(rhs, domain.clone(), reset, None, width)?;
         if reset && v.width != 1 {
             return Err(Diagnostic::new(
                 "RESET_WIDTH",
@@ -1872,9 +1976,18 @@ impl Compiler {
             ));
         }
         if !reset && v.width > width {
-            self.width_warning(&d.name, v.width, width)
+            self.width_warning(&d.name, v.width, width, rhs.span)
         }
         self.alias(&d.name, width, &v, rhs.span);
+        if let Some(lanes) = self
+            .review
+            .masked
+            .get(&v.text)
+            .cloned()
+            .filter(|l| l.len() == width)
+        {
+            self.review.masked.insert(d.name.clone(), lanes);
+        }
         let dom = if reset {
             Some(Domain::Async(d.name.clone()))
         } else {
@@ -2226,9 +2339,10 @@ impl Compiler {
         let key = format!("{fsm}|{}|{d}|{mode}|{count}|{pulse}", v.text);
         if let Some(ev) = self.events.get_mut(&key) {
             if ev.states.insert(state.clone()) {
-                self.warnings.push(format!(
-                    "warning[W_SHARED_EVENT]: {} used in multiple states of {fsm}",
-                    ev.name
+                self.review.diagnostics.push(Diagnostic::new(
+                    "W_SHARED_EVENT",
+                    x.span,
+                    format!("{} used in multiple states of {fsm}", ev.name),
                 ));
             }
             return Ok(Some(ev.name.clone()));
@@ -2265,6 +2379,7 @@ impl Compiler {
         Ok(Some(n))
     }
     fn guard(&mut self, x: &Expr, d: &Domain) -> Result<String> {
+        self.rhs_depth(x, "condition");
         if let Some(v) = self.temporal_guard(x, d)? {
             return Ok(v);
         }
@@ -2323,7 +2438,15 @@ impl Compiler {
                 .help("use a single address for dynamic data"));
             }
             if s.depth * s.width >= 256 {
-                self.warnings.push(format!("warning[W_ARRAY_FANOUT]: {} broadcasts to {} bits; check fanout and memory inference",target.name,s.depth*s.width));
+                self.review.diagnostics.push(Diagnostic::new(
+                    "W_ARRAY_FANOUT",
+                    r.span,
+                    format!(
+                        "{} broadcasts to {} bits; check fanout and memory inference",
+                        target.name,
+                        s.depth * s.width
+                    ),
+                ));
             }
             return Ok((0..s.depth)
                 .map(|i| {
@@ -2347,8 +2470,24 @@ impl Compiler {
             nets: Self::register_bits(&s, &target.name, target.lo, target.hi, word),
             guards: guards.to_vec(),
         });
-        let v = self.expr(r, Some(d.clone()), false, crossing.as_ref())?;
+        self.rhs_depth(r, &target.name);
         let w = target.hi - target.lo + 1;
+        if !guards.is_empty() && intent::has_pipe(r) {
+            self.review.diagnostics.push(
+                Diagnostic::new(
+                    "W_PIP_ENABLE",
+                    r.span,
+                    format!(
+                        "{} is guarded by {} but pip stages advance on every {} edge",
+                        target.name,
+                        guards.join(" && "),
+                        d
+                    ),
+                )
+                .help("align valid with the pipeline and check stalls and reset release"),
+            );
+        }
+        let v = self.sized(r, Some(d.clone()), false, crossing.as_ref(), w)?;
         if (branch.is_some() || idx.is_some()) && v.width != w {
             if branch.is_none() && idx.is_some() {
                 return Err(Diagnostic::new(
@@ -2374,7 +2513,7 @@ impl Compiler {
             ));
         }
         self.operand(&v, r.span);
-        self.width_warning(&target.name, v.width, w);
+        self.width_warning(&target.name, v.width, w, r.span);
         if let Some(idx) = idx {
             if let Some(i) = word {
                 return Ok(vec![format!(
@@ -2413,9 +2552,20 @@ impl Compiler {
         ss: &[Stmt],
         targets: &BTreeSet<String>,
         d: &Domain,
-        branch: Option<CdcBranch>,
+        arm: Option<(CdcBranch, Span)>,
         guards: Vec<String>,
     ) -> Result<Vec<String>> {
+        let branch = arm.map(|(mark, _)| mark);
+        if let Some((mark, id)) = arm {
+            self.review.branches.entry(id.start).or_insert_with(|| {
+                let message = format!(
+                    "{} under {} has no direct cross-domain data read",
+                    mark.keyword(),
+                    guards.join(" && ")
+                );
+                (Diagnostic::new("W_CDC_UNUSED", id, message), false)
+            });
+        }
         let mut out = vec![];
         for s in ss {
             if self.targets(s)?.is_disjoint(targets) {
@@ -2424,7 +2574,24 @@ impl Compiler {
             match &s.k {
                 StmtKind::Assign(l, r) => {
                     let t = self.target(l)?;
+                    let before = self.review.crossed;
                     out.extend(self.assign_target(&t, r, d, branch, &guards)?);
+                    if let Some((_, id)) = arm {
+                        if self.review.crossed > before {
+                            if let Some((_, used)) = self.review.branches.get_mut(&id.start) {
+                                *used = true;
+                            }
+                            self.review.notes.push((
+                                l.span,
+                                format!(
+                                    "{} receives {} under {}",
+                                    t.name,
+                                    r.repr(),
+                                    guards.join(" && ")
+                                ),
+                            ));
+                        }
+                    }
                 }
                 StmtKind::If {
                     cond,
@@ -2436,12 +2603,30 @@ impl Compiler {
                     let g = self.guard(cond, d)?;
                     let mut yg = guards.clone();
                     yg.push(g.clone());
+                    if (*yes_cdc || *no_cdc) && self.num(cond).is_ok() {
+                        self.review.diagnostics.push(Diagnostic::new("W_CDC_CONSTANT",cond.span,format!("constant CDC condition {}. Enclosing guards: {}",cond.repr(),if guards.is_empty(){"none".to_owned()}else{guards.join(" && ")})).help("mark the actual acceptance branch when its other assignments allow it"));
+                    }
                     let mut ng = guards.clone();
                     ng.push(format!("!({g})"));
                     // Keep the complete path for timing review, but each arm
                     // gets permission only from its own keyword.
-                    let yy = self.body(yes, targets, d, yes_cdc.then_some(CdcBranch::If), yg)?;
-                    let nn = self.body(no, targets, d, no_cdc.then_some(CdcBranch::Else), ng)?;
+                    let yy = self.body(
+                        yes,
+                        targets,
+                        d,
+                        yes_cdc.then_some((CdcBranch::If, cond.span)),
+                        yg,
+                    )?;
+                    let nn = self.body(
+                        no,
+                        targets,
+                        d,
+                        no_cdc.then_some((
+                            CdcBranch::Else,
+                            no.first().map_or(s.span, |item| item.span),
+                        )),
+                        ng,
+                    )?;
                     if !yy.is_empty() || !nn.is_empty() {
                         self.count_guard(s, targets, &g, cond.span)?;
                         out.push(format!("if ({g}) begin"));
@@ -2478,29 +2663,7 @@ impl Compiler {
                     if targets.contains(&self.state_target()) {
                         out.push(format!("{scope}_cur <= {};", state_label(&scope, state)))
                     }
-                    out.extend(self.body(actions, targets, d, branch, guards.clone())?);
-                }
-            }
-        }
-        if let Some(mark) = branch {
-            // A nested, independently marked branch cannot use this annotation.
-            let mut direct = BTreeSet::new();
-            for stmt in ss {
-                if let StmtKind::Assign(lhs, _) = &stmt.k {
-                    direct.insert(self.target(lhs)?.name);
-                }
-            }
-            for target in direct.intersection(targets) {
-                if !self
-                    .crossings
-                    .iter()
-                    .any(|c| c.branch == mark && c.guards == guards && &c.destination == target)
-                {
-                    self.warnings.push(format!(
-                        "warning[W_CDC_UNUSED]: {} under {} has no declared crossing for {target}",
-                        mark.keyword(),
-                        guards.join(" && ")
-                    ));
+                    out.extend(self.body(actions, targets, d, arm, guards.clone())?);
                 }
             }
         }
@@ -2543,6 +2706,19 @@ impl Compiler {
             ))
             .or_default()
             .insert(destination.to_owned());
+        self.review.notes.push((
+            c.span,
+            format!(
+                "{signal}.force -> {destination} at {}, active {}, {}",
+                ev.domain,
+                if low { "low" } else { "high" },
+                if asynchronous {
+                    "asynchronous assertion, check recovery/removal"
+                } else {
+                    "requires a clock edge"
+                }
+            ),
+        ));
         self.direct.push(DirectReset {
             module: self.m.name.clone(),
             source: signal.clone(),
@@ -2667,6 +2843,9 @@ impl Compiler {
                     ));
                 }
             }
+            if let StmtKind::If { cond, .. } = &s.k {
+                self.review_reset(cond, &ev, &n);
+            }
             let mut sensitivity = clock_sensitivity(&ev.domain)?;
             let direct = match &s.k {
                 StmtKind::If {
@@ -2718,13 +2897,18 @@ impl Compiler {
                     vec![g.clone()],
                 )?));
                 out.push("end else begin".into());
-                out.extend(indent(self.body(
-                    no,
-                    &BTreeSet::from([n.clone()]),
-                    &ev.domain,
-                    no_cdc.then_some(CdcBranch::Else),
-                    vec![format!("!({g})")],
-                )?));
+                out.extend(indent(
+                    self.body(
+                        no,
+                        &BTreeSet::from([n.clone()]),
+                        &ev.domain,
+                        no_cdc.then_some((
+                            CdcBranch::Else,
+                            no.first().map_or(s.span, |item| item.span),
+                        )),
+                        vec![format!("!({g})")],
+                    )?,
+                ));
                 out.push("end".into());
                 out
             } else if let Some((p, _)) = &ev.reset {
@@ -2762,13 +2946,18 @@ impl Compiler {
                     vec![],
                 )?));
                 lines.push("end else begin".into());
-                lines.extend(indent(self.body(
-                    no,
-                    &BTreeSet::from([n.clone()]),
-                    &ev.domain,
-                    no_cdc.then_some(CdcBranch::Else),
-                    vec![format!("!({cond})")],
-                )?));
+                lines.extend(indent(
+                    self.body(
+                        no,
+                        &BTreeSet::from([n.clone()]),
+                        &ev.domain,
+                        no_cdc.then_some((
+                            CdcBranch::Else,
+                            no.first().map_or(s.span, |item| item.span),
+                        )),
+                        vec![format!("!({cond})")],
+                    )?,
+                ));
                 lines.push("end".into());
                 lines
             } else {
@@ -2799,7 +2988,7 @@ impl Compiler {
                     return Err(Diagnostic::new("PAD_WRITE", l.span, ".o requires inout"));
                 }
                 self.owner(n, l.span)?;
-                let v = self.expr(r, sym.domain, false, None)?;
+                let v = self.sized(r, sym.domain, false, None, sym.width)?;
                 if self.pure_sync(r) || v.width != sym.width {
                     return Err(Diagnostic::new(
                         "PAD_WRITE",
@@ -3035,6 +3224,9 @@ impl Compiler {
             }
             None
         };
+        if let Some((cond, _)) = &f.reset {
+            self.review_reset(cond, &fd.ev, &f.name);
+        }
         self.scope_reset = reset_guard.clone();
         for r in &f.roots {
             match r {
@@ -3056,8 +3248,9 @@ impl Compiler {
                                 ));
                             }
                             let w = self.width(&decl.width)?;
-                            let v = self.expr(rhs, dom.clone(), false, None)?;
-                            self.width_warning(&decl.name, v.width, w);
+                            self.logic_depth(&decl);
+                            let v = self.sized(rhs, dom.clone(), false, None, w)?;
+                            self.width_warning(&decl.name, v.width, w, rhs.span);
                             self.alias(&decl.name, w, &v, rhs.span);
                             self.add(
                                 &decl.name,
@@ -3250,7 +3443,13 @@ impl Compiler {
         self.scope_reset = None;
         Ok(())
     }
-    fn pipeline(&mut self, x: &Expr, args: &[Expr], d: Option<Domain>) -> Result<Value> {
+    fn pipeline(
+        &mut self,
+        x: &Expr,
+        args: &[Expr],
+        d: Option<Domain>,
+        expected: usize,
+    ) -> Result<Value> {
         if args.len() != 2 {
             return Err(Diagnostic::new(
                 "PIP_ARG",
@@ -3272,7 +3471,8 @@ impl Compiler {
                 "pipeline depth must be 0..64",
             ));
         }
-        let v = self.pipe_expr(&args[0], &d)?;
+        let v = self.pipe_expr(&args[0], &d, expected)?;
+        self.review.notes.push((x.span,format!("pip: {count} internal stages at {d}, result {} bits. Destination DFF adds one edge. Internal stages run unconditionally.",v.v.width)));
         if v.stage != count {
             return Err(Diagnostic::new("PIP_DEPTH",x.span,format!("explicit parentheses create {} internal stages, requested {count}",v.stage)).help("each explicit operand grouping inserts one stage; bypass operands are aligned automatically"));
         }
@@ -3308,18 +3508,25 @@ impl Compiler {
         }
         Ok(v)
     }
-    fn pipe_expr(&mut self, e: &Expr, d: &Domain) -> Result<TypedStage> {
+    fn pipe_expr(&mut self, e: &Expr, d: &Domain, expected: usize) -> Result<TypedStage> {
         use ExprKind::*;
         match &e.k {
             Group(a) => {
-                let v = self.pipe_expr(a, d)?;
+                let v = self.pipe_expr(a, d, expected)?;
                 let to = v.stage + 1;
+                self.check_cut(a, &v, to, expected)?;
+                self.review
+                    .notes
+                    .push((e.span, format!("pip cut {to}: {} bits, {d}", v.v.width)));
                 self.pipe_delay(v, to, d, e.span)
             }
             Binary(op, a, b) => {
-                let l = self.pipe_expr(a, d)?;
-                let r = self.pipe_expr(b, d)?;
+                let (wa, wb) = self.contexts(op, a, b, expected);
+                let l = self.pipe_expr(a, d, wa)?;
+                let r = self.pipe_expr(b, d, wb)?;
                 let stage = l.stage.max(r.stage);
+                self.check_cut(a, &l, stage, wa)?;
+                self.check_cut(b, &r, stage, wb)?;
                 let l = self.pipe_delay(l, stage, d, e.span)?.v;
                 let r = self.pipe_delay(r, stage, d, e.span)?.v;
                 self.operand(&l, a.span);
@@ -3337,7 +3544,15 @@ impl Compiler {
                 })
             }
             Unary(op, a) => {
-                let v = self.pipe_expr(a, d)?;
+                let v = self.pipe_expr(
+                    a,
+                    d,
+                    if matches!(op.as_str(), "~" | "+" | "-") {
+                        expected
+                    } else {
+                        0
+                    },
+                )?;
                 if op != "~" && (op != "!" || v.v.width > 1) {
                     self.operand(&v.v, a.span);
                 }
@@ -3355,7 +3570,7 @@ impl Compiler {
             }
             Repeat(n, x) => {
                 let count = self.num(n)?;
-                let v = self.pipe_expr(x, d)?;
+                let v = self.pipe_expr(x, d, 0)?;
                 let lanes = self.origins(&v.v);
                 let value = replicated(count, v.v, e.span)?;
                 self.dist.lanes.insert(
@@ -3371,7 +3586,7 @@ impl Compiler {
                 let mut vs = vec![];
                 let mut stage = 0;
                 for a in xs {
-                    let v = self.pipe_expr(a, d)?;
+                    let v = self.pipe_expr(a, d, 0)?;
                     stage = stage.max(v.stage);
                     vs.push(v)
                 }
@@ -3406,9 +3621,13 @@ impl Compiler {
                 })
             }
             Ternary(c, a, b) => {
-                let g = self.pipe_expr(c, d)?;
-                let l = self.pipe_expr(a, d)?;
-                let r = self.pipe_expr(b, d)?;
+                let w = expected.max(self.natural(e));
+                let g = self.pipe_expr(c, d, 0)?;
+                let l = self.pipe_expr(a, d, w)?;
+                let r = self.pipe_expr(b, d, w)?;
+                let aligned = g.stage.max(l.stage).max(r.stage);
+                self.check_cut(a, &l, aligned, w)?;
+                self.check_cut(b, &r, aligned, w)?;
                 if g.v.width != 1 {
                     return Err(Diagnostic::new(
                         "GUARD_WIDTH",
@@ -3671,7 +3890,7 @@ impl Compiler {
                     } else {
                         d.clone()
                     };
-                    let v = self.expr(x, inferred, false, None).map_err(|e| {
+                    let v = self.sized(x, inferred, false, None, p.width).map_err(|e| {
                         Diagnostic::new(
                             "PIN_DOMAIN",
                             e.span,
@@ -3915,9 +4134,8 @@ impl Compiler {
         }
         for ((bus, destination), bits) in lanes {
             if bits.len() > 1 {
-                self.warnings.push(format!(
-                    "warning[W_MULTIBIT_LANES]: {bus} lanes {bits:?} cross independently to {destination}; verify coherency and skew"
-                ));
+                self.review.diagnostics.push(Diagnostic::new("W_MULTIBIT_LANES",self.syncs.values().find(|ch|ch.info.source_net.split_once('[').is_some_and(|(n,_)|n==bus)&&ch.info.destination==*destination).map(|c|c.span).unwrap_or(self.m.span),format!("{bus} lanes {bits:?} cross independently to {destination}; verify coherency and skew"
+                )));
             }
         }
         let keys = self.syncs.keys().cloned().collect::<Vec<_>>();
@@ -3965,7 +4183,11 @@ impl Compiler {
                     }
                 ));
             }
-            self.seq.push(sequential(&sense, lines));
+            let mut block = sequential(&sense, lines);
+            if self.opts.source_comments {
+                block.insert_str(0, &format!("// cv-byte {}\n", ch.span.start));
+            }
+            self.seq.push(block);
         }
         Ok(names)
     }
@@ -4116,6 +4338,7 @@ impl Compiler {
         Ok(())
     }
     fn lower_item(&mut self, item: &Item) -> Result<()> {
+        let first = (self.assign.len(), self.seq.len(), self.review.reads.len());
         match item {
             Item::Decl(d) if matches!(d.kind, DeclKind::Parameter | DeclKind::Localparam) => (),
             Item::Decl(d) => self.decl(d)?,
@@ -4127,6 +4350,25 @@ impl Compiler {
             Item::FsmDecl(n, e, sp) => self.fsm_decl(n, e, *sp)?,
             Item::Fsm(f) => self.fsm(f)?,
             Item::Instance(i) => self.instance(i)?,
+        }
+        if self.opts.source_comments {
+            let span = match item {
+                Item::Decl(d) => d.span,
+                Item::Stmt(s) => s.span,
+                Item::Fsm(f) => f.span,
+                Item::Instance(i) => i.span,
+                Item::FsmDecl(_, _, s) => *s,
+            };
+            let mut comment = format!("// cv-byte {}\n", span.start);
+            for read in &self.review.reads[first.2..] {
+                comment.push_str(&format!("// cv-byte {}\n", read.start));
+            }
+            for block in self.assign[first.0..]
+                .iter_mut()
+                .chain(&mut self.seq[first.1..])
+            {
+                block.insert_str(0, &comment);
+            }
         }
         Ok(())
     }
@@ -4224,11 +4466,16 @@ impl Compiler {
             return Ok((String::new(), signature));
         }
         self.lower_body(issues)?;
+        if !blocked && issues.len() == before {
+            self.review_fsm();
+            self.guarded_steps();
+        }
         if blocked || issues.len() > before {
             // Report loads on the accepted subset. Skip cascading end-of-module
             // errors about missing outputs or undriven targets.
             let mut names = self.emit_syncs()?;
             self.emit_events(&mut names)?;
+            self.finish_review(&names);
             self.finish_distribution(&names);
             return Ok((String::new(), vec![]));
         }
@@ -4353,6 +4600,7 @@ impl Compiler {
         }
         let mut names = self.emit_syncs()?;
         self.emit_events(&mut names)?;
+        self.finish_review(&names);
         self.finish_distribution(&names);
         let mut paths = self
             .mux_paths
@@ -4361,9 +4609,9 @@ impl Compiler {
             .collect::<Vec<_>>();
         paths.sort_by_key(|p| std::cmp::Reverse(p.len()));
         if let Some(path) = paths.first() {
-            self.warnings.push(format!("warning[W_MUX_DEPTH]: {} serial selections: {}; {} named paths at threshold or deeper in {}; review timing or independent decoding",path.len(),path.join(" -> "),paths.len(),self.m.name))
+            self.review.diagnostics.push(Diagnostic::new("W_MUX_DEPTH",self.m.body.iter().find_map(|it|match it{Item::Decl(d) if path.last()==Some(&d.name)=>Some(d.span),_=>None}).unwrap_or(self.m.span),format!("{} serial selections: {}; {} named paths at threshold or deeper in {}; review timing or independent decoding",path.len(),path.join(" -> "),paths.len(),self.m.name)))
         }
-        for ((signal, domain, low, async_reset, _), destinations) in &self.dist.reset_groups {
+        for ((signal, domain, low, async_reset, start), destinations) in &self.dist.reset_groups {
             let check = if *async_reset {
                 "asynchronous, check recovery/removal and release"
             } else {
@@ -4371,7 +4619,7 @@ impl Compiler {
             };
             let polarity = if *low { "active-low" } else { "active-high" };
             let names = destinations.iter().cloned().collect::<Vec<_>>().join(", ");
-            self.warnings.push(format!("warning[W_RESET_FORCE]: {}: {signal} -> target count {} [{}] {domain} bypasses synchronization ({polarity}, {check})",self.m.name,destinations.len(),names));
+            self.review.diagnostics.push(Diagnostic::new("W_RESET_FORCE",Span{start:*start,end:*start+1},format!("{}: {signal} -> target count {} [{}] {domain} bypasses synchronization ({polarity}, {check})",self.m.name,destinations.len(),names)));
         }
         for chain in self.syncs.values_mut() {
             chain.info.source_net = replace_identifiers(&chain.info.source_net, &names);
@@ -4413,7 +4661,7 @@ impl Compiler {
             rtl.push('\n');
         }
         rtl.push_str("endmodule\n\n");
-        Ok((replace_identifiers(&rtl, &names), sig))
+        Ok((intent::wrap(&replace_identifiers(&rtl, &names)), sig))
     }
 }
 fn bin_width(op: &str, a: usize, b: usize) -> usize {

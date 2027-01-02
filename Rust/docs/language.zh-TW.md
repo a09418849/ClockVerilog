@@ -2,7 +2,7 @@
 
 [English](language.en.md) · **繁體中文**
 
-版本 0.6.0。程式片段均連回已編譯的原始碼或實際輸出的 RTL。實際 Rust 編譯產物可參考
+版本 0.7.0。程式片段均連回已編譯的原始碼或實際輸出的 RTL。實際 Rust 編譯產物可參考
 [計數器 RTL](../generated/quickstart.v) 與非同步 FIFO 的
 [RTL](../generated/async_fifo.v)、[Yosys JSON](../generated/async_fifo.json)、
 [SDC 模板](../generated/async_fifo.sdc)。執行 `python3 scripts/verify.py --with-yosys`
@@ -76,6 +76,8 @@ if (en.sync(3).group("west")) y.d = d[1];
 Verilog-2001 屬性用來提示工具。跨域同步級使用 `ASYNC_REG="TRUE"`，狀態暫存器使用 `fsm_encoding="none"`。工具可能忽略這些提示，必要時可用 `--no-attributes`。請檢查映射結果。
 
 分群的雙子模組範例在有、無屬性兩種模式下，均通過 Icarus Verilog-2001 解析與 Yosys 0.52 的 XC7、iCE40 合成測試。測試無法證明實體同步鏈保留或時序收斂。
+
+另見 [0.7.0 逐項診斷](analysis.zh-TW.md) 與 [LSP](lsp.zh-TW.md)。省略同步級數會收到 `W_SYNC_IMPLICIT`。重新組合完整向量再比對時，混級會觸發 `CDC_VECTOR_STAGE`。單獨同步同源的多個位元仍需審查偏斜。
 
 ## 1. 模組、連接埠與組合邏輯
 
@@ -521,17 +523,21 @@ endfsm
   同組 if-else 重複則 error。必須有 statrst。
 
 下例偵測上升緣後產生持續三拍的脈衝。
-[events.v](../generated/events.v#L92-L94)
+[events.v](../generated/events.v#L106-L110)
 
 ~~~verilog
-assign src_rise_rise_pulse_3_hit = !(rst_sync_3) && (src_rise_rise_pulse_3_remaining == 2'd0) && !src_rise_rise_pulse_3_pending && (src_rise_rise_pulse_3_valid && (src_rise & ~src_rise_rise_pulse_3_prev));
-assign src_rise_rise_pulse_3_fire = !(rst_sync_3) && (src_rise_rise_pulse_3_remaining == 2'd0) && !src_rise_rise_pulse_3_gap && (src_rise_rise_pulse_3_pending || src_rise_rise_pulse_3_hit);
+assign src_rise_rise_pulse_3_hit = !(rst_sync_3) && (src_rise_rise_pulse_3_remaining == 2'd0) &&
+    !src_rise_rise_pulse_3_pending && (src_rise_rise_pulse_3_valid && (src_rise & ~src_rise_rise_pulse_3_prev));
+assign src_rise_rise_pulse_3_fire = !(rst_sync_3) && (src_rise_rise_pulse_3_remaining == 2'd0) &&
+    !src_rise_rise_pulse_3_gap && (src_rise_rise_pulse_3_pending || src_rise_rise_pulse_3_hit);
 assign src_rise_rise_pulse_3 = !(rst_sync_3) && ((src_rise_rise_pulse_3_remaining != 2'd0) || src_rise_rise_pulse_3_fire);
 ~~~
 
 每組不同的時序條件有自己的偵測和計數邏輯。編譯器會檢查自動產生的名稱是否與使用者宣告衝突。完整範例見 [events.cv](../examples/events.cv)。
 
 ## 7. Pipeline 明確切分
+
+編譯器先檢查管線內部運算的自然位寬，再對照外層運算和目的端所需的位寬。切點或旁路暫存可能改變結果時會報 `PIP_WIDTH`。請明寫補零，或用窄線路指定截位。若只有目的端受條件控制，編譯器以 `W_PIP_ENABLE` 提醒內部仍會前進。詳見[位寬與停等模擬](analysis.zh-TW.md#pipeline)。
 
 [pipeline.cv](../examples/pipeline.cv#L10-L13)
 
@@ -698,7 +704,7 @@ else if_cdc (rd_take) begin
     rd_data.d = buffer.q[raddr][7:0];
 ~~~
 
-[async_fifo.v](../generated/async_fifo.v#L280-L288)
+[async_fifo.v](../generated/async_fifo.v#L280-L291)
 
 ~~~verilog
 always @(posedge rd_clk) begin
@@ -706,7 +712,10 @@ always @(posedge rd_clk) begin
         rd_data <= 8'd0;
     end else begin
         if (rd_take) begin
-            rd_data <= (((raddr & 3'd4) != 3'd0) ? (((raddr & 3'd2) != 3'd0) ? (((raddr & 3'd1) != 3'd0) ? buffer_q_word_7[7:0] : buffer_q_word_6[7:0]) : (((raddr & 3'd1) != 3'd0) ? buffer_q_word_5[7:0] : buffer_q_word_4[7:0])) : (((raddr & 3'd2) != 3'd0) ? (((raddr & 3'd1) != 3'd0) ? buffer_q_word_3[7:0] : buffer_q_word_2[7:0]) : (((raddr & 3'd1) != 3'd0) ? buffer_q_word_1[7:0] : buffer_q_word_0[7:0])));
+            rd_data <= (((raddr & 3'd4) != 3'd0) ? (((raddr & 3'd2) != 3'd0) ? (((raddr & 3'd1) != 3'd0) ?
+    buffer_q_word_7[7:0] : buffer_q_word_6[7:0]) : (((raddr & 3'd1) != 3'd0) ? buffer_q_word_5[7:0] : buffer_q_word_4[7:0])) :
+    (((raddr & 3'd2) != 3'd0) ? (((raddr & 3'd1) != 3'd0) ? buffer_q_word_3[7:0] : buffer_q_word_2[7:0]) : (((raddr & 3'd1) !=
+    3'd0) ? buffer_q_word_1[7:0] : buffer_q_word_0[7:0])));
         end
     end
 end
@@ -843,10 +852,7 @@ setclk 僅接收 clock output pin，不允許由任意 data logic 改動 clock�
 `--manifest` 記錄符號角色、位寬、時脈域、同步鏈、階層 pin 映射、
 宣告的跨域端點與 guard，以及事件和時脈閘。Pin 映射同時記錄 formal、
 mapped 與 actual 時脈域，端點候選值可對回 RTL 的邏輯位元。
---sdc 輸出 fail-closed 模板，時脈 period、mapped 第一級 D pin、
-CDC setup/hold multicycle endpoint 及 cycle 都要填寫，否則 error。
-同步鏈只有第一級 D pin false path，其他級保留時序分析。
-generated clock、Gray skew、I/O delay 及物理約束需手動補齊。
+`--sdc` 產生需要補齊的範本。時脈週期、第一級 D 腳位、跨域資料起訖點和審查欄位缺一就停止。一般單位元跨域同步僅對第一級 D 套用例外。索引位元保留路徑，請核對來源、最大延遲與位元間偏斜。跨域分支不再自動設定多週期路徑。衍生時脈、輸入輸出延遲及實體約束須手動補齊。詳見[時序審查](analysis.zh-TW.md#sdc)。
 
 目前為 unsigned、靜態位寬及 range、常數運算（含 $clog2）、
 具名參數特化（輸出 localparam）。不提供 signed、

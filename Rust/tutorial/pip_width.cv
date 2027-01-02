@@ -1,0 +1,21 @@
+module pip_width(
+    inclk clk;
+    input [7:0] a @(posedge clk);
+    input [7:0] b @(posedge clk);
+    input [8:0] c @(posedge clk);
+    input take @(posedge clk);
+    output reference.q;
+    output wide.q;
+    output wrapped.q;
+    output held.q;
+);
+    reg [8:0] reference @(posedge clk);
+    reg [8:0] wide @(posedge clk);
+    reg [8:0] wrapped @(posedge clk);
+    reg [8:0] held @(posedge clk);
+    wire [7:0] low = a + b;
+    reference.d = (a + b) + c;
+    wide.d = pip(({1'b0,a} + {1'b0,b}) + c, 1);
+    wrapped.d = pip((low) + c, 1);
+    if (take) held.d = pip(({1'b0,a} + {1'b0,b}) + c, 1);
+endmodule

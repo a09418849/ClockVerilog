@@ -97,7 +97,8 @@ fn mixed_chain_and_sibling_writes() {
         assert!(!o.verilog.contains("else_cdc"));
         let sdc = metadata::sdc(&o.metadata, "cdc_branches").unwrap();
         assert!(sdc.contains("# else_cdc backup -> a; guards: !(take) && !(clear)"));
-        assert_eq!(sdc.matches("set_multicycle_path -setup").count(), 2);
+        assert_eq!(sdc.matches("_REVIEWED {}").count(), 2);
+        assert!(!sdc.contains("set_multicycle_path"));
         for key in ["if_cdc", "else_cdc"] {
             assert!(metadata::json(&o.metadata).contains(&format!("\"branch\":\"{key}\"")));
         }

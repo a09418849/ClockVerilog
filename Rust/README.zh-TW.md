@@ -4,6 +4,10 @@
 
 Rust 版編譯器會檢查 ClockVerilog 原始碼，並輸出 Verilog-2001、SDC 約束模板與 JSON 時脈域資訊。這個目錄可獨立使用。
 
+**0.7.0** 新增獨立的 Rust 語言伺服器。編譯器會攔下可能遺失高位元的管線切點，以及同一完整向量混用不同同步級再比對的情況。升級時請重新產生 SDC，逐位同步的指標與跨域資料需要單獨審查。
+
+[新版檢查、FIFO 和位元視窗](docs/analysis.zh-TW.md) · [編輯器安裝與使用](docs/lsp.zh-TW.md) · [測試與限制](docs/verification.zh-TW.md)
+
 ## 快速開始
 
 請安裝 Rust 1.75 以上與 Cargo。編譯器僅使用標準函式庫，可離線建置。Windows 的執行檔為 `target/release/clockverilog.exe`。在本目錄執行以下指令。
@@ -26,7 +30,7 @@ mkdir -p build
 
 `--check` 通過只代表原始碼符合編譯器的檢查規則。請先讀警告，再確認資料有效時機、跨域協定和[停鐘重置](docs/language.zh-TW.md#reset-choice)。更改 `-s` 可能改變省略級數的同步鏈長度，`-f` 只改警告門檻。
 
-## 0.6.0 的獨立同步鏈
+## 獨立同步鏈
 
 只有明寫級數的 `.sync(n)` 能接 `.group("群名")`。各群從原始訊號開始獨立取樣，同一模組內，來源、位寬、目的時脈與邊緣、群名相同時會共用一條鏈。級數不同會取用不同級的輸出。[兩群範例](showcase/groups.cv) 產生六個同步暫存器，可直接查看[編譯出的 RTL](showcase/groups.v) 與 [SDC 模板](showcase/groups.sdc)。
 
@@ -82,8 +86,9 @@ cargo run --locked --offline -- tutorial/cdc_branches.cv --check
 | `--demo` | 不需輸入檔即可編譯內建計數器 |
 | `-f N` | 估算負載超過 N 時警告並列出使用位置，預設 32 |
 | `-i N` | 縮減與比較運算的運算元位數達 N 時警告，預設 32 |
-| `-d N` / `-l N` | 線路連續選擇層數／相依運算層數達 N 時警告，預設 3／32 |
+| `-d N` / `-l N` | 線路連續選擇或陣列讀取層數／運算式相依層數達 N 時警告，預設 3／32 |
 | `-s N` | 同步鏈最少級數，範圍 2–64，預設 3 |
+| `--source-comments` | 在 RTL 區塊前標示輸入檔序號、行號及位元組欄位 |
 | `--no-attributes` | 移除 RTL 中的 FSM 與同步器屬性 |
 | `-p CLOCK=PERIOD` | 在 SDC 填入頂層時脈正週期，多個時脈可重複指定 |
 

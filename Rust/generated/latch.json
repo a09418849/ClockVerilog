@@ -306,6 +306,7 @@
 "symbols":[{"module":"deliberate_latch","name":"a","width":8,"domain":"@(posedge clk)","role":"Reg"},{"module":"deliberate_latch","name":"clk","width":1,"domain":"","role":"Clock"},{"module":"deliberate_latch","name":"data","width":8,"domain":"@(posedge clk)","role":"Wire"},{"module":"deliberate_latch","name":"sel","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"deliberate_latch","name":"y","width":8,"domain":"@(posedge clk)","role":"Latch"}],
 "events":[],
 "clock_gates":[],
+"sampled_resets":[],
 "reset_connections":[],
 "externals":[]
 }

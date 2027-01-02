@@ -2,7 +2,23 @@
 
 **English** · [繁體中文](verification.zh-TW.md)
 
-## Checks in 0.6.0
+## Checks in 0.7.0
+
+From `Rust/`, run `python3 scripts/verify_intent.py` for cut widths, stalls, prefetch and bit windows. Run `python3 scripts/verify_lsp.py` for the editor protocol over stdio. See [the new checks](analysis.en.md) and [language server](lsp.en.md). The historical 0.2.0 reports and filled timing files below are archived evidence. Generate fresh templates with the current compiler.
+
+### Results for this release
+
+Rust 1.75.0 and stable 1.101.0 each passed 79 tests. The language server was also exercised with Neovim 0.11.5 on Linux. Interactive checks cover file detection, attachment, hover and a width diagnostic before saving. The [new circuit tests](analysis.en.md) use independent expected values.
+
+| Scope | Result |
+|---|---|
+| [Front end](../results/v0.7.0/parity.json) | 90 cases with explicit expected warning and SDC differences from the frozen reference |
+| [Behavior](../results/v0.7.0/behavior.json) and [external Verilog](../results/v0.7.0/external-ip.json) | 22 simulated suites and 20 external IP checks for each implementation |
+| [RTL and optional JSON](../results/v0.7.0/rtl.json) | 18 designs read back, 9 behavioral suites repeated |
+| [CLI and timing templates](../results/v0.7.0/contracts.json) | 105 rejected inputs, 18 templates, 58 individual missing fields rejected |
+| [Optional mapped tests](../results/v0.7.0/mapped.json) | 6 mapped designs, 8 zero-delay and 24 propagation-delay suites. A separate I2C test covers four transfers. OpenSTA resolved selectors for 7 designs. |
+
+The archived numbers describe the tested fixtures and tool versions. No synthesis program, timing engine or cell library is included.
 
 [Design intent, synchronizer loads and Verilog comparisons](intent.en.md)
 
@@ -47,7 +63,7 @@ For a new interface, count actual handshakes at each edge, check every required 
 
 ## Compiler regression
 
-The historical Python reference has no `W_SYNC_TRANSPARENT` check. The comparison requires this additional Rust warning on the exact `a.q.sync(3) & 1'b1` identity fixture. Unexpected warning differences still fail.
+The comparison enumerates expected warning differences for transparent masks, implicit stages, dynamic reads and warnings retained during error recovery. Unexpected or missing warnings and mismatched error codes fail the comparison. It checks the replacement of legacy exceptions by individual lane and data reviews.
 
 The Rust-only path is `cargo test --locked --offline`. Tests exercise the demo, native metadata and SDC with an empty executable search path. The [original design pairs](optimization.en.md) have separate RTL and mapped measurements. For RTL regression use Python 3.9+, Icarus Verilog and Tcl, with the commands below. Add `--with-yosys` to `verify.py`, `verify_controls.py` and `verify_docs.py` only when testing the optional netlist export.
 
@@ -167,13 +183,7 @@ compared 3,200 seeded input samples against a Python model.
 
 ## Timing scope
 
-OpenSTA resolved the actual clock ports and mapped endpoints. For the FIFO
-it identified source registers by their Q nets and used their clock pins as
-multicycle startpoints. The test's setup/hold cycle values `2`/`1` exercise the
-template. Each implementation needs its own protocol-based values.
-The FIFO test queries actual timing paths for all selected source and capture
-registers. Generated clocks, I/O constraints and Gray skew still need
-implementation-specific constraints.
+OpenSTA resolves clock ports and mapped endpoints. The FIFO test identifies launch registers by Q nets and queries paths from their clock pins. It checks all 64 launch and 8 capture pins with review fields filled for reachability testing. It assigns no fixed cycle relationship. Complete generated clocks, I/O and skew constraints for the implementation.
 
 The Icarus SDF checks cover characterized cell propagation at fast, typical
 and slow operating conditions. Each corner includes a measured nonzero

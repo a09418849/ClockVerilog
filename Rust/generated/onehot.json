@@ -1140,6 +1140,7 @@
 "symbols":[{"module":"onehot_controller","name":"busy","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"onehot_controller","name":"cancel","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"onehot_controller","name":"clk","width":1,"domain":"","role":"Clock"},{"module":"onehot_controller","name":"consume","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"onehot_controller","name":"data","width":8,"domain":"@(posedge clk)","role":"Wire"},{"module":"onehot_controller","name":"finish","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"onehot_controller","name":"ready","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"onehot_controller","name":"result","width":8,"domain":"@(posedge clk)","role":"Reg"},{"module":"onehot_controller","name":"rst","width":1,"domain":"asynchronous(rst)","role":"Reset"},{"module":"onehot_controller","name":"start","width":1,"domain":"@(posedge clk)","role":"Wire"},{"module":"onehot_controller","name":"valid","width":1,"domain":"@(posedge clk)","role":"Wire"}],
 "events":[],
 "clock_gates":[],
+"sampled_resets":[{"module":"onehot_controller","summary":"rst.sync(3) -> ctrl at @(posedge clk), active high, tap 3, synchronous guard. Raw reset needs destination edges."}],
 "reset_connections":[],
 "externals":[]
 }

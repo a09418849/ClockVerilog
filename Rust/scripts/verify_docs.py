@@ -71,6 +71,21 @@ def main():
             source = (ROOT / "showcase" / name).read_text()
             if dedent(source.split(");\n",1)[1].split("endmodule")[0]) != snippet:
                 raise AssertionError(f"stale {language} example {name}")
+        guide = (ROOT / f"docs/analysis.{language}.md").read_text()
+        samples = re.findall(r"```verilog\n(.*?)```", guide, re.S)
+        designs = ["pip_width", "prefetch_fifo", "bit_window"]
+        if len(samples) != len(designs):
+            raise AssertionError(f"missing {language} tutorial excerpt")
+        for name, sample in zip(designs, samples):
+            if sample not in (ROOT / f"tutorial/{name}.cv").read_text():
+                raise AssertionError(f"stale {language} tutorial excerpt {name}")
+        for topic in ("analysis", "lsp"):
+            page = (ROOT / f"docs/{topic}.{language}.md").read_text()
+            if language == "en" and re.search(r"[一-鿿]", page.replace("繁體中文", "")):
+                raise AssertionError(f"unexpected Chinese text in English {topic}")
+            for link in re.findall(r"\]\((\.\.?/[^)#]+)", page):
+                if not (ROOT / "docs" / link).is_file():
+                    raise AssertionError(f"missing {language} target {link}")
         top = ROOT.parent / f"README{suffix}.md"
         if top.exists():
             if (ROOT / sources[0]).read_text() not in top.read_text():

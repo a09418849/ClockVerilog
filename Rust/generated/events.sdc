@@ -10,6 +10,12 @@ if {$CV_SYNC_1_FIRST_D eq ""} {error "Fill CV_SYNC_1_FIRST_D with mapped first-s
 set cv_pins [get_pins $CV_SYNC_1_FIRST_D]
 if {[llength [info commands sizeof_collection]]} {set cv_count [sizeof_collection $cv_pins]} else {set cv_count [llength $cv_pins]}
 if {$cv_count != 1} {error "Fill CV_SYNC_1_FIRST_D with correct mapped pin count"}
+# RESET  rst.sync(3) -> state_rise at @(posedge clk), active high, tap 3, synchronous guard. Raw reset needs destination edges.
+# RESET  rst.sync(3) -> state_fall at @(posedge clk), active high, tap 3, synchronous guard. Raw reset needs destination edges.
+# RESET  rst.sync(3) -> state_repeat at @(posedge clk), active high, tap 3, synchronous guard. Raw reset needs destination edges.
+# RESET  rst.sync(3) -> state_once at @(posedge clk), active high, tap 3, synchronous guard. Raw reset needs destination edges.
+# RESET  rst.sync(3) -> state_fast at @(posedge clk), active high, tap 3, synchronous guard. Raw reset needs destination edges.
+# RESET  rst.sync(3) -> state_bare at @(posedge clk), active high, tap 3, synchronous guard. Raw reset needs destination edges.
 # Add generated-clock relationships, I/O delay, Gray bus skew and implementation-specific constraints.
 create_clock -name {clk} -period $CV_PERIOD_clk [get_ports {clk}]
 # REVIEW sync-Q path rst_sync_3: 12 estimated RTL loads. Verify actual mapped loads separately.
